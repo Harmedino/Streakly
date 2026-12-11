@@ -1,3 +1,4 @@
+import { Back } from '../../../../shared/back.directive';
 import { DecimalPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -15,6 +16,7 @@ import { GoalsService } from '../../services/goals.service';
 @Component({
   selector: 'app-goals',
   imports: [
+    Back,
     DecimalPipe,
     FormsModule,
     RouterLink,

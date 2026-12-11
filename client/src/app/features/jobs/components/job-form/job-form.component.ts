@@ -17,6 +17,7 @@ export class JobForm implements OnInit {
   close = output<void>();
   value!: JobApplication;
   statuses = JOB_STATUSES;
+  tags = '';
   error = signal('');
   ngOnInit() {
     this.value = this.entry()
@@ -35,10 +36,24 @@ export class JobForm implements OnInit {
           location: '',
           interview: '',
         };
+    this.tags = this.value.tags?.join(', ') ?? '';
   }
   async save() {
     this.error.set('');
-    const job = normalizeJob(this.value, this.tracker.today());
+    const job = normalizeJob(
+      {
+        ...this.value,
+        tags: [
+          ...new Set(
+            this.tags
+              .split(',')
+              .map((tag) => tag.trim())
+              .filter(Boolean),
+          ),
+        ],
+      },
+      this.tracker.today(),
+    );
     try {
       validateJob(job, this.tracker.today());
     } catch (error) {

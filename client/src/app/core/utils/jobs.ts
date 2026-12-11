@@ -46,6 +46,23 @@ export function validateJob(job: JobApplication, today: string) {
   if (!JOB_STATUSES.includes(job.status)) throw new Error('Choose a valid application status.');
   if (typeof job.notes !== 'string' || job.notes.length > 5000)
     throw new Error('Application notes must be at most 5,000 characters.');
+  if (job.arrangement !== undefined && !['remote', 'hybrid', 'on-site'].includes(job.arrangement))
+    throw new Error('Choose a valid work arrangement.');
+  for (const [caption, value, limit] of [
+    ['Employment type', job.employment, 80],
+    ['Application platform', job.platform, 80],
+    ['Job description', job.description, 5000],
+    ['Contact', job.contact, 500],
+  ] as const)
+    if (value !== undefined && (typeof value !== 'string' || value.length > limit))
+      throw new Error(caption + ' must be at most ' + limit + ' characters.');
+  if (
+    job.tags !== undefined &&
+    (!Array.isArray(job.tags) ||
+      job.tags.length > 20 ||
+      !job.tags.every((tag) => typeof tag === 'string' && tag.trim() && tag.length <= 40))
+  )
+    throw new Error('Use up to 20 tags of 40 characters each.');
   if (job.interviewDate && !validDate(job.interviewDate))
     throw new Error('Choose a valid interview date.');
 }

@@ -40,6 +40,48 @@
   </div>
 }
 @if (bundle(); as r) {
+  @if (period() === 'day') {
+    @let totals = r.daily.overview;
+    @let done = totals.tasksCompleted + totals.streaksCompleted;
+    @let planned =
+      done +
+      totals.tasksPending +
+      totals.tasksMissed +
+      totals.streaksPending +
+      totals.streaksMissed +
+      totals.tasksUpcoming;
+    <section class="report-summary-first">
+      <div class="section-heading">
+        <div>
+          <h2>{{ pretty(date(), { weekday: 'long', month: 'long', day: 'numeric' }) }}</h2>
+          <p>{{ done }} of {{ planned }} tracked tasks and streaks completed.</p>
+        </div>
+        <strong>{{ planned ? Math.round((100 * done) / planned) : 0 }}%</strong>
+      </div>
+      <app-progress [value]="planned ? Math.round((100 * done) / planned) : 0" />
+      <p>
+        {{ totals.tasksUpcoming }} upcoming · {{ totals.tasksPending }} pending ·
+        {{ totals.tasksMissed + totals.streaksMissed }} missed or overdue.
+      </p>
+      <div class="report-summary-metrics">
+        <span
+          ><strong>{{ cash(r.daily.finance.income) }}</strong> Earned</span
+        >
+        <span
+          ><strong>{{ cash(r.daily.finance.expenses) }}</strong> Spent</span
+        >
+        <span
+          ><strong>{{ r.summary.activeStreaks }}</strong> Active streaks</span
+        >
+        <span
+          ><strong>{{ totals.learning }}</strong> Learning notes</span
+        >
+        <span
+          ><strong>{{ totals.goalsProgressed }}</strong> Goals progressed</span
+        >
+      </div>
+    </section>
+  }
   @if (r.summary.knowledge.attempts) {
     <section class="panel spaced-panel">
       <h2>Knowledge practice</h2>
@@ -187,8 +229,8 @@
       </div>
     </section>
     <div class="daily-columns">
-      <section class="panel daily-section">
-        <h2>Daily money summary</h2>
+      <details class="panel daily-section report-expand">
+        <summary>Daily money summary</summary>
         <div class="daily-money">
           <div>
             <span>Income received</span><strong>{{ cash(r.daily.finance.income) }}</strong>
@@ -213,9 +255,9 @@
           </p>
         }
         <a class="text-button" routerLink="/finance">Open finance ↗</a>
-      </section>
-      <section class="panel daily-section">
-        <h2>What I learned</h2>
+      </details>
+      <details class="panel daily-section report-expand">
+        <summary>What I learned</summary>
         <p class="learning-total">
           {{ r.daily.learning.notes }} {{ r.daily.learning.notes === 1 ? 'note' : 'notes'
           }}<span>{{ r.daily.learning.minutes }} recorded minutes</span>
@@ -228,7 +270,7 @@
           </p>
         }
         <a class="text-button" routerLink="/learning">Open learning notes ↗</a>
-      </section>
+      </details>
     </div>
   } @else {
     <div class="period-work-summary">

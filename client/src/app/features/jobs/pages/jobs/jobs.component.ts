@@ -1,17 +1,18 @@
+import { Back } from '../../../../shared/back.directive';
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FollowUp, JobApplication, JobEvent, JobStatus } from '../../../../core/models/life';
 import { LifeService } from '../../../../core/services/life';
-import { monthStart, prettyDate, weekStart } from '../../../../core/utils/dates';
+import { dayDistance, monthStart, prettyDate, weekStart } from '../../../../core/utils/dates';
 import { JOB_STATUSES } from '../../../../core/utils/workflows';
 import { ConfirmDialog } from '../../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { EmptyState } from '../../../../shared/components/empty-state/empty-state.component';
 import { JobForm } from '../../components/job-form/job-form.component';
 @Component({
   selector: 'app-jobs',
-  imports: [FormsModule, RouterLink, JobForm, EmptyState, ConfirmDialog],
+  imports: [Back, FormsModule, RouterLink, JobForm, EmptyState, ConfirmDialog],
   templateUrl: './jobs.component.html',
   styleUrl: './jobs.component.scss',
 })
@@ -28,6 +29,26 @@ export class Jobs {
   editing = signal<JobApplication | null | undefined>(undefined);
   error = signal('');
   pretty = prettyDate;
+  age(job: JobApplication) {
+    return Math.max(0, dayDistance(job.date, this.tracker.today()));
+  }
+  initials(company: string) {
+    return company
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part[0])
+      .join('')
+      .toUpperCase();
+  }
+  meta(job: JobApplication) {
+    return [job.arrangement, job.employment, job.location].filter(Boolean).join(' · ');
+  }
+  follow(job: JobApplication) {
+    return [...(job.followUps ?? [])]
+      .filter((item) => !item.done)
+      .sort((a, b) => a.date.localeCompare(b.date))[0];
+  }
   deleting = signal<{ job: JobApplication; event?: JobEvent; follow?: FollowUp } | null>(null);
   eventTitle = '';
   eventDate = this.tracker.today();

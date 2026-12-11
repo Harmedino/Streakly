@@ -8,8 +8,8 @@
         autocomplete="off"
     /></label>
   }
-  @if (api.error()) {
-    <p class="error" role="alert">{{ api.error() }}</p>
+  @if (error() || api.error()) {
+    <p class="error" role="alert">{{ error() || api.error() }}</p>
   }
   @if (offerBackup()) {
     <button class="text-button" (click)="backup.emit()">Export data before resetting</button>

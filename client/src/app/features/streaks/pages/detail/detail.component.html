@@ -1,8 +1,8 @@
 @if (activity(); as a) {
-  <a class="back-link" routerLink="/activities"
-    ><app-icon name="left" [size]="16" />All activities</a
+  <a class="btn detail-back" href="/activities" appBack="/activities"
+    ><span aria-hidden="true">←</span> All activities</a
   >
-  <div class="page-heading detail-heading">
+  <div class="page-heading module-hero hero-streaks detail-heading">
     <div class="detail-title">
       <span class="detail-emoji" [style.background]="a.color + '20'">{{ a.icon }}</span>
       <div>
@@ -41,6 +41,25 @@
       ><small>eligible tracking periods</small>
     </div>
   </div>
+  @if (a.automation; as rule) {
+    <section class="panel spaced-panel streak-rule">
+      <h2>Automatic tracking</h2>
+      <p>
+        {{ rule.trigger }}{{ rule.category ? ' · ' + rule.category : ''
+        }}{{ rule.topic ? ' · ' + rule.topic : '' }}
+      </p>
+      @if (linkedRows().length) {
+        <h3>Recent qualifying activity</h3>
+        @for (row of linkedRows(); track row.id) {
+          <a [routerLink]="row.path">{{ row.label }}</a>
+        }
+      }
+    </section>
+  }
+  <section class="panel spaced-panel streak-rule">
+    <h2>This week</h2>
+    <p>{{ weekCount() }} successful days since the start of the week.</p>
+  </section>
   <div class="dashboard-columns">
     <div>
       <section class="panel spaced-panel">

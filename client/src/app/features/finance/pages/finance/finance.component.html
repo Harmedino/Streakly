@@ -358,7 +358,13 @@
         }
         <div class="quick-actions">
           <button class="text-button" (click)="selectedSource.set(source.id)">View details</button>
-          <button class="text-button" (click)="open('source', source)">Edit source</button>
+          <button class="text-button" (click)="open('source', source)">Edit source</button
+          ><button
+            class="text-button destructive"
+            (click)="life.error.set(''); deletingSource.set(source)"
+          >
+            Delete source
+          </button>
         </div>
         <details>
           <summary>Transaction history</summary>
@@ -821,3 +827,18 @@
     </section>
   }
 </ng-template>
+
+@if (deletingSource(); as source) {
+  <app-confirm
+    title="Delete income source?"
+    [error]="life.error()"
+    [message]="
+      'Remove ' +
+      source.name +
+      '? A source with transactions, recurring income or targets stays linked until those records are moved.'
+    "
+    label="Delete source"
+    (confirm)="removeSource()"
+    (cancel)="deletingSource.set(null)"
+  />
+}

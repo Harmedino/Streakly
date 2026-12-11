@@ -62,7 +62,7 @@
 <button class="text-button compact-toggle" (click)="tracker.update(compactChange)">
   {{ tracker.data().preferences.compact ? 'Comfortable view' : 'Compact view' }}
 </button>
-<section class="panel" [class.compact-list]="tracker.data().preferences.compact">
+<section class="streak-gallery" [class.compact-list]="tracker.data().preferences.compact">
   @for (a of list(); track a.id) {
     @if (archived()) {
       <div class="activity-row">

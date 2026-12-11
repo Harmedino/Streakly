@@ -222,3 +222,38 @@
 .pipeline-job small {
   color: var(--muted);
 }
+
+.application-row {
+  --job-accent: var(--module-jobs);
+  border: 1px solid var(--line);
+  border-inline-start: 4px solid var(--job-accent);
+  border-radius: 1.05rem;
+  background: linear-gradient(
+    125deg,
+    color-mix(in srgb, var(--job-accent) 10%, var(--surface)),
+    var(--surface) 64%
+  );
+  margin: 0.72rem;
+}
+.application-row[data-status='Interview'] {
+  --job-accent: #8560db;
+}
+.application-row[data-status='Offer'] {
+  --job-accent: #198965;
+}
+.application-row[data-status='Rejected'] {
+  --job-accent: #c54d63;
+}
+.application-row[data-status='Assessment'] {
+  --job-accent: #bb7a16;
+}
+.application-row .company-avatar {
+  font-size: 1rem;
+  color: var(--job-accent);
+  width: 3rem;
+  height: 3rem;
+}
+.application-row .application-copy > a {
+  font-size: 1.16rem;
+  font-weight: 740;
+}

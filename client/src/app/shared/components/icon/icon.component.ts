@@ -56,5 +56,5 @@ import {
 })
 export class Icon {
   name = input('sprout');
-  size = input(20);
+  size = input(22);
 }

@@ -108,6 +108,7 @@ export class Finance {
     Budgets: 'Budgets & Targets',
   };
   selectedSource = signal('');
+  deletingSource = signal<IncomeSource | null>(null);
   detailSpan = signal('all');
   detailFrom = signal('');
   detailTo = signal('');
@@ -991,6 +992,34 @@ export class Finance {
       if (saved && (await this.tracker.settled())) this.editor.set(null);
     } catch (error) {
       this.life.error.set(error instanceof Error ? error.message : 'Check the entered values.');
+    }
+  }
+  async removeSource() {
+    const source = this.deletingSource();
+    if (!source) return;
+    const ok = this.life.commit((life) => {
+      if (
+        life.transactions.some(
+          (row) => row.sourceId === source.id || row.sourceTransferToId === source.id,
+        ) ||
+        life.recurring.some(
+          (rule) =>
+            rule.kind === 'income' && incomeSourceKey(rule.source) === incomeSourceKey(source.name),
+        ) ||
+        life.targets?.some(
+          (target) =>
+            target.kind === 'income' &&
+            incomeSourceKey(target.source) === incomeSourceKey(source.name),
+        )
+      )
+        throw new Error(
+          'Move this source’s records, schedules and targets to another source before deleting it.',
+        );
+      life.incomeSources = (life.incomeSources ?? []).filter((item) => item.id !== source.id);
+    }, 'Income source deleted.');
+    if (ok && (await this.tracker.settled())) {
+      if (this.selectedSource() === source.id) this.selectedSource.set('');
+      this.deletingSource.set(null);
     }
   }
   editTransaction(row: Transaction) {

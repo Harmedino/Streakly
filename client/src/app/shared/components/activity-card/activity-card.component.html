@@ -59,7 +59,11 @@
         >{{ Math.max(0, activity().quantityTarget - (tracker.entry(activity())?.quantity ?? 0)) }}
         {{ activity().unit }} remaining</small
       >
-    }</a
+    }
+    <span class="streak-card-extra"
+      >{{ tracker.stats(activity()).best }} best ·
+      {{ isDone() ? 'Done today' : 'Today open' }}</span
+    > </a
   ><app-streak [count]="tracker.stats(activity()).current" /><button
     class="icon-button row-note"
     aria-label="Edit progress and note"

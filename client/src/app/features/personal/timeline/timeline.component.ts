@@ -62,7 +62,7 @@ export class Timeline {
         date: row.date,
         kind: 'Journal',
         title: 'Personal reflection',
-        detail: (row.content || row.accomplished).slice(0, 160),
+        detail: (row.content || row.accomplished).replace(/<[^>]*>/g, ' ').slice(0, 160),
         path: '/journal',
       })),
       ...life.transactions.map((row) => ({

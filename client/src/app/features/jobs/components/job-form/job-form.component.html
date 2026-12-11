@@ -11,6 +11,43 @@
     /></label>
     <details>
       <summary>More Options</summary>
+      <div class="form-grid">
+        <label
+          >Work arrangement<select
+            name="arrangement"
+            aria-label="Work arrangement"
+            [(ngModel)]="value.arrangement"
+          >
+            <option [ngValue]="undefined">Unspecified</option>
+            <option value="remote">Remote</option>
+            <option value="hybrid">Hybrid</option>
+            <option value="on-site">On-site</option>
+          </select></label
+        >
+        <label
+          >Employment type<input
+            name="employment"
+            [(ngModel)]="value.employment"
+            placeholder="Full-time, contract…"
+            maxlength="80"
+        /></label>
+        <label>Platform<input name="platform" [(ngModel)]="value.platform" maxlength="80" /></label>
+        <label
+          >Tags<input name="tags" [(ngModel)]="tags" placeholder="Comma-separated tags"
+        /></label>
+      </div>
+      <label
+        >Job description<textarea
+          name="description"
+          [(ngModel)]="value.description"
+          maxlength="5000"
+          rows="3"
+        ></textarea>
+      </label>
+      <label
+        >Company contact<input name="contact" [(ngModel)]="value.contact" maxlength="500"
+      /></label>
+
       <label
         >Date applied<input
           type="date"
