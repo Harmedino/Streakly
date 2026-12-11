@@ -16,6 +16,19 @@
     </button>
   </div>
 </div>
+@if (firstRun()) {
+  <section class="panel welcome-start">
+    <div>
+      <h2>Set up your first day</h2>
+      <p>Start with a task, a note, or a payment you’ve already received.</p>
+    </div>
+    <div class="quick-actions">
+      <a class="btn" routerLink="/planner">Plan today</a>
+      <button class="btn" (click)="quick.set('learning')">Write a note</button>
+      <button class="btn" (click)="quick.set('income')">Log income</button>
+    </div>
+  </section>
+}
 <div class="overview-top">
   <app-daily-focus
     [date]="tracker.today()"

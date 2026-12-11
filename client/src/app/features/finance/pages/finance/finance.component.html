@@ -35,46 +35,43 @@
     <app-icon name="download" [size]="16" />Export CSV
   </button>
 </div>
-<div
-  class="life-stats finance-stats"
-  [class.finance-overview]="tab() === 'Overview' || tab() === 'Reports'"
->
-  <div>
-    <span><app-icon name="incoming" [size]="15" />Total income</span
-    ><strong>{{ cash(totals().income) }}</strong
-    ><small>{{ month() }}</small>
-  </div>
-  <div>
-    <span><app-icon name="up" [size]="15" />Total expenses</span
-    ><strong>{{ cash(totals().expenses) }}</strong
-    ><small>Transfers excluded</small>
-  </div>
-  <div>
-    <span>Net cash flow</span><strong>{{ cash(totals().net) }}</strong
-    ><small>Income minus expenses</small>
-  </div>
-  <div>
-    <span class="balance-eyebrow"><app-icon name="wallet" [size]="18" />Available balance</span
-    ><strong>{{ cash(totals().available) }}</strong
-    ><small>Tracked spendable accounts minus reserved savings</small>
-  </div>
-  <div>
-    <span>Total savings</span><strong>{{ cash(totals().savings) }}</strong
-    ><small>Savings accounts + earmarked spendable funds</small>
-  </div>
-  <div>
-    <span>Monthly budget remaining</span
-    ><strong>{{ overall() ? cash(overall()!.amount - totals().expenses) : 'Not set' }}</strong
-    ><small>Balances as of {{ pretty(end()) }}</small>
-  </div>
-</div>
-@if (totals().unassigned) {
-  <p class="notice">
-    {{ totals().unassigned }} income/expense records have no payment account. They appear in cash
-    flow, but do not change tracked account balances.
-  </p>
-}
 @if (tab() === 'Overview' || tab() === 'Reports') {
+  <div class="life-stats finance-stats finance-overview">
+    <div>
+      <span><app-icon name="incoming" [size]="15" />Total income</span
+      ><strong>{{ cash(totals().income) }}</strong
+      ><small>{{ month() }}</small>
+    </div>
+    <div>
+      <span><app-icon name="up" [size]="15" />Total expenses</span
+      ><strong>{{ cash(totals().expenses) }}</strong
+      ><small>Transfers excluded</small>
+    </div>
+    <div>
+      <span>Net cash flow</span><strong>{{ cash(totals().net) }}</strong
+      ><small>Income minus expenses</small>
+    </div>
+    <div>
+      <span class="balance-eyebrow"><app-icon name="wallet" [size]="18" />Available balance</span
+      ><strong>{{ cash(totals().available) }}</strong
+      ><small>Tracked spendable accounts minus reserved savings</small>
+    </div>
+    <div>
+      <span>Total savings</span><strong>{{ cash(totals().savings) }}</strong
+      ><small>Savings accounts + earmarked spendable funds</small>
+    </div>
+    <div>
+      <span>Monthly budget remaining</span
+      ><strong>{{ overall() ? cash(overall()!.amount - totals().expenses) : 'Not set' }}</strong
+      ><small>Balances as of {{ pretty(end()) }}</small>
+    </div>
+  </div>
+  @if (totals().unassigned) {
+    <p class="notice">
+      {{ totals().unassigned }} income/expense records have no payment account. They appear in cash
+      flow, but do not change tracked account balances.
+    </p>
+  }
   @if (!life.data().accounts.length) {
     <section class="panel finance-setup">
       <app-empty
@@ -275,8 +272,10 @@
   <div class="module-grid income-grid">
     @for (source of sourceCards(); track source.key) {
       <section class="panel spaced-panel income-source-card">
-        <app-icon name="wallet" [size]="22" />
-        <h3>{{ source.name }}</h3>
+        <div class="income-card-heading">
+          <span class="income-emblem"><app-icon name="wallet" [size]="20" /></span>
+          <h3>{{ source.name }}</h3>
+        </div>
         <strong class="large-value">{{ cash(source.available) }}</strong>
         <small>Funding remaining</small>
         <dl class="schedule-list">

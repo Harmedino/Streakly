@@ -422,3 +422,134 @@ test('rich-text tools display real headings, lists, checklists, quotes, code and
     'https://angular.dev/guide/routing',
   );
 });
+
+test('source funding, filtered automatic streaks and revision survive a MongoDB reload', async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  await signup(page);
+  await page.goto('/finance?tab=Income');
+  const record = async (source: string, amount: string) => {
+    await page.getByRole('button', { name: 'Record income', exact: true }).click();
+    const form = page.getByRole('dialog');
+    await form.getByLabel('Income source', { exact: true }).fill(source);
+    await form.getByRole('spinbutton', { name: /Amount/ }).fill(amount);
+    await save(page, 'Save record');
+  };
+  await record('Freelance', '100000');
+  await record(' freelance ', '50000');
+  const source = page.locator('.income-source-card');
+  await expect(source).toHaveCount(1);
+  await expect(source.locator('.large-value')).toHaveText('₦150,000.00');
+  await source.getByRole('button', { name: 'Record expense', exact: true }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('spinbutton', { name: /Amount/ })
+    .fill('15000');
+  await save(page, 'Save record');
+  await page.reload();
+  await expect(source.locator('.large-value')).toHaveText('₦135,000.00');
+  await page.getByRole('button', { name: 'Expenses', exact: true }).click();
+  const expense = page.locator('table tbody tr').filter({ hasText: 'Food' });
+  await expense.getByRole('button', { name: 'Edit', exact: true }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('spinbutton', { name: /Amount/ })
+    .fill('10000');
+  await save(page, 'Save record');
+  await page.getByRole('button', { name: 'Income', exact: true }).click();
+  await expect(source.locator('.large-value')).toHaveText('₦140,000.00');
+  await page.getByRole('button', { name: 'Expenses', exact: true }).click();
+  await expense.getByRole('button', { name: 'Delete', exact: true }).click();
+  await save(page, 'Delete record');
+  await page.getByRole('button', { name: 'Income', exact: true }).click();
+  await expect(source.locator('.large-value')).toHaveText('₦150,000.00');
+  await page.screenshot({ path: '/tmp/streakly-connected/income-sources.png', fullPage: true });
+
+  await page.goto('/activities');
+  await page
+    .locator('.page-heading')
+    .getByRole('button', { name: 'New activity', exact: true })
+    .click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Activity name', { exact: true }).fill('Study Russian');
+  await dialog.getByText('More Options', { exact: true }).click();
+  await dialog.getByLabel('Tracking mode', { exact: true }).selectOption('learning');
+  await dialog.locator('[name="ruleCategory"]').fill('Russian');
+  await save(page, 'Create activity');
+
+  const note = async (title: string, category: string, content: string) => {
+    await page.goto('/learning');
+    await page.getByRole('button', { name: 'New note', exact: true }).click();
+    await page.getByLabel('Note title', { exact: true }).fill(title);
+    await page.getByRole('textbox', { name: 'Note content', exact: true }).fill(content);
+    await page.getByText('More Options', { exact: true }).click();
+    await page.locator('input[name="category"]').fill(category);
+    await page.getByRole('button', { name: 'Save note', exact: true }).click();
+    await expect(page.locator('.note-reader')).toContainText(title);
+  };
+  await note('Angular lesson', 'Programming', 'Components organise the application.');
+  await page.goto('/activities');
+  await expect(page.getByText(/waiting for qualifying learning records/)).toBeVisible();
+  await note('Russian cases', 'Russian', 'Instrumental describes the means of an action.');
+  await page.goto('/activities');
+  await expect(page.getByText(/Completed automatically from 1 learning record/)).toBeVisible();
+
+  await page.goto('/learning');
+  await page.getByRole('button', { name: 'Russian', exact: true }).click();
+  await page.getByRole('button', { name: 'Test My Knowledge', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Start test' }).click();
+  await dialog.getByLabel('Your answer').fill('instrumental');
+  await dialog.getByRole('button', { name: 'Check answer' }).click();
+  await expect(dialog.getByRole('heading', { name: '1 of 1 correct' })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Save results' }).click();
+  await save(page, 'Done');
+  await page.reload();
+  await page.getByText('Test history', { exact: true }).click();
+  await expect(page.getByText('✓ Russian cases', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: /Russian cases Instrumental/ }).click();
+  await page.getByRole('button', { name: 'Edit note', exact: true }).click();
+  const editor = page.getByRole('textbox', { name: 'Note content', exact: true });
+  await editor.fill('An unpublished edited note.');
+  await expect(page.getByText('Draft saved to your server.', { exact: true })).toBeVisible();
+  await page.reload();
+  await page.getByRole('button', { name: /Russian cases Instrumental/ }).click();
+  await expect(page.locator('.note-reader')).toContainText('Instrumental describes');
+  await page.getByRole('button', { name: 'Edit note', exact: true }).click();
+  await expect(editor).toContainText('An unpublished edited note.');
+  await page.getByRole('button', { name: 'Save note', exact: true }).click();
+  await expect(page.locator('.note-reader')).toContainText('An unpublished edited note.');
+  await page.getByRole('button', { name: 'Delete note', exact: true }).click();
+  await save(page, 'Delete note');
+  await page.goto('/activities');
+  await expect(page.getByText(/waiting for qualifying learning records/)).toBeVisible();
+
+  await page.goto('/jobs');
+  await page.locator('.page-heading').getByRole('button', { name: 'Add application' }).click();
+  await dialog.getByLabel('Company name', { exact: true }).fill('Northstar');
+  await dialog.getByLabel('Job role', { exact: true }).fill('Engineer');
+  await dialog.getByText('More Options', { exact: true }).click();
+  await dialog.getByLabel('Date applied', { exact: true }).fill('');
+  await dialog.getByLabel('Job URL', { exact: true }).fill('   ');
+  await save(page, 'Save application');
+  await page.reload();
+  await expect(page.getByRole('link', { name: 'Engineer', exact: true })).toBeVisible();
+
+  await page.goto('/planner');
+  await page.getByLabel('What needs doing?').fill('Daily practice');
+  await page.getByText('More Options', { exact: true }).click();
+  await page.getByRole('combobox', { name: /^Repeat/ }).selectOption('daily');
+  await page.getByRole('button', { name: 'Add task', exact: true }).click();
+  await page.getByRole('button', { name: 'Complete task: Daily practice', exact: true }).click();
+  await page.getByRole('button', { name: 'My Day', exact: true }).click();
+  await expect(page.locator('.planner-brief')).toContainText('Daily practice');
+  await page.reload();
+  await expect(
+    page.getByRole('button', { name: 'Complete task: Daily practice', exact: true }),
+  ).toBeVisible();
+  await page.goto('/reports');
+  await page.getByRole('button', { name: 'Yearly report', exact: true }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Knowledge practice', exact: true }),
+  ).toBeVisible();
+});

@@ -25,6 +25,14 @@
         complete
       </p>
       <app-progress [value]="dailyProgress()" />
+      @if (priorities().length) {
+        <h3>Top priorities</h3>
+        @for (task of priorities(); track task.id) {
+          <button class="text-button" (click)="filter.set('all'); edit(task)">
+            {{ task.title }}
+          </button>
+        }
+      }
     </div>
     <div>
       <h3>Habits and next actions</h3>
@@ -67,7 +75,7 @@
         <details [open]="!!goalId">
           <summary>More Options</summary>
           <label
-            >Repeat<select name="repeat" [(ngModel)]="repeat">
+            >Repeat<select aria-label="Repeat" name="repeat" [(ngModel)]="repeat">
               <option value="">Never</option>
               <option value="daily">Daily</option>
               <option value="weekly">Weekly</option>
@@ -254,7 +262,7 @@
                 </select></label
               >
               <label
-                >Repeat<select name="editRepeat" [(ngModel)]="editRepeat">
+                >Repeat<select aria-label="Repeat" name="editRepeat" [(ngModel)]="editRepeat">
                   <option value="">Never</option>
                   <option value="daily">Daily</option>
                   <option value="weekly">Weekly</option>

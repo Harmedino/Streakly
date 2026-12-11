@@ -55,6 +55,20 @@ export class Dashboard {
   day = computed(() =>
     dailyReport(this.tracker.data(), this.tracker.today(), this.tracker.today()),
   );
+  firstRun = computed(() => {
+    const data = this.tracker.data();
+    const life = this.life.data();
+    return !(
+      data.activities.length ||
+      data.todos?.length ||
+      life.transactions.length ||
+      life.accounts.length ||
+      life.learning.length ||
+      life.goals.length ||
+      life.jobs.length ||
+      life.journal.length
+    );
+  });
   attention = computed(() => this.day().attention.filter((item) => item.kind !== 'Streak'));
   todayTasks = computed(() =>
     (this.tracker.data().todos ?? []).filter(

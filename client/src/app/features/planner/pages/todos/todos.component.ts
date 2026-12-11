@@ -42,6 +42,9 @@ export class Todos {
     dailyReport(this.tracker.data(), this.tracker.today(), this.tracker.today()),
   );
   tomorrowDate = computed(() => addDays(this.tracker.today(), 1));
+  priorities = computed(() =>
+    this.todayTasks().filter((task) => !task.done && task.priority === 'high'),
+  );
   myDayItems = computed(() =>
     [...this.day().attention, ...this.day().completed].filter((item) => !item.taskId).slice(0, 10),
   );
