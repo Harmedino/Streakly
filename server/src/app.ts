@@ -8,6 +8,8 @@ import { config } from './config/index';
 import { ApiError, errorHandler } from './middleware/errors';
 import { auth } from './routes/auth';
 import { drafts } from './routes/drafts';
+import { plannerPush } from './routes/planner-push';
+import { audioMime, voice } from './routes/voice';
 import { workspace } from './routes/workspace';
 export const app = express();
 app.disable('x-powered-by');
@@ -21,6 +23,7 @@ app.use(
         imgSrc: ["'self'", 'data:'],
         fontSrc: ["'self'"],
         connectSrc: ["'self'"],
+        mediaSrc: ["'self'", 'blob:'],
         objectSrc: ["'none'"],
         baseUri: ["'self'"],
       },
@@ -32,7 +35,9 @@ app.use('/api', (req, res, next) => {
   const origin = req.get('origin');
   if (
     !['GET', 'HEAD', 'OPTIONS'].includes(req.method) &&
-    ((origin && origin !== config.APP_ORIGIN) || !req.is('application/json'))
+    ((origin && origin !== config.APP_ORIGIN) ||
+      (!req.is('application/json') &&
+        !(req.method === 'POST' && ['/voice', '/voice/'].includes(req.path) && req.is(audioMime))))
   )
     throw new ApiError(403, 'ORIGIN', 'Send JSON requests from the configured application origin.');
   next();
@@ -44,6 +49,8 @@ app.get('/api/health', (_req, res) =>
 );
 app.use('/api/auth', auth);
 app.use('/api/drafts', drafts);
+app.use('/api/push', plannerPush);
+app.use('/api/voice', voice);
 app.use('/api', workspace);
 app.use('/api', () => {
   throw new ApiError(404, 'ROUTE', 'API route not found.');

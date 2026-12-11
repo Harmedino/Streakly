@@ -1,7 +1,14 @@
 import { LifeData } from '../models/life';
 import { Activity } from '../models/tracker';
+import { WORKSPACE_COVERS } from './covers';
 import { dateKey, validDate } from './dates';
-import { assertFinance } from './finance';
+import {
+  assertFinance,
+  incomeSourceKey,
+  isSourceCredit,
+  normalizeIncomeSources,
+  paymentSourceId,
+} from './finance';
 import { normalizeJob, validateJob } from './jobs';
 import { noteHasContent } from './note-content';
 import { validateWorkflows } from './workflow-validation';
@@ -253,6 +260,17 @@ export function validateLife(
         (j.mood === null || (Number.isInteger(j.mood) && j.mood >= 1 && j.mood <= 5)),
       'Invalid or duplicate journal day.',
     );
+    check(
+      (j.title === undefined || text(j.title, 120)) &&
+        (j.tags === undefined ||
+          (Array.isArray(j.tags) &&
+            j.tags.length <= 20 &&
+            j.tags.every((tag) => named(tag, 40)))) &&
+        (j.favorite === undefined || typeof j.favorite === 'boolean') &&
+        (j.format === undefined || j.format === 'html') &&
+        (j.voiceId === undefined || (text(j.voiceId, 24) && /^[0-9a-f]{24}$/i.test(j.voiceId))),
+      'Review the journal title, tags or voice recording.',
+    );
     journals.add(j.date);
   }
   check(
@@ -307,22 +325,70 @@ export function validateLife(
     targetPeriods.add(key);
     targets.add(t.id);
   }
+  check(
+    d.incomeSources === undefined ||
+      (Array.isArray(d.incomeSources) && d.incomeSources.length <= 100000),
+    'Invalid income sources.',
+  );
+  const sourceIds = new Set<string>();
+  const sourceNames = new Set<string>();
+  for (const source of d.incomeSources ?? []) {
+    check(
+      source &&
+        named(source.id, 100) &&
+        named(source.name) &&
+        /^#[0-9a-f]{6}$/i.test(source.color) &&
+        ['wallet', 'briefcase', 'chart', 'target', 'book', 'leaf'].includes(source.icon),
+      'Review the income source name, icon and color.',
+    );
+    const key = incomeSourceKey(source.name);
+    check(
+      !sourceIds.has(source.id) && !sourceNames.has(key),
+      'An income source already uses that name or identifier.',
+    );
+    sourceIds.add(source.id);
+    sourceNames.add(key);
+  }
+  normalizeIncomeSources(d);
   const allocations = new Map<string, number>();
+  const payments = new Map(d.transactions.filter(isSourceCredit).map((row) => [row.id, row]));
   for (const row of [...d.transactions, ...d.contributions]) {
     const parts = row.funding ?? [];
     check(Array.isArray(parts) && parts.length <= 50, 'Use up to 50 funding splits.');
     const isTransaction = 'kind' in row;
+    if (isTransaction) {
+      if (row.sourceTransferToId)
+        check(
+          row.kind === 'transfer' &&
+            sourceIds.has(row.sourceTransferToId) &&
+            !row.accountId &&
+            !row.toAccountId &&
+            parts.length > 0,
+          'Choose a destination income source for the transfer.',
+        );
+      if (row.betting !== undefined)
+        check(
+          (row.kind === 'income' && ['win', 'refund'].includes(row.betting)) ||
+            (row.kind === 'expense' && ['stake', 'lost'].includes(row.betting)) ||
+            (!!row.sourceTransferToId && row.betting === 'withdrawal'),
+          'Choose a valid betting activity.',
+        );
+    }
     check(
-      !parts.length || !isTransaction || row.kind === 'expense',
+      !parts.length || !isTransaction || row.kind === 'expense' || !!row.sourceTransferToId,
       'Only expenses or savings contributions can be funded by income.',
     );
     let allocated = 0;
     const refs = new Set<string>();
     for (const p of parts) {
-      const income = d.transactions.find((t) => t.id === p.incomeId && t.kind === 'income');
+      const income = payments.get(p.incomeId);
       check(
         income &&
+          income.id !== row.id &&
           income.date <= row.date &&
+          (!isTransaction ||
+            !row.sourceTransferToId ||
+            paymentSourceId(income, d.incomeSources!) !== row.sourceTransferToId) &&
           amount(p.amount, false) &&
           p.amount !== 0 &&
           Math.sign(p.amount) === Math.sign(row.amount) &&
@@ -333,11 +399,13 @@ export function validateLife(
       allocated += Math.abs(p.amount);
       allocations.set(p.incomeId, (allocations.get(p.incomeId) ?? 0) + p.amount);
     }
+    if (isTransaction && row.sourceTransferToId)
+      check(allocated === row.amount, 'Fund the full source transfer.');
     check(allocated <= Math.abs(row.amount), 'Funding splits cannot exceed the recorded amount.');
   }
   for (const [id, total] of allocations)
     check(
-      total >= 0 && total <= d.transactions.find((t) => t.id === id)!.amount,
+      total >= 0 && total <= payments.get(id)!.amount,
       'Income funding cannot be spent or saved twice. Release or adjust linked allocations first.',
     );
   if (d.journeys !== undefined) {
@@ -385,6 +453,129 @@ export function validateLife(
       );
       ids.add(attempt.id);
     }
+  }
+  const transfers = new Map(
+    d.transactions
+      .filter((row) => !!row.sourceTransferToId)
+      .map((row) => [
+        row.id,
+        (row.funding ?? [])
+          .map((part) => part.incomeId)
+          .filter((id) => payments.get(id)?.sourceTransferToId),
+      ]),
+  );
+  const ready = [...transfers].filter(([, deps]) => !deps.length).map(([id]) => id);
+  const dependents = new Map<string, string[]>();
+  const remaining = new Map<string, number>();
+  for (const [id, deps] of transfers) {
+    remaining.set(id, deps.length);
+    for (const dep of deps) {
+      const list = dependents.get(dep) ?? [];
+      list.push(id);
+      dependents.set(dep, list);
+    }
+  }
+  for (let index = 0; index < ready.length; index++) {
+    for (const dependent of dependents.get(ready[index]) ?? []) {
+      const count = remaining.get(dependent)! - 1;
+      remaining.set(dependent, count);
+      if (!count) ready.push(dependent);
+    }
+  }
+  check(
+    ready.length === transfers.size,
+    'Transfers must be funded by earlier receipts or transfers.',
+  );
+  if (d.captures !== undefined) {
+    check(Array.isArray(d.captures) && d.captures.length <= 20000, 'Invalid inbox entries.');
+    const captureIds = new Set<string>();
+    for (const capture of d.captures) {
+      check(
+        capture &&
+          named(capture.id, 100) &&
+          !captureIds.has(capture.id) &&
+          named(capture.text, 5000) &&
+          past(capture.date) &&
+          [capture.createdAt, capture.updatedAt].every(
+            (stamp) => text(stamp, 50) && Number.isFinite(Date.parse(stamp)),
+          ) &&
+          typeof capture.pinned === 'boolean' &&
+          typeof capture.archived === 'boolean' &&
+          (capture.convertedTo === undefined ||
+            (capture.archived &&
+              ['task', 'note', 'learning', 'goal', 'journal'].includes(capture.convertedTo))),
+        'Review the inbox entry.',
+      );
+      captureIds.add(capture.id);
+    }
+  }
+  for (const entry of [...d.goals, ...d.journal, ...(d.journeys ?? [])])
+    check(
+      entry.cover === undefined || WORKSPACE_COVERS.some((cover) => cover.value === entry.cover),
+      'Choose a valid cover illustration.',
+    );
+  const vocabularyIds = new Set<string>();
+  const uniqueWords = new Set<string>();
+  check(
+    d.vocabulary === undefined || (Array.isArray(d.vocabulary) && d.vocabulary.length <= 5000),
+    'Invalid vocabulary library.',
+  );
+  for (const word of d.vocabulary ?? []) {
+    check(
+      word &&
+        named(word.id, 100) &&
+        !vocabularyIds.has(word.id) &&
+        named(word.word, 120) &&
+        named(word.language, 35) &&
+        /^[a-z]{2,8}(-[a-z0-9]{2,8})*$/i.test(word.language) &&
+        named(word.meaning, 500) &&
+        past(word.createdOn) &&
+        [word.pronunciation, word.transliteration].every(
+          (value) => value === undefined || text(value, 200),
+        ) &&
+        [word.example, word.notes].every((value) => value === undefined || text(value, 1000)) &&
+        (word.difficulty === undefined || ['easy', 'medium', 'hard'].includes(word.difficulty)) &&
+        (word.journeyId === undefined ||
+          (text(word.journeyId, 100) &&
+            (!word.journeyId || d.journeys?.some((journey) => journey.id === word.journeyId)))),
+      'Review the vocabulary word, language and meaning.',
+    );
+    const key =
+      word.language.toLowerCase() + ':' + word.word.normalize('NFKC').trim().toLowerCase();
+    check(!uniqueWords.has(key), 'This word already exists in this language.');
+    uniqueWords.add(key);
+    vocabularyIds.add(word.id);
+  }
+  const practiceIds = new Set<string>();
+  check(
+    d.vocabularyPractice === undefined ||
+      (Array.isArray(d.vocabularyPractice) && d.vocabularyPractice.length <= 20000),
+    'Invalid vocabulary practice.',
+  );
+  for (const item of d.vocabularyPractice ?? []) {
+    check(
+      item &&
+        named(item.id, 100) &&
+        !practiceIds.has(item.id) &&
+        vocabularyIds.has(item.wordId) &&
+        past(item.date) &&
+        typeof item.correct === 'boolean' &&
+        Number.isInteger(item.seconds) &&
+        item.seconds >= 0 &&
+        item.seconds <= 1800 &&
+        [
+          'flashcards',
+          'meaning',
+          'spelling',
+          'listening',
+          'speaking',
+          'translation',
+          'sentence',
+          'revision',
+        ].includes(item.mode),
+      'Review the vocabulary practice result.',
+    );
+    practiceIds.add(item.id);
   }
   validateWorkflows(d, today);
   assertFinance(d);

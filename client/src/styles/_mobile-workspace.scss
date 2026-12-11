@@ -1,0 +1,373 @@
+@mixin theme {
+  :root {
+    --ink: #202439;
+    --muted: #555d75;
+    --bg: #f8f7fc;
+    --accent: #6740df;
+    --module-overview: #7047eb;
+    --module-finance: #13966f;
+    --module-planner: #3575d5;
+  }
+  :root[data-theme='dark'] {
+    --ink: #f4effd;
+    --muted: #bdc5df;
+    --bg: #181e31;
+    --surface: #232a40;
+    --line: #3d4662;
+  }
+  body {
+    font-weight: 470;
+  }
+  h1,
+  .page-heading h1 {
+    font-weight: 770;
+  }
+  h2,
+  .section-heading h2 {
+    font-weight: 705;
+  }
+  .journal-prose {
+    font-family: Georgia, serif;
+    font-size: 1.06rem;
+    line-height: 1.75;
+  }
+  .goal-card.has-user-cover,
+  .journal-body.has-user-cover,
+  .journey-cover.has-user-cover {
+    background-image: var(--user-cover);
+    background-repeat: no-repeat;
+    background-position: right top;
+    background-size: 9rem;
+  }
+  .journey-cover.has-user-cover app-icon {
+    visibility: hidden;
+  }
+  .capture-destinations {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+    margin-block: 0.8rem 1rem;
+  }
+  .capture-destinations a {
+    justify-content: flex-start;
+    text-align: start;
+  }
+  .capture-first {
+    width: 100%;
+  }
+  app-dashboard .page-heading.module-hero.overview-heading {
+    --hero-accent: #744de5;
+    color: #fff;
+    border: 0;
+    min-height: 10rem;
+    background:
+      url('/illustrations/overview.svg') no-repeat right 15% center / 14rem,
+      radial-gradient(ellipse at 75% 30%, #8759f0, transparent 65%),
+      linear-gradient(118deg, #302164, #5031a6);
+  }
+  app-dashboard .overview-heading :is(.eyebrow, p, .greeting-dot) {
+    color: #ede5ff;
+  }
+  .day-mode {
+    width: max-content;
+    max-width: 100%;
+    display: flex;
+    gap: 0.3rem;
+    margin-block: 0 1rem;
+    padding: 0.3rem;
+    border-radius: 1rem;
+    background: var(--accent-soft);
+  }
+  .day-mode button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.42rem;
+    background: transparent;
+    color: var(--ink);
+    border: 0;
+    border-radius: 0.75rem;
+    min-height: 2.4rem;
+    padding: 0.12rem 0.75rem;
+    font-weight: 650;
+  }
+  .day-mode button[aria-pressed='true'] {
+    background: var(--surface);
+    color: var(--accent);
+    box-shadow: var(--shadow);
+  }
+  .reflection-stage {
+    margin-block-end: 1rem;
+    background: color-mix(in srgb, var(--surface) 82%, #7c58cd);
+    border: 1px solid var(--line);
+    border-radius: 1.2rem;
+    padding: 1rem;
+  }
+  .reflection-columns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.7rem;
+  }
+  .reflection-columns a {
+    display: block;
+    overflow-wrap: anywhere;
+  }
+  .daily-intention {
+    padding: 0.65rem;
+    border-radius: 1rem;
+    background: var(--surface);
+  }
+  .daily-intention summary {
+    cursor: pointer;
+    font-weight: 700;
+    padding: 0.35rem;
+  }
+  .capture-disc {
+    display: grid;
+    place-items: center;
+    background: var(--accent);
+    color: white;
+    border-radius: 0.8rem;
+    width: 2.2rem;
+    height: 2.2rem;
+  }
+  .mobile-dock .dock-capture {
+    gap: 0.1rem;
+  }
+  .mobile-dock .dock-capture > .capture-disc {
+    color: #fff;
+  }
+
+  @media (max-width: 700px) {
+    app-dashboard .page-heading.module-hero.overview-heading {
+      min-height: 8rem;
+      margin-block-end: 0.7rem;
+      padding: 0.95rem;
+      background-position:
+        right -2.2rem top 0.15rem,
+        right top,
+        center;
+      background-size: 9.25rem, cover, cover;
+    }
+    app-dashboard .overview-heading h1 {
+      font-size: clamp(1.5rem, 7vw, 2.15rem);
+    }
+    app-dashboard .overview-heading p {
+      display: none;
+    }
+    app-dashboard .overview-heading .btn {
+      min-height: 2.2rem;
+      padding-block: 0.25rem;
+    }
+    app-dashboard .welcome-start,
+    app-dashboard .week-pulse {
+      display: none;
+    }
+    app-dashboard .overview-top {
+      display: block;
+      margin-block-end: 0.7rem;
+    }
+    app-dashboard .capture-bar {
+      overflow-x: auto;
+      flex-wrap: nowrap;
+      padding: 0.35rem 0.1rem;
+    }
+    app-dashboard .capture-bar > * {
+      flex: 0 0 auto;
+    }
+    app-dashboard .overview-body,
+    app-dashboard .overview-primary {
+      display: contents;
+    }
+    app-dashboard .activities-panel {
+      margin-block: 0.75rem;
+      padding: 0.85rem;
+    }
+    app-dashboard .activities-panel .tabs button {
+      font-size: 0.74rem;
+      padding-inline: 0.34rem;
+    }
+    app-dashboard .activities-panel .section-heading .eyebrow,
+    app-dashboard .attention-panel .section-heading .eyebrow {
+      display: none;
+    }
+    app-dashboard .streak-preview-list {
+      max-height: 15rem;
+      overflow: auto;
+      overscroll-behavior: contain;
+    }
+    app-dashboard .attention-panel {
+      padding: 0.85rem;
+      margin-block: 0.75rem;
+    }
+    app-dashboard .attention-panel .attention-row:nth-of-type(n + 5),
+    app-dashboard .expanded-overview {
+      display: none;
+    }
+    app-dashboard .overview-secondary {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(14rem, 84%);
+      overflow-x: auto;
+      overflow-y: hidden;
+      gap: 0.6rem;
+      margin-block: 0.8rem;
+      scroll-snap-type: x mandatory;
+      overscroll-behavior-x: contain;
+      scrollbar-width: thin;
+    }
+    app-dashboard .overview-secondary > :not(.expanded-overview) {
+      scroll-snap-align: start;
+      min-width: 0;
+      align-self: start;
+    }
+    app-dashboard .overview-secondary :is(.money-preview, .growth-preview, .goals-preview) {
+      padding: 0.85rem;
+    }
+    app-dashboard
+      .overview-secondary
+      .money-preview
+      :is(.money-preview-flows, .savings-preview, .today-money, p),
+    app-dashboard .overview-secondary .goal-preview-actions {
+      display: none;
+    }
+    app-dashboard .overview-secondary .money-balance {
+      font-size: clamp(1.4rem, 7vw, 2rem);
+    }
+    app-dashboard .overview-secondary .growth-line {
+      padding-block: 0.4rem;
+    }
+    app-dashboard .daily-intention {
+      margin-block: 0.7rem;
+    }
+    .mobile-dock {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+    .modal-backdrop:has(.modal:not(.editor-modal)) {
+      align-items: end;
+      padding: 0;
+    }
+    .modal-backdrop .modal:not(.editor-modal) {
+      border-radius: 1.45rem 1.45rem 0 0;
+      padding-block-end: max(1.3rem, env(safe-area-inset-bottom));
+      max-height: min(88dvh, 48rem);
+      width: 100%;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .reflection-reveal {
+      animation: streakly-appear 0.45s both;
+    }
+    .overview-top,
+    .overview-secondary {
+      animation: rise-in-place 0.42s ease-out both;
+    }
+    .overview-heading .greeting-dot {
+      animation: greeting-glow 2.6s ease-in-out infinite alternate;
+    }
+    .mobile-dock :is(a, button) {
+      transition:
+        color 0.22s,
+        background-color 0.22s,
+        transform 0.22s;
+    }
+    .mobile-dock :is(a, button):active {
+      transform: translateY(-4px);
+    }
+    .capture-disc {
+      transition: transform 0.2s;
+    }
+    .dock-capture:active .capture-disc {
+      transform: rotate(12deg) scale(0.9);
+    }
+    .calendar-grid button[aria-selected='true'] {
+      animation: streakly-achieve 0.45s;
+    }
+    .streak.alive svg {
+      animation: flame-sway 1.8s ease-in-out infinite alternate;
+      transform-origin: 50% 85%;
+    }
+    .daily-intention[open] > app-daily-note {
+      animation: streakly-appear 0.25s both;
+    }
+  }
+  .celebration-burst {
+    position: absolute;
+    pointer-events: none;
+    inset: 0;
+  }
+  .celebration-burst i {
+    display: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .celebration-burst i {
+      display: block;
+      position: absolute;
+      left: 50%;
+      top: 35%;
+      width: 0.45rem;
+      height: 0.7rem;
+      border-radius: 0.08rem;
+      background: #c4a8ff;
+      opacity: 0;
+      animation: confetti-burst 0.8s cubic-bezier(0.15, 0.4, 0.5, 1) both;
+      --x: -4rem;
+      --y: -4rem;
+      --spin: -95deg;
+    }
+    .celebration-burst i:nth-child(2) {
+      --x: -2rem;
+      --y: -5.5rem;
+      background: #ffe48a;
+    }
+    .celebration-burst i:nth-child(3) {
+      --x: 0.3rem;
+      --y: -5.7rem;
+      background: #a4edd0;
+    }
+    .celebration-burst i:nth-child(4) {
+      --x: 2rem;
+      --y: -5rem;
+      --spin: 100deg;
+      background: #ffadc0;
+    }
+    .celebration-burst i:nth-child(5) {
+      --x: 4rem;
+      --y: -4rem;
+      --spin: 110deg;
+    }
+    .celebration-burst i:nth-child(6) {
+      --x: 5rem;
+      --y: -2.5rem;
+      --spin: 120deg;
+      background: #ffe48a;
+    }
+  }
+  @keyframes confetti-burst {
+    15% {
+      opacity: 1;
+    }
+    72% {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+      transform: translate(var(--x), var(--y)) rotate(var(--spin));
+    }
+  }
+  @keyframes rise-in-place {
+    from {
+      transform: translateY(9px);
+    }
+  }
+  @keyframes greeting-glow {
+    to {
+      text-shadow: 0 0 1rem #fff;
+    }
+  }
+  @keyframes flame-sway {
+    to {
+      transform: rotate(-6deg) scale(1.06);
+    }
+  }
+}

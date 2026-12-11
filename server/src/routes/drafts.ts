@@ -115,3 +115,76 @@ drafts.delete('/learning', async (req: AuthRequest, res) => {
   if (!result.matchedCount && !note) throw resetError();
   res.json({ ok: true, data: null });
 });
+
+const journalDrafts = z
+  .object({
+    epoch: z.number().int().nonnegative(),
+    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    content: z.string().max(50000),
+    format: z.literal('html').optional(),
+    version: z.string().max(50),
+    voiceId: z
+      .string()
+      .regex(/^[a-f0-9]{24}$/)
+      .nullable()
+      .optional(),
+  })
+  .strict();
+
+drafts.get('/journal/:date', async (req: AuthRequest, res) => {
+  const date = journalDrafts.shape.date.parse(req.params.date);
+  const workspace = await load(req.owner!);
+  const saved = (
+    workspace.journalDrafts as
+      Record<string, { content: string; format?: 'html'; version: string }> | undefined
+  )?.[date];
+  res.json({ ok: true, data: { epoch: workspace.draftEpoch ?? 0, ...saved } });
+});
+drafts.put('/journal/:date', async (req: AuthRequest, res) => {
+  const { epoch, date, content, version, format, voiceId } = journalDrafts.parse(req.body);
+  if (req.params.date !== date) throw resetError();
+  const workspace = await load(req.owner!);
+  const current = (workspace.data as AppData).life?.journal.find((entry) => entry.date === date);
+  if ((current?.updatedAt ?? '') !== version) throw resetError();
+  const path = 'journalDrafts.' + date;
+  const result = await Workspace.updateOne(
+    {
+      userId: req.owner!,
+      revision: workspace.revision,
+      draftEpoch: epoch,
+      $or: [
+        { [path]: { $exists: true } },
+        {
+          $expr: { $lt: [{ $size: { $objectToArray: { $ifNull: ['$journalDrafts', {}] } } }, 14] },
+        },
+      ],
+    },
+    {
+      $set: {
+        [path]: {
+          content: format === 'html' ? cleanRichText(content) : content,
+          version,
+          ...(format ? { format } : {}),
+          ...(voiceId !== undefined ? { voiceId } : {}),
+        },
+      },
+    },
+  );
+  if (!result.matchedCount)
+    throw new ApiError(
+      409,
+      'JOURNAL_DRAFT',
+      'The workspace changed or already holds 14 journal drafts.',
+    );
+  res.json({ ok: true, data: null });
+});
+drafts.delete('/journal/:date', async (req: AuthRequest, res) => {
+  const date = journalDrafts.shape.date.parse(req.params.date);
+  const { epoch, version } = journalDrafts.pick({ epoch: true, version: true }).parse(req.body);
+  const path = 'journalDrafts.' + date;
+  await Workspace.updateOne(
+    { userId: req.owner!, draftEpoch: epoch, [path + '.version']: version },
+    { $unset: { [path]: 1 } },
+  );
+  res.json({ ok: true, data: null });
+});

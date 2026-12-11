@@ -1,0 +1,70 @@
+.voice-panel {
+  margin-block: 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--surface);
+}
+summary {
+  cursor: pointer;
+  padding: 0.6rem 0.85rem;
+  font-weight: 690;
+  min-height: 44px;
+}
+summary app-icon {
+  vertical-align: middle;
+  margin-inline-end: 0.45rem;
+  color: var(--accent);
+}
+.voice-body {
+  padding: 0.85rem;
+  display: grid;
+  gap: 0.7rem;
+}
+.recorder-display {
+  display: flex;
+  gap: 0.8rem;
+  align-items: center;
+  padding: 0.7rem;
+  border-radius: 0.8rem;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.waveform {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 2rem;
+}
+.waveform i {
+  width: 0.2rem;
+  height: 55%;
+  border-radius: 1rem;
+  background: currentColor;
+}
+.waveform i:nth-child(even) {
+  height: 85%;
+}
+audio {
+  width: 100%;
+}
+.voice-record {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .recording .waveform i {
+    animation: record-wave 0.6s ease-in-out infinite alternate;
+  }
+  .recording .waveform i:nth-child(3n) {
+    animation-delay: 160ms;
+  }
+  .recording .waveform i:nth-child(even) {
+    animation-delay: 310ms;
+  }
+}
+@keyframes record-wave {
+  to {
+    transform: scaleY(0.27);
+  }
+}

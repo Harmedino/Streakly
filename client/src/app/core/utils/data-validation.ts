@@ -2,6 +2,7 @@ import { emptyLife } from '../models/life';
 import { AppData, emptyData } from '../models/tracker';
 import { todayKey, validDate } from './dates';
 import { validateLife } from './life-validation';
+import { validClock, zonedTaskStart } from './task-time';
 import { validateTaskLinks } from './workflow-validation';
 function assert(value: unknown, message: string): asserts value {
   if (!value) throw new Error(message);
@@ -58,6 +59,11 @@ export function validateData(raw: unknown): AppData {
       (Array.isArray(d.reminderLog) && d.reminderLog.every((x) => text(x, 200))),
     'Invalid reminder history.',
   );
+  assert(
+    d.preferences.reminderSound === undefined ||
+      ['chime', 'pulse', 'silent'].includes(d.preferences.reminderSound),
+    'Choose a valid reminder sound.',
+  );
   assert(d.todos === undefined || Array.isArray(d.todos), 'Invalid to-do list.');
   const todoIds = new Set<string>();
   for (const todo of d.todos ?? []) {
@@ -100,6 +106,41 @@ export function validateData(raw: unknown): AppData {
         (validDate(todo.completedOn) && todo.completedOn <= today),
       'Invalid task completion date.',
     );
+    const schedule = todo.schedule;
+    if (schedule !== undefined) {
+      assert(
+        schedule && typeof schedule === 'object' && !Array.isArray(schedule),
+        'Invalid task schedule.',
+      );
+      assert(
+        schedule.time === undefined ||
+          (text(schedule.time, 5) &&
+            validClock(schedule.time) &&
+            !!todo.scheduledDate &&
+            Number.isFinite(zonedTaskStart(todo, d.preferences.timeZone))),
+        'Choose a valid date and time for this task in your time zone.',
+      );
+      assert(
+        schedule.duration === undefined ||
+          (Number.isInteger(schedule.duration) &&
+            schedule.duration > 0 &&
+            schedule.duration <= 1440),
+        'Enter a task duration from 1 to 1,440 minutes.',
+      );
+      assert(
+        schedule.remindBefore === undefined ||
+          (!!schedule.time &&
+            Number.isInteger(schedule.remindBefore) &&
+            schedule.remindBefore >= 0 &&
+            schedule.remindBefore <= 1440),
+        'A reminder needs a scheduled time and a lead of up to 24 hours.',
+      );
+      assert(
+        (schedule.category === undefined || text(schedule.category, 60)) &&
+          (schedule.description === undefined || text(schedule.description, 2000)),
+        'Review the task category and description.',
+      );
+    }
     todoIds.add(todo.id);
   }
   assert(

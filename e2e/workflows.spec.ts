@@ -457,12 +457,12 @@ test('source funding, filtered automatic streaks and revision survive a MongoDB 
     .getByRole('spinbutton', { name: /Amount/ })
     .fill('10000');
   await save(page, 'Save record');
-  await page.getByRole('button', { name: 'Income', exact: true }).click();
+  await page.getByRole('button', { name: 'Income Sources', exact: true }).click();
   await expect(source.locator('.large-value')).toHaveText('₦140,000.00');
   await page.getByRole('button', { name: 'Expenses', exact: true }).click();
   await expense.getByRole('button', { name: 'Delete', exact: true }).click();
   await save(page, 'Delete record');
-  await page.getByRole('button', { name: 'Income', exact: true }).click();
+  await page.getByRole('button', { name: 'Income Sources', exact: true }).click();
   await expect(source.locator('.large-value')).toHaveText('₦150,000.00');
   await page.screenshot({ path: '/tmp/streakly-connected/income-sources.png', fullPage: true });
 
@@ -577,4 +577,107 @@ test('notes organize into persisted folders on desktop and mobile', async ({ pag
     expect(dimensions.document).toBeLessThanOrEqual(dimensions.viewport + 1);
     await page.screenshot({ path: '/tmp/streakly-connected/notes-folder-' + width + '.png' });
   }
+});
+
+test('income envelopes reconcile split expenses, transfers and renamed sources after refresh', async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  await signup(page);
+  await page.goto('/finance?tab=Income');
+  const dialog = page.getByRole('dialog');
+  const recordIncome = async (name: string, amount: string, pickExisting = false) => {
+    await page.getByRole('button', { name: 'Record income', exact: true }).click();
+    if (pickExisting) await dialog.getByLabel('Choose income source').selectOption({ label: name });
+    else await dialog.getByLabel('Income source', { exact: true }).fill(name);
+    await dialog.getByRole('spinbutton', { name: /Amount/ }).fill(amount);
+    await save(page, 'Save record');
+  };
+  const card = (name: string) =>
+    page
+      .locator('.income-source-card')
+      .filter({ has: page.getByRole('heading', { name, exact: true }) });
+  const amount = async (name: string, expected: string) =>
+    expect(card(name).locator('.large-value')).toHaveText(expected);
+  const expense = async (name: string, value: string, description: string) => {
+    await card(name).getByRole('button', { name: 'Record expense', exact: true }).click();
+    await dialog.getByRole('spinbutton', { name: /Amount/ }).fill(value);
+    await dialog.getByLabel('Description / notes', { exact: true }).fill(description);
+    await save(page, 'Save record');
+  };
+  await recordIncome('Salary', '200000');
+  await recordIncome('Data & Analysis', '100000');
+  await recordIncome('Salary', '50000', true);
+  await expense('Data & Analysis', '20000', 'Internet data');
+  await expense('Salary', '30000', 'Monthly supplies');
+  await expect(card('Salary')).toContainText('₦250,000.00');
+  await amount('Salary', '₦220,000.00');
+  await amount('Data & Analysis', '₦80,000.00');
+  await page.getByRole('button', { name: 'Overview', exact: true }).click();
+  await expect(page.locator('.balance-figure')).toHaveText('₦300,000.00');
+  await expect(page.locator('.finance-stats')).toContainText('₦350,000.00');
+  await expect(page.locator('.finance-stats')).toContainText('₦50,000.00');
+  await page.getByRole('button', { name: 'Expenses', exact: true }).click();
+  const row = page.getByRole('row').filter({ hasText: 'Internet data' });
+  await row.getByRole('button', { name: 'Edit', exact: true }).click();
+  await dialog.getByRole('spinbutton', { name: /Amount/ }).fill('25000');
+  await dialog
+    .getByLabel('Income funding')
+    .selectOption({ label: 'Salary · ₦220,000.00 available' });
+  await dialog.getByRole('button', { name: /^More Options/ }).click();
+  await dialog
+    .getByLabel('Second funding source')
+    .selectOption({ label: 'Data & Analysis · ₦100,000.00 available' });
+  await dialog.getByLabel('Amount from second source').fill('5000');
+  await save(page, 'Save record');
+  await page.reload();
+  await amount('Salary', '₦200,000.00');
+  await amount('Data & Analysis', '₦95,000.00');
+  await card('Data & Analysis').getByRole('button', { name: 'Edit source' }).click();
+  await dialog.getByLabel('Source name', { exact: true }).fill('Analytics studio');
+  await save(page, 'Save record');
+  await amount('Analytics studio', '₦95,000.00');
+  await page.getByRole('button', { name: 'Move funds', exact: true }).click();
+  await dialog.getByRole('spinbutton', { name: /Amount/ }).fill('10000');
+  await dialog
+    .getByLabel('From income source')
+    .selectOption({ label: 'Salary · ₦200,000.00 available' });
+  await dialog.getByLabel('To income source').selectOption({ label: 'Analytics studio' });
+  await save(page, 'Save record');
+  await amount('Salary', '₦190,000.00');
+  await amount('Analytics studio', '₦105,000.00');
+  await page.getByRole('button', { name: 'Expenses', exact: true }).click();
+  await row.getByRole('button', { name: 'Delete', exact: true }).click();
+  await save(page, 'Delete record');
+  await page.reload();
+  await amount('Salary', '₦210,000.00');
+  await amount('Analytics studio', '₦110,000.00');
+  await page.getByRole('button', { name: 'Overview', exact: true }).click();
+  await expect(page.locator('.balance-figure')).toHaveText('₦320,000.00');
+});
+
+test('mobile jotter autosaves and converts a capture into planner and timeline activity', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signup(page);
+  await page.getByRole('button', { name: 'Quick create', exact: true }).click();
+  await page.getByRole('button', { name: 'Write a quick thought' }).click();
+  await page.getByRole('textbox', { name: 'What’s on your mind?' }).fill('Send the Friday update');
+  await expect(page.getByText('Saved automatically to your inbox.')).toBeVisible();
+  await page.reload();
+  await page.goto('/inbox');
+  await expect(page.getByText('Send the Friday update', { exact: true })).toBeVisible();
+  await page.getByRole('combobox', { name: 'Convert capture' }).selectOption('task');
+  await expect(page.locator('.capture-card')).toContainText('A fresh page');
+  await page.goto('/planner');
+  await page.getByRole('button', { name: 'Complete task: Send the Friday update' }).click();
+  await page.goto('/timeline');
+  await expect(page.locator('.life-event').filter({ hasText: 'Task' })).toContainText(
+    'Send the Friday update',
+  );
+  await page.getByRole('combobox', { name: 'Timeline period' }).selectOption('year');
+  await expect(page.locator('.life-event').filter({ hasText: 'Capture' })).toContainText(
+    'Send the Friday update',
+  );
 });

@@ -113,6 +113,9 @@
       </div>
       @if (routeLoading()) {
         <div class="route-loading" role="progressbar" aria-label="Loading page"></div>
+        <div class="workspace-skeleton" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </div>
       }
     </header>
     <main id="main" [attr.aria-busy]="tracker.api.busy()">
@@ -185,6 +188,9 @@
     <a routerLink="/planner" routerLinkActive="active" ariaCurrentWhenActive="page"
       ><app-icon name="check" [size]="20" /><span>Planner</span></a
     >
+    <button class="dock-capture" (click)="openQuickMenu()" aria-label="Quick create">
+      <span class="capture-disc"><app-icon name="plus" [size]="23" /></span><span>Create</span>
+    </button>
     <a routerLink="/finance" routerLinkActive="active" ariaCurrentWhenActive="page"
       ><app-icon name="chart" [size]="20" /><span>Finance</span></a
     >
@@ -193,14 +199,59 @@
     </button>
   </nav>
 
+  @if (quickMenu()) {
+    <app-dialog title="Quick create" (close)="quickMenu.set(false)">
+      <button class="btn primary capture-first" (click)="quickMenu.set(false); jot.set(true)">
+        Write a quick thought
+      </button>
+      <div class="capture-destinations">
+        @for (destination of quickDestinations; track destination.label) {
+          <a
+            class="btn"
+            [routerLink]="destination.path"
+            [queryParams]="{ action: destination.action, capture: quickToken() }"
+            (click)="quickMenu.set(false)"
+            ><app-icon [name]="destination.icon" [size]="18" />{{ destination.label }}</a
+          >
+        }
+      </div>
+      <a class="text-button" routerLink="/inbox" (click)="quickMenu.set(false)"
+        >Open personal inbox ↗</a
+      >
+    </app-dialog>
+  }
+  @if (jot()) {
+    <app-capture-editor (close)="jot.set(false)" />
+  }
   @if (!tracker.data().preferences.onboarded) {
     <app-onboarding (create)="create.set(true)" />
   }
   @if (create()) {
     <app-activity-form (close)="create.set(false)" />
   }
+  @if (reminders.ringing(); as task) {
+    <aside class="planner-alarm panel" role="status">
+      <h2>{{ task.title }}</h2>
+      <p>Planner reminder</p>
+      <div class="quick-actions">
+        <button class="btn primary" (click)="reminders.finishTask()">Mark done</button>
+        <button class="btn" (click)="reminders.postpone()">Move to tomorrow</button>
+        <button class="text-button" (click)="reminders.dismiss()">Dismiss</button>
+      </div>
+      <div class="quick-actions">
+        <button class="text-button" (click)="reminders.snooze(5)">Snooze 5 min</button>
+        <button class="text-button" (click)="reminders.snooze(10)">10 min</button>
+        <button class="text-button" (click)="reminders.snooze(15)">15 min</button>
+      </div>
+    </aside>
+  }
   @if (tracker.toast()) {
     <div class="toast" role="status">
+      @if (tracker.achievement()) {
+        <span class="celebration-burst" aria-hidden="true">
+          <i></i><i></i><i></i><i></i><i></i><i></i>
+        </span>
+      }
       <span class="toast-star">✦</span>{{ tracker.toast()
       }}<button class="icon-button" aria-label="Dismiss message" (click)="tracker.toast.set('')">
         <app-icon name="x" [size]="16" />

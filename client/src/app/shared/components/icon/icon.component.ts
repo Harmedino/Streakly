@@ -13,6 +13,7 @@ import {
   LucideLayoutDashboard,
   LucideLeaf,
   LucideMenu,
+  LucideMic,
   LucideMoon,
   LucidePlus,
   LucideSearch,
@@ -48,11 +49,12 @@ import {
     LucideLeaf,
     LucideTarget,
     LucideMenu,
+    LucideMic,
   ],
   templateUrl: './icon.component.html',
   styleUrl: './icon.component.scss',
 })
 export class Icon {
   name = input('sprout');
-  size = input(20);
+  size = input(22);
 }

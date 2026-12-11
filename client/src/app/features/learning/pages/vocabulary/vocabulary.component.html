@@ -1,0 +1,287 @@
+<a class="btn back-control" routerLink="/learning">← Learning journeys</a>
+<header class="page-heading module-hero hero-learning">
+  <div>
+    <h1>Vocabulary</h1>
+    <p>Collect new words, hear them aloud and practise what you remember.</p>
+  </div>
+  <button class="btn primary" (click)="newWord()">Add word</button>
+</header>
+<div class="vocab-summary">
+  <div>
+    <strong>{{ library().length }}</strong
+    ><span>Saved</span>
+  </div>
+  <div>
+    <strong>{{ metrics().learned }}</strong
+    ><span>Practised correctly</span>
+  </div>
+  <div>
+    <strong>{{ metrics().due }}</strong
+    ><span>Due for revision</span>
+  </div>
+  <div>
+    <strong>{{ metrics().difficult }}</strong
+    ><span>Difficult</span>
+  </div>
+  <div>
+    <strong>{{ metrics().mastered }}</strong
+    ><span>Mastered</span>
+  </div>
+  <div>
+    <strong>{{ metrics().spelling }}</strong
+    ><span>Spelling accuracy</span>
+  </div>
+</div>
+<div class="toolbar">
+  <input
+    aria-label="Search vocabulary"
+    placeholder="Find a word or meaning"
+    [ngModel]="query()"
+    (ngModelChange)="query.set($event)"
+  />
+  <select
+    aria-label="Vocabulary language"
+    [ngModel]="language()"
+    (ngModelChange)="language.set($event)"
+  >
+    <option value="">All languages</option>
+    @for (item of languages(); track item) {
+      <option [value]="item">{{ label(item) }}</option>
+    }
+  </select>
+</div>
+<section class="panel practice-picker">
+  <h2>Choose a practice mode</h2>
+  <div class="quick-actions">
+    @for (item of modes; track item.value) {
+      <button class="btn" [disabled]="!list().length" (click)="start(item.value)">
+        {{ item.label }}
+      </button>
+    }
+  </div>
+</section>
+<div class="word-grid">
+  @for (word of list(); track word.id) {
+    <article class="panel word-card">
+      <div class="section-heading">
+        <span>{{ label(word.language) }}</span
+        ><button class="btn" [attr.aria-label]="'Hear ' + word.word" (click)="say(word)">
+          ♪ Play
+        </button>
+      </div>
+      <h2>{{ word.word }}</h2>
+      <p>{{ word.meaning }}</p>
+      @if (word.pronunciation || word.transliteration) {
+        <small>{{ word.pronunciation || word.transliteration }}</small>
+      }
+      @if (word.example) {
+        <blockquote>{{ word.example }}</blockquote>
+      }
+      <p class="helper">
+        {{ progress(word).mastered ? 'Mastered' : 'Review ' + progress(word).due }}
+      </p>
+      <div class="quick-actions">
+        <button class="text-button" (click)="newWord(word)">Edit</button>
+        <button class="text-button destructive" (click)="deleting.set(word)">Delete</button>
+      </div>
+    </article>
+  } @empty {
+    <p class="helper">Add a word you want to remember.</p>
+  }
+</div>
+@if (history().length) {
+  <details class="panel spaced-panel">
+    <summary>Practice history</summary>
+    @for (item of history().slice(-20).reverse(); track item.id) {
+      <div class="record-row">
+        <span>{{ item.date }} · {{ item.mode }}</span
+        ><strong>{{ item.correct ? 'Correct' : 'Needs practice' }}</strong>
+      </div>
+    }
+  </details>
+}
+@if (editor(); as word) {
+  <app-dialog title="Vocabulary word" (close)="editor.set(null)">
+    <form (ngSubmit)="save(word)">
+      <label>Word<input name="word" [(ngModel)]="word.word" maxlength="120" required /></label>
+      <label
+        >Language code<input
+          name="language"
+          [(ngModel)]="word.language"
+          list="vocabulary-languages"
+          required
+          placeholder="ru-RU or en-GB"
+      /></label>
+      <datalist id="vocabulary-languages">
+        <option value="ru-RU"></option>
+        <option value="en-GB"></option>
+        <option value="fr-FR"></option>
+        <option value="es-ES"></option>
+        <option value="de-DE"></option>
+      </datalist>
+      <label
+        >Meaning or translation<textarea
+          name="meaning"
+          [(ngModel)]="word.meaning"
+          rows="2"
+          maxlength="500"
+          required
+        ></textarea>
+      </label>
+      <details>
+        <summary>Pronunciation and context</summary>
+        <label
+          >Pronunciation<input
+            name="pronunciation"
+            [(ngModel)]="word.pronunciation"
+            maxlength="200"
+        /></label>
+        <label
+          >Transliteration<input
+            name="transliteration"
+            [(ngModel)]="word.transliteration"
+            maxlength="200"
+        /></label>
+        <label
+          >Example sentence<textarea
+            name="example"
+            [(ngModel)]="word.example"
+            rows="2"
+            maxlength="1000"
+          ></textarea>
+        </label>
+        <label
+          >Notes<textarea
+            name="notes"
+            [(ngModel)]="word.notes"
+            rows="2"
+            maxlength="1000"
+          ></textarea>
+        </label>
+        <label
+          >Difficulty<select
+            aria-label="Difficulty"
+            name="difficulty"
+            [(ngModel)]="word.difficulty"
+          >
+            <option value="easy">Easy</option>
+            <option value="medium">Medium</option>
+            <option value="hard">Hard</option>
+          </select></label
+        >
+        <label
+          >Learning journey<select
+            aria-label="Learning journey"
+            name="journey"
+            [(ngModel)]="word.journeyId"
+          >
+            <option [ngValue]="undefined">No linked journey</option>
+            @for (journey of life.data().journeys ?? []; track journey.id) {
+              <option [value]="journey.id">{{ journey.name }}</option>
+            }
+          </select></label
+        >
+      </details>
+      @if (error()) {
+        <p class="error" role="alert">{{ error() }}</p>
+      }
+      <button
+        class="btn primary"
+        [disabled]="!word.word.trim() || !word.meaning.trim() || tracker.api.busy()"
+      >
+        Save word
+      </button>
+    </form>
+  </app-dialog>
+}
+@if (practiceOpen()) {
+  <app-dialog title="Vocabulary practice" (close)="closePractice()">
+    @if (active(); as word) {
+      <div class="flip-card" [class.revealed]="revealed()">
+        @switch (mode()) {
+          @case ('listening') {
+            <h2>Listen, then type the word</h2>
+          }
+          @case ('spelling') {
+            <h2>Type the spelling</h2>
+            <p>{{ word.meaning }}</p>
+          }
+          @case ('translation') {
+            <h2>{{ word.meaning }}</h2>
+          }
+          @case ('sentence') {
+            <h2>Complete the example</h2>
+            <p>{{ sentence(word) }}</p>
+          }
+          @default {
+            <h2>{{ word.word }}</h2>
+          }
+        }
+        @if (revealed()) {
+          <p class="flip-answer">{{ word.word }} · {{ word.meaning }}</p>
+        }
+      </div>
+      <div class="quick-actions">
+        <button class="btn" type="button" (click)="say(word)">Play pronunciation</button>
+        <button class="text-button" type="button" (click)="say(word, true)">Play slowly</button>
+      </div>
+      @if (answered(word)) {
+        <button class="btn primary" (click)="next()">Next word</button>
+      } @else if (mode() === 'flashcards' || mode() === 'revision') {
+        @if (revealed()) {
+          <div class="quick-actions">
+            <button class="btn" [disabled]="submitting()" (click)="grade(word, false)">
+              Needs revision
+            </button>
+            <button class="btn primary" [disabled]="submitting()" (click)="grade(word, true)">
+              I remembered
+            </button>
+          </div>
+        } @else {
+          <button class="btn primary" (click)="revealed.set(true)">Reveal meaning</button>
+        }
+      } @else {
+        @if (mode() === 'speaking') {
+          <label class="checkbox-label"
+            ><input type="checkbox" [(ngModel)]="speechConsent" />Use my browser’s speech service,
+            which may process audio externally.</label
+          >
+          <button
+            class="btn"
+            [disabled]="!speechConsent || !speechSupported || listening()"
+            (click)="speaking(word)"
+          >
+            {{ listening() ? 'Listening…' : 'Say the word' }}
+          </button>
+          <p class="helper">
+            Checks the recognized text. It does not assess pronunciation quality.
+          </p>
+        }
+        <form (ngSubmit)="grade(word)">
+          <label>Your answer<input name="answer" [(ngModel)]="answer" autocomplete="off" /></label>
+          <button
+            class="btn primary"
+            [disabled]="!answer.trim() || submitting() || (mode() === 'speaking' && !recognized())"
+          >
+            Check answer
+          </button>
+        </form>
+      }
+    } @else {
+      <h2>Practice complete</h2>
+      <p>Choose a different mode or add more words to keep going.</p>
+    }
+    @if (feedback()) {
+      <p role="status">{{ feedback() }}</p>
+    }
+  </app-dialog>
+}
+@if (deleting(); as word) {
+  <app-confirm
+    title="Delete this word?"
+    message="The word and its practice history will be removed."
+    label="Delete word"
+    (confirm)="remove(word)"
+    (cancel)="deleting.set(null)"
+  />
+}

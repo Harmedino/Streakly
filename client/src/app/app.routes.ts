@@ -59,6 +59,14 @@ export const routes: Routes = [
     title: 'Learning journal · Streakly',
   },
   {
+    path: 'learning/vocabulary',
+    loadComponent: () =>
+      import('./features/learning/pages/vocabulary/vocabulary.component').then(
+        (module) => module.Vocabulary,
+      ),
+    title: 'Vocabulary · Streakly',
+  },
+  {
     path: 'notes',
     data: { notesOnly: true },
     loadComponent: () =>
@@ -104,6 +112,18 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/reports/pages/reports/reports.component').then((m) => m.Reports),
     title: 'Life reports · Streakly',
+  },
+  {
+    path: 'inbox',
+    loadComponent: () =>
+      import('./features/personal/inbox/inbox.component').then((module) => module.Inbox),
+    title: 'Personal inbox · Streakly',
+  },
+  {
+    path: 'timeline',
+    loadComponent: () =>
+      import('./features/personal/timeline/timeline.component').then((module) => module.Timeline),
+    title: 'Life timeline · Streakly',
   },
   { path: '**', redirectTo: '' },
 ];

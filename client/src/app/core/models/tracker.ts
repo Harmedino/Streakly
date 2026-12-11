@@ -45,7 +45,15 @@ export interface Completion {
   note: string;
   completedAt?: string;
 }
+export interface TodoSchedule {
+  time?: string;
+  duration?: number;
+  category?: string;
+  description?: string;
+  remindBefore?: number;
+}
 export interface Todo {
+  schedule?: TodoSchedule;
   id: string;
   title: string;
   done: boolean;
@@ -94,6 +102,7 @@ export interface AppData {
     timeZone?: string;
     compact?: boolean;
     remindersEnabled?: boolean;
+    reminderSound?: 'chime' | 'pulse' | 'silent';
   };
   activities: Activity[];
   completions: Completion[];

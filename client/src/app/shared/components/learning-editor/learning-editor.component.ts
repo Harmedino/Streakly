@@ -1,3 +1,4 @@
+import { VoiceRecorder } from '../voice-recorder/voice-recorder.component';
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, OnDestroy, OnInit, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -15,7 +16,7 @@ interface EditorDraft {
 }
 @Component({
   selector: 'app-learning-editor',
-  imports: [FormsModule, Dialog, RichEditor, NgTemplateOutlet],
+  imports: [VoiceRecorder, FormsModule, Dialog, RichEditor, NgTemplateOutlet],
   templateUrl: './learning-editor.component.html',
   styleUrl: './learning-editor.component.scss',
 })
@@ -206,6 +207,10 @@ export class LearningEditor implements OnInit, OnDestroy {
           this.life.tracker.api.error() ||
           'Could not save this note. Your text is still here.',
       );
+  }
+  addTranscript(text: string) {
+    this.content += markdown(text);
+    this.draft();
   }
   milestones() {
     return this.life.data().goals.find((g) => g.id === this.goalId)?.milestones ?? [];

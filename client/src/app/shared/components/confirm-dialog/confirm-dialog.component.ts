@@ -11,6 +11,7 @@ import { Dialog } from '../dialog/dialog.component';
 export class ConfirmDialog {
   title = input('Are you sure?');
   message = input('');
+  error = input('');
   label = input('Confirm');
   cancel = output<void>();
   api = inject(ApiService);

@@ -1,3 +1,4 @@
+import { coverImage } from '../../../../core/utils/covers';
 import { DecimalPipe } from '@angular/common';
 import { Component, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -12,6 +13,7 @@ import { Progress } from '../../../../shared/components/progress/progress.compon
   styleUrl: './goal-card.component.scss',
 })
 export class GoalCard {
+  coverImage = coverImage;
   goal = input.required<Goal>();
   today = input.required<string>();
   complete = output<Goal>();

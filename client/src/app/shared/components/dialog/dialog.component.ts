@@ -33,6 +33,8 @@ export class Dialog implements AfterViewInit {
     this.previous?.focus();
   }
   @HostListener('document:keydown', ['$event']) key(e: KeyboardEvent) {
+    const dialogs = document.querySelectorAll('[role="dialog"][aria-modal="true"]');
+    if (dialogs.item(dialogs.length - 1) !== this.panel().nativeElement) return;
     if (e.key === 'Escape') this.requestClose();
     if (e.key === 'Tab') {
       const els = Array.from(

@@ -373,3 +373,34 @@
 .report-navigation > .quick-actions {
   margin: 0;
 }
+
+.report-summary-first {
+  padding: clamp(1rem, 3vw, 1.8rem);
+  border-radius: 1.3rem;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--module-planner) 16%, var(--surface)),
+    var(--surface)
+  );
+  border-inline-start: 5px solid var(--module-planner);
+  margin-block: 1rem;
+}
+.report-summary-first .section-heading > strong {
+  font-size: clamp(1.5rem, 6vw, 2.3rem);
+  color: var(--accent);
+}
+.report-summary-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.4rem;
+}
+.report-summary-metrics strong {
+  display: block;
+  font-size: 1.2rem;
+}
+.report-expand summary {
+  cursor: pointer;
+  min-height: 44px;
+  font-size: 1.16rem;
+  font-weight: 700;
+}

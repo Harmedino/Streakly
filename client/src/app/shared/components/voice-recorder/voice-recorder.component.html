@@ -1,0 +1,133 @@
+<details class="voice-panel" [open]="expanded()">
+  <summary><app-icon name="microphone" [size]="24" /> Voice and dictation</summary>
+  <div class="voice-body">
+    <div class="recorder-display" [class.recording]="active() && !paused()">
+      <app-icon name="microphone" [size]="36" />
+      <div class="waveform" aria-hidden="true">
+        <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+      </div>
+      @if (active()) {
+        <time>{{ seconds() }} s</time>
+      }
+    </div>
+    <div class="quick-actions">
+      @if (active()) {
+        <button type="button" class="btn" (click)="togglePause()">
+          {{ paused() ? 'Resume' : 'Pause' }}
+        </button>
+        <button type="button" class="btn primary" (click)="stop()">Stop recording</button>
+      } @else {
+        <button type="button" class="btn primary" [disabled]="!micSupported" (click)="start()">
+          Record audio
+        </button>
+      }
+    </div>
+    @if (!micSupported) {
+      <p class="helper">Audio recording requires a supported browser and microphone access.</p>
+    }
+    @if (audio()) {
+      <audio controls [src]="audio()"></audio>
+      <div class="quick-actions">
+        @if (loggedIn()) {
+          <button
+            type="button"
+            class="btn"
+            [disabled]="
+              saving() || (!!savedId() && !originalReady()) || !audio().startsWith('blob:')
+            "
+            (click)="saveAudio()"
+          >
+            {{
+              savedId()
+                ? originalReady()
+                  ? 'Save original transcript'
+                  : 'Recording saved'
+                : 'Save recording'
+            }}
+          </button>
+        }
+        <button type="button" class="text-button" (click)="clearAudio()">Clear playback</button>
+      </div>
+      @if (!loggedIn()) {
+        <p class="helper">Sign in to save audio to your private voice library.</p>
+      }
+    }
+    <label class="checkbox-label"
+      ><input type="checkbox" [(ngModel)]="consent" [ngModelOptions]="{ standalone: true }" />
+      I agree to use my browser’s speech service, which may process microphone audio externally.
+    </label>
+    <label
+      >Dictation language<select [(ngModel)]="language" [ngModelOptions]="{ standalone: true }">
+        <option value="en-GB">English</option>
+        <option value="ru-RU">Russian</option>
+        <option value="fr-FR">French</option>
+        <option value="es-ES">Spanish</option>
+        <option value="de-DE">German</option>
+        <option [value]="language" hidden>{{ language }}</option>
+      </select></label
+    >
+    <div class="quick-actions">
+      @if (listening()) {
+        <button type="button" class="btn" (click)="stopSpeech()">Stop dictation</button>
+      } @else {
+        <button
+          type="button"
+          class="btn"
+          [disabled]="!consent || !speechSupported"
+          (click)="transcribe()"
+        >
+          Transcribe live speech
+        </button>
+      }
+    </div>
+    <p class="helper">
+      Live dictation works in supported browsers. You can also use your device keyboard’s dictation.
+    </p>
+    @if (!speechSupported) {
+      <p class="helper">Browser speech recognition is unavailable here.</p>
+    }
+    @if (text || listening()) {
+      <label
+        >Transcript<textarea
+          maxlength="5000"
+          [(ngModel)]="text"
+          [ngModelOptions]="{ standalone: true }"
+          rows="4"
+        ></textarea>
+      </label>
+      <button
+        type="button"
+        class="btn"
+        [disabled]="!text.trim()"
+        (click)="transcript.emit(text.trim())"
+      >
+        Use transcript
+      </button>
+    }
+    @if (loggedIn()) {
+      <button type="button" class="text-button" (click)="loadLibrary()">Saved recordings</button>
+      @for (item of library() ?? []; track item.id) {
+        <div class="voice-record">
+          <button type="button" class="text-button" (click)="play(item)">
+            Play {{ item.createdAt.slice(0, 16).replace('T', ' ') }}
+          </button>
+          <button type="button" class="text-button destructive" (click)="deleting.set(item.id)">
+            Delete audio
+          </button>
+        </div>
+      }
+    }
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+  </div>
+</details>
+@if (deleting()) {
+  <app-confirm
+    title="Delete this voice recording?"
+    message="The saved audio and its original transcript will be removed. Text you copied into your workspace will remain."
+    label="Delete audio"
+    (confirm)="remove()"
+    (cancel)="deleting.set(null)"
+  />
+}

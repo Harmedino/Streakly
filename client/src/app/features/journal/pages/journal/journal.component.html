@@ -2,9 +2,15 @@
   <div>
     <span class="eyebrow">A MOMENT TO REFLECT</span>
     <h1>Personal journal<span class="greeting-dot">.</span></h1>
-    <p>A quiet place for the whole story of your day.</p>
+    <p>
+      {{ tracker.data().preferences.name || 'Your day' }} ·
+      {{ pretty(tracker.today(), { weekday: 'long', day: 'numeric', month: 'long' }) }}
+    </p>
   </div>
-  <button class="btn primary" (click)="create()">Write an entry</button>
+  <div class="quick-actions">
+    <button class="btn primary" (click)="create()">Write an entry</button
+    ><button class="btn" (click)="create(true)">Voice journal</button>
+  </div>
 </div>
 <div class="toolbar">
   <input
@@ -17,10 +23,25 @@
     <button [class.active]="view() === 'timeline'" (click)="view.set('timeline')">Timeline</button
     ><button [class.active]="view() === 'calendar'" (click)="view.set('calendar')">Calendar</button>
   </div>
+  <button
+    class="btn"
+    [attr.aria-pressed]="onlyFavorites()"
+    (click)="onlyFavorites.set(!onlyFavorites())"
+  >
+    Favourites
+  </button>
   @if (date()) {
     <button class="text-button" (click)="date.set('')">All entries</button>
   }
 </div>
+@if (moodRecent().length) {
+  <section class="journal-moods" aria-label="Recent moods">
+    <h2>Recent moods</h2>
+    @for (entry of moodRecent(); track entry.id) {
+      <span class="status-pill">{{ pretty(entry.date) }} · {{ entry.mood }}/5</span>
+    }
+  </section>
+}
 <div class="journal-layout" [class.with-calendar]="view() === 'calendar'">
   @if (view() === 'calendar') {
     <aside class="panel journal-calendar">
@@ -40,15 +61,27 @@
           <strong>{{ pretty(j.date, { day: 'numeric' }) }}</strong
           ><span>{{ pretty(j.date, { month: 'short', year: 'numeric' }) }}</span>
         </div>
-        <div class="journal-body">
+        <div
+          class="journal-body"
+          [style.--user-cover]="coverImage(j.cover)"
+          [class.has-user-cover]="!!j.cover"
+        >
           <div class="entry-heading">
-            <h2>{{ pretty(j.date, { weekday: 'long', day: 'numeric', month: 'long' }) }}</h2>
+            <h2>
+              {{ j.title || pretty(j.date, { weekday: 'long', day: 'numeric', month: 'long' }) }}
+            </h2>
             @if (j.mood) {
               <span class="status-pill">Mood {{ j.mood }}/5</span>
             }
           </div>
           @if (j.content) {
-            <p class="journal-prose">{{ j.content }}</p>
+            <div class="journal-prose">
+              @if (j.format === 'html') {
+                <app-markdown [content]="j.content" format="html" />
+              } @else {
+                <p>{{ j.content }}</p>
+              }
+            </div>
           }
           @for (p of prompts; track p.key) {
             @if (j[p.key]) {
@@ -58,8 +91,21 @@
               </p>
             }
           }
+          @if (j.createdAt) {
+            <small>Written {{ time(j.createdAt) }}</small>
+          }
+          @for (tag of j.tags ?? []; track tag) {
+            <span class="status-pill">{{ tag }}</span>
+          }
+          @if (j.voiceId) {
+            <audio controls [src]="'/api/voice/' + j.voiceId + '/audio'"></audio>
+          }
           <div class="quick-actions">
-            <button class="text-button" (click)="editing.set(j)">Edit entry</button
+            <button class="text-button" (click)="favorite(j)">
+              {{ j.favorite ? 'Remove favourite' : 'Favourite' }}
+            </button>
+            <button class="text-button" (click)="voiceFirst.set(false); editing.set(j)">
+              Edit entry</button
             ><button class="text-button destructive" (click)="deleting.set(j)">Delete entry</button
             ><a class="text-button" [href]="'/reports?date=' + j.date">Daily report ↗</a>
           </div>
@@ -83,6 +129,7 @@
 @if (editing() !== undefined) {
   <app-journal-form
     [entry]="editing() ?? null"
+    [voiceFirst]="voiceFirst()"
     [initialDate]="date()"
     (close)="editing.set(undefined)"
   />

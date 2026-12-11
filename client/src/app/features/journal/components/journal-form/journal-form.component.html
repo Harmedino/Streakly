@@ -1,27 +1,60 @@
 <app-dialog
   [title]="entry() ? 'Edit journal entry' : 'Write in your journal'"
   [fullScreen]="true"
-  (close)="close.emit()"
+  (close)="requestClose()"
   ><form (ngSubmit)="save()" #form="ngForm">
     <label
-      >Date<input
-        type="date"
-        name="date"
-        [(ngModel)]="value.date"
-        [max]="tracker.today()"
-        required /></label
-    ><label class="writing-label"
-      >Journal content<textarea
-        class="journal-writing"
+      >Date<input type="date" name="date" [(ngModel)]="value.date" [max]="tracker.today()" required
+    /></label>
+    @if (voiceFirst()) {
+      <app-voice-recorder
+        [expanded]="true"
+        (transcript)="addTranscript($event)"
+        (recordingSaved)="value.voiceId = $event; draft()"
+        (recordingRemoved)="removeRecording($event)"
+      />
+    }
+    @if (value.format === 'html') {
+      <app-rich-editor
         name="content"
         [(ngModel)]="value.content"
-        maxlength="50000"
-        rows="12"
-        placeholder="What's on your mind? This space is yours."
-      ></textarea>
-    </label>
+        (ngModelChange)="draft()"
+        label="Journal content"
+        placeholder="Start writing about your day…"
+      />
+    } @else {
+      <label class="writing-label"
+        >Journal content<textarea
+          class="journal-writing"
+          name="content"
+          [(ngModel)]="value.content"
+          (ngModelChange)="draft()"
+          maxlength="50000"
+          rows="12"
+          placeholder="What's on your mind? This space is yours."
+        ></textarea>
+      </label>
+      <button type="button" class="text-button" (click)="useRichText()">Format text</button>
+    }
+    @if (!voiceFirst()) {
+      <app-voice-recorder
+        (transcript)="addTranscript($event)"
+        (recordingSaved)="value.voiceId = $event; draft()"
+        (recordingRemoved)="removeRecording($event)"
+      />
+    }
     <details>
       <summary>Optional prompts & mood</summary>
+      <label>Title<input name="title" [(ngModel)]="value.title" maxlength="120" /></label>
+      <label>Tags<input name="tags" [(ngModel)]="tags" placeholder="Comma-separated tags" /></label>
+      <label
+        >Journal cover<select aria-label="Journal cover" name="cover" [(ngModel)]="value.cover">
+          <option [ngValue]="undefined">Default cover</option>
+          @for (cover of covers; track cover.value) {
+            <option [ngValue]="cover.value">{{ cover.label }}</option>
+          }
+        </select></label
+      >
       <label
         >Mood<select aria-label="Mood" name="mood" [(ngModel)]="value.mood">
           <option [ngValue]="null">Prefer not to rate</option>
@@ -44,14 +77,27 @@
         </label>
       }
     </details>
+    @if (draftStatus()) {
+      <p class="helper" role="status">{{ draftStatus() }}</p>
+    }
     @if (error()) {
       <p class="error" role="alert">{{ error() }}</p>
     }
     <div class="form-actions">
-      <button class="btn" type="button" (click)="close.emit()">Cancel</button
+      <button class="btn" type="button" (click)="requestClose()">Cancel</button
       ><button class="btn primary" [disabled]="form.invalid || !hasText() || tracker.api.busy()">
         {{ tracker.api.busy() ? 'Saving…' : 'Save entry' }}
       </button>
     </div>
   </form></app-dialog
 >
+
+@if (discard()) {
+  <app-confirm
+    title="Discard journal changes?"
+    message="The unpublished changes in this editor will be removed. Your last saved journal entry will remain."
+    label="Discard changes"
+    (confirm)="discardChanges()"
+    (cancel)="discard.set(false)"
+  />
+}

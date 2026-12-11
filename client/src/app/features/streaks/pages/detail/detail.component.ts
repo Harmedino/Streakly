@@ -1,9 +1,10 @@
+import { Back } from '../../../../shared/back.directive';
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TrackerService } from '../../../../core/services/tracker';
-import { monthStart, prettyDate } from '../../../../core/utils/dates';
+import { monthStart, prettyDate, weekStart } from '../../../../core/utils/dates';
 import { scheduleLabel } from '../../../../core/utils/streaks';
 import { ActivityForm } from '../../../../shared/components/activity-form/activity-form.component';
 import { BreakControls } from '../../../../shared/components/break-controls/break-controls.component';
@@ -17,6 +18,7 @@ import { EmptyState, Progress } from '../../../../shared/components/ui/index';
 @Component({
   selector: 'app-detail',
   imports: [
+    Back,
     MarkStreak,
     FormsModule,
     BreakControls,
@@ -81,6 +83,63 @@ export class Detail {
         100,
     ),
   );
+  linkedRows = computed(() => {
+    const activity = this.activity();
+    if (!activity?.automation) return [];
+    const ids = new Set(
+      (this.tracker.data().autoCredits ?? [])
+        .filter((credit) => credit.activityId === activity.id)
+        .flatMap((credit) => credit.sources),
+    );
+    const data = this.tracker.data(),
+      life = data.life!;
+    return [
+      ...life.learning.map((row) => ({
+        id: row.id,
+        label: row.topic || 'Learning note',
+        path: '/learning',
+      })),
+      ...life.jobs.map((row) => ({
+        id: row.id,
+        label: row.company + ' · ' + row.position,
+        path: '/jobs/' + row.id,
+      })),
+      ...life.contributions.map((row) => ({
+        id: row.id,
+        label: row.note || 'Savings contribution',
+        path: '/finance',
+      })),
+      ...life.transactions.map((row) => ({
+        id: row.id,
+        label: row.description || row.category,
+        path: '/finance',
+      })),
+      ...(data.todos ?? []).map((row) => ({ id: row.id, label: row.title, path: '/planner' })),
+      ...(life.vocabularyPractice ?? []).map((row) => ({
+        id: row.id,
+        label:
+          life.vocabulary?.find((word) => word.id === row.wordId)?.word || 'Vocabulary practice',
+        path: '/learning/vocabulary',
+      })),
+    ]
+      .filter((row) => ids.has(row.id))
+      .slice(-8);
+  });
+  weekCount = computed(() => {
+    const activity = this.activity();
+    const today = this.tracker.today();
+    return activity
+      ? this.tracker
+          .data()
+          .completions.filter(
+            (row) =>
+              row.activityId === activity.id &&
+              row.date >= weekStart(today) &&
+              row.date <= today &&
+              row.quantity >= activity.quantityTarget,
+          ).length
+      : 0;
+  });
   selectDate(d: string) {
     if (d < this.activity()!.startDate)
       this.tracker.notify('This is before your activity started.');

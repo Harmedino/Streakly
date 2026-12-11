@@ -2,75 +2,77 @@
   ><form (ngSubmit)="submit()" #form="ngForm">
     <div class="entry-fields">
       @for (field of fields(); track field.key) {
-        <label
-          [hidden]="field.advanced && !more"
-          [class.checkbox-label]="field.type === 'checkbox'"
-          [class.entry-wide]="
-            !['date', 'month', 'number'].includes(field.type || 'text') || field.key === 'amount'
-          "
-          [class.entry-amount]="field.key === 'amount'"
-          >{{ field.label }}
-          @switch (field.type) {
-            @case ('textarea') {
-              <textarea
-                [name]="field.key"
-                [attr.aria-label]="field.label"
-                [attr.aria-describedby]="field.hint ? 'entry-hint-' + field.key : null"
-                [(ngModel)]="values[field.key]"
-                [required]="!!field.required"
-                [maxlength]="field.maxLength ?? 5000"
-                rows="3"
-              ></textarea>
-            }
-            @case ('select') {
-              <select
-                [name]="field.key"
-                [attr.aria-label]="field.label"
-                [attr.aria-describedby]="field.hint ? 'entry-hint-' + field.key : null"
-                [(ngModel)]="values[field.key]"
-                [required]="!!field.required"
-              >
-                @for (option of field.options; track option.value) {
-                  <option [value]="option.value">{{ option.label }}</option>
-                }
-              </select>
-            }
-            @case ('checkbox') {
-              <input
-                type="checkbox"
-                [name]="field.key"
-                [attr.aria-label]="field.label"
-                [attr.aria-describedby]="field.hint ? 'entry-hint-' + field.key : null"
-                [(ngModel)]="values[field.key]"
-              />
-            }
-            @default {
-              <input
-                [attr.list]="field.suggestions ? 'entry-suggestions-' + field.key : null"
-                [type]="field.type ?? 'text'"
-                [name]="field.key"
-                [attr.aria-label]="field.label"
-                [attr.aria-describedby]="field.hint ? 'entry-hint-' + field.key : null"
-                [(ngModel)]="values[field.key]"
-                [required]="!!field.required"
-                [maxlength]="field.maxLength ?? 200"
-                [attr.min]="field.min ?? null"
-                [attr.max]="field.max ?? null"
-                [attr.step]="field.step ?? 'any'"
-              />
-              @if (field.suggestions) {
-                <datalist [id]="'entry-suggestions-' + field.key">
-                  @for (suggestion of field.suggestions; track suggestion) {
-                    <option [value]="suggestion"></option>
+        @if (visible(field)) {
+          <label
+            [hidden]="field.advanced && !more"
+            [class.checkbox-label]="field.type === 'checkbox'"
+            [class.entry-wide]="
+              !['date', 'month', 'number'].includes(field.type || 'text') || field.key === 'amount'
+            "
+            [class.entry-amount]="field.key === 'amount'"
+            >{{ field.label }}
+            @switch (field.type) {
+              @case ('textarea') {
+                <textarea
+                  [name]="field.key"
+                  [attr.aria-label]="field.label"
+                  [attr.aria-describedby]="field.hint ? 'entry-hint-' + field.key : null"
+                  [(ngModel)]="values[field.key]"
+                  [required]="!!field.required"
+                  [maxlength]="field.maxLength ?? 5000"
+                  rows="3"
+                ></textarea>
+              }
+              @case ('select') {
+                <select
+                  [name]="field.key"
+                  [attr.aria-label]="field.label"
+                  [attr.aria-describedby]="field.hint ? 'entry-hint-' + field.key : null"
+                  [(ngModel)]="values[field.key]"
+                  [required]="!!field.required"
+                >
+                  @for (option of field.options; track option.value) {
+                    <option [value]="option.value">{{ option.label }}</option>
                   }
-                </datalist>
+                </select>
+              }
+              @case ('checkbox') {
+                <input
+                  type="checkbox"
+                  [name]="field.key"
+                  [attr.aria-label]="field.label"
+                  [attr.aria-describedby]="field.hint ? 'entry-hint-' + field.key : null"
+                  [(ngModel)]="values[field.key]"
+                />
+              }
+              @default {
+                <input
+                  [attr.list]="field.suggestions ? 'entry-suggestions-' + field.key : null"
+                  [type]="field.type ?? 'text'"
+                  [name]="field.key"
+                  [attr.aria-label]="field.label"
+                  [attr.aria-describedby]="field.hint ? 'entry-hint-' + field.key : null"
+                  [(ngModel)]="values[field.key]"
+                  [required]="!!field.required"
+                  [maxlength]="field.maxLength ?? 200"
+                  [attr.min]="field.min ?? null"
+                  [attr.max]="field.max ?? null"
+                  [attr.step]="field.step ?? 'any'"
+                />
+                @if (field.suggestions) {
+                  <datalist [id]="'entry-suggestions-' + field.key">
+                    @for (suggestion of field.suggestions; track suggestion) {
+                      <option [value]="suggestion"></option>
+                    }
+                  </datalist>
+                }
               }
             }
-          }
-          @if (field.hint) {
-            <span class="helper" [id]="'entry-hint-' + field.key">{{ field.hint }}</span>
-          }
-        </label>
+            @if (field.hint) {
+              <span class="helper" [id]="'entry-hint-' + field.key">{{ field.hint }}</span>
+            }
+          </label>
+        }
       }
     </div>
     @if (hasOptions()) {

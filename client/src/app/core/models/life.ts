@@ -1,3 +1,5 @@
+import type { WorkspaceCover } from '../utils/covers';
+
 export interface Account {
   id: string;
   name: string;
@@ -16,7 +18,16 @@ export interface FinancialTarget {
   amount: number;
   source: string;
 }
+export interface IncomeSource {
+  id: string;
+  name: string;
+  color: string;
+  icon: string;
+}
 export interface Transaction {
+  sourceId?: string;
+  sourceTransferToId?: string;
+  betting?: 'win' | 'refund' | 'stake' | 'lost' | 'withdrawal';
   id: string;
   kind: 'income' | 'expense' | 'transfer';
   amount: number;
@@ -104,6 +115,12 @@ export interface FollowUp {
   completedAt?: string;
 }
 export interface JobApplication {
+  arrangement?: 'remote' | 'hybrid' | 'on-site';
+  employment?: string;
+  platform?: string;
+  description?: string;
+  contact?: string;
+  tags?: string[];
   id: string;
   company: string;
   position: string;
@@ -133,6 +150,7 @@ export type GoalPeriod =
 export type GoalTracking = 'simple' | 'milestones' | 'numeric';
 export type GoalSource = 'manual' | 'applications' | 'learning' | 'savings' | 'streak';
 export interface Goal {
+  cover?: WorkspaceCover;
   id: string;
   title: string;
   description: string;
@@ -156,6 +174,12 @@ export interface Goal {
   completedAt?: string;
 }
 export interface JournalEntry {
+  title?: string;
+  tags?: string[];
+  favorite?: boolean;
+  format?: 'html';
+  voiceId?: string;
+  cover?: WorkspaceCover;
   id: string;
   date: string;
   accomplished: string;
@@ -187,6 +211,10 @@ export interface LearningCredit {
   baseNote: string;
 }
 export interface LifeData {
+  vocabulary?: VocabularyWord[];
+  vocabularyPractice?: VocabularyPractice[];
+  captures?: PersonalCapture[];
+  incomeSources?: IncomeSource[];
   journeys?: LearningJourney[];
   knowledgeAttempts?: KnowledgeAttempt[];
   targets?: FinancialTarget[];
@@ -250,6 +278,7 @@ export function emptyLife(): LifeData {
 }
 
 export interface LearningJourney {
+  cover?: WorkspaceCover;
   id: string;
   name: string;
   objective: string;
@@ -269,4 +298,50 @@ export interface KnowledgeAttempt {
   category: string;
   date: string;
   results: KnowledgeResult[];
+}
+
+export type CaptureDestination = 'task' | 'note' | 'learning' | 'goal' | 'journal';
+
+export interface PersonalCapture {
+  id: string;
+  text: string;
+  date: string;
+  createdAt: string;
+  updatedAt: string;
+  pinned: boolean;
+  archived: boolean;
+  convertedTo?: CaptureDestination;
+}
+
+export type VocabularyMode =
+  | 'flashcards'
+  | 'meaning'
+  | 'spelling'
+  | 'listening'
+  | 'speaking'
+  | 'translation'
+  | 'sentence'
+  | 'revision';
+
+export interface VocabularyWord {
+  id: string;
+  word: string;
+  language: string;
+  meaning: string;
+  pronunciation?: string;
+  transliteration?: string;
+  example?: string;
+  notes?: string;
+  difficulty?: 'easy' | 'medium' | 'hard';
+  journeyId?: string;
+  createdOn: string;
+}
+
+export interface VocabularyPractice {
+  id: string;
+  wordId: string;
+  date: string;
+  mode: VocabularyMode;
+  correct: boolean;
+  seconds: number;
 }

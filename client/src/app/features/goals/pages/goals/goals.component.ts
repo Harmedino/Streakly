@@ -1,3 +1,4 @@
+import { Back } from '../../../../shared/back.directive';
 import { DecimalPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -15,6 +16,7 @@ import { GoalsService } from '../../services/goals.service';
 @Component({
   selector: 'app-goals',
   imports: [
+    Back,
     DecimalPipe,
     FormsModule,
     RouterLink,
@@ -77,6 +79,9 @@ export class Goals {
   notes = computed(() => this.life.data().learning.filter((n) => n.goalId === this.id()));
   tasks = computed(() => (this.tracker.data().todos ?? []).filter((t) => t.goalId === this.id()));
   constructor() {
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      if (params.get('action') === 'goal') this.editing.set(null);
+    });
     this.route.paramMap.pipe(takeUntilDestroyed()).subscribe((p) => this.id.set(p.get('id') || ''));
   }
   async action(ok: boolean) {

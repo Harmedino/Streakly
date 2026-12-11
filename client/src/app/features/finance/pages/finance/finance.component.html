@@ -18,7 +18,7 @@
       [class.active]="tab() === name"
       (click)="tab.set(name); category.set(''); from.set(''); to.set('')"
     >
-      {{ name }}
+      {{ tabNames[name] || name }}
     </button>
   }
 </div>
@@ -35,52 +35,82 @@
     <app-icon name="download" [size]="16" />Export CSV
   </button>
 </div>
-@if (tab() === 'Overview' || tab() === 'Reports') {
-  <div class="life-stats finance-stats finance-overview">
+@if (tab() === 'Reports') {
+  <div class="toolbar analytics-filter">
+    <label
+      >Analytics scope
+      <select
+        aria-label="Analytics scope"
+        [ngModel]="selectedSource()"
+        (ngModelChange)="selectedSource.set($event)"
+      >
+        <option value="">All income and expenses</option>
+        @for (source of catalog(); track source.id) {
+          <option [value]="source.id">{{ source.name }}</option>
+        }
+      </select>
+    </label>
+  </div>
+  <ng-container *ngTemplateOutlet="sourceDetail" />
+}
+@if (tab() === 'Overview' || (tab() === 'Reports' && !activeSource())) {
+  <section class="finance-bento" aria-label="Finance summary">
+    <article class="balance-stage">
+      <div class="balance-stage-top">
+        <span>Available income balance</span><app-icon name="wallet" [size]="26" />
+      </div>
+      <strong
+        class="balance-figure"
+        [appMoneyCount]="totals().spendable"
+        [currency]="tracker.data().preferences.currency"
+      ></strong>
+      <p>Income received less expenses and allocated savings</p>
+      <div class="balance-stage-foot">
+        <span>Through {{ pretty(end()) }}</span
+        ><a href="#finance-monthly">Monthly activity ↓</a>
+      </div>
+    </article>
+    <article class="panel finance-month" id="finance-monthly">
+      <h2>{{ pretty(start(), { month: 'long', year: 'numeric' }) }}</h2>
+      <div>
+        <span>Income this month</span
+        ><strong
+          [appMoneyCount]="totals().income"
+          [currency]="tracker.data().preferences.currency"
+        ></strong>
+      </div>
+      <div>
+        <span>Expenses this month</span
+        ><strong
+          [appMoneyCount]="totals().expenses"
+          [currency]="tracker.data().preferences.currency"
+        ></strong>
+      </div>
+    </article>
+  </section>
+  <div class="life-stats finance-stats finance-summary-metrics">
     <div>
-      <span><app-icon name="incoming" [size]="15" />Total income</span
-      ><strong>{{ cash(totals().income) }}</strong
-      ><small>{{ month() }}</small>
+      <span>Total income</span><strong>{{ cash(totals().totalReceived) }}</strong
+      ><small>All recorded receipts</small>
     </div>
     <div>
-      <span><app-icon name="up" [size]="15" />Total expenses</span
-      ><strong>{{ cash(totals().expenses) }}</strong
-      ><small>Transfers excluded</small>
+      <span>Total expenses</span><strong>{{ cash(totals().totalSpent) }}</strong
+      ><small>Through {{ pretty(end()) }}</small>
     </div>
     <div>
-      <span>Net cash flow</span><strong>{{ cash(totals().net) }}</strong
-      ><small>Income minus expenses</small>
+      <span>Savings allocated</span><strong>{{ cash(totals().allocatedSavings) }}</strong
+      ><small>Active allocations</small>
     </div>
     <div>
-      <span class="balance-eyebrow"><app-icon name="wallet" [size]="18" />Available balance</span
-      ><strong>{{ cash(totals().available) }}</strong
-      ><small>Tracked spendable accounts minus reserved savings</small>
-    </div>
-    <div>
-      <span>Total savings</span><strong>{{ cash(totals().savings) }}</strong
-      ><small>Savings accounts + earmarked spendable funds</small>
-    </div>
-    <div>
-      <span>Monthly budget remaining</span
-      ><strong>{{ overall() ? cash(overall()!.amount - totals().expenses) : 'Not set' }}</strong
-      ><small>Balances as of {{ pretty(end()) }}</small>
+      <span>Tracked account funds</span><strong>{{ cash(totals().available) }}</strong
+      ><small>Spendable physical accounts</small>
     </div>
   </div>
-  @if (totals().unassigned) {
+  @if (totals().unfundedExpenses) {
     <p class="notice">
-      {{ totals().unassigned }} income/expense records have no payment account. They appear in cash
-      flow, but do not change tracked account balances.
+      {{ cash(totals().unfundedExpenses) }} of expenses have no income funding assigned. The overall
+      balance includes this spending.
     </p>
-  }
-  @if (!life.data().accounts.length) {
-    <section class="panel finance-setup">
-      <app-empty
-        title="Start with what you already have."
-        description="Add an account and its actual opening balance. Income minus expenses alone cannot tell us your available money."
-        action="Add an account"
-        (activate)="open('account')"
-      />
-    </section>
   }
   @if (tab() === 'Overview' && life.data().accounts.length) {
     <section class="account-overview">
@@ -246,7 +276,7 @@
         ><button
           class="text-button"
           [attr.aria-label]="'Edit transaction ' + t.id"
-          (click)="open(t.kind, t)"
+          (click)="editTransaction(t)"
         >
           Edit</button
         ><button
@@ -266,17 +296,27 @@
   <div class="section-heading module-heading">
     <div>
       <h2>Income sources</h2>
-      <p>Funding balances through {{ pretty(end()) }}</p>
+      <p>Track the receipts, spending and savings within each source.</p>
+    </div>
+    <div class="quick-actions">
+      <button class="btn" (click)="open('movement')" [disabled]="catalog().length < 2">
+        Move funds</button
+      ><button class="btn primary" (click)="open('source')">New source</button>
     </div>
   </div>
+  <ng-container *ngTemplateOutlet="sourceDetail" />
   <div class="module-grid income-grid">
     @for (source of sourceCards(); track source.key) {
-      <section class="panel spaced-panel income-source-card">
+      <section class="panel spaced-panel income-source-card" [style.--source-color]="source.color">
         <div class="income-card-heading">
-          <span class="income-emblem"><app-icon name="wallet" [size]="20" /></span>
+          <span class="income-emblem"><app-icon [name]="source.icon" [size]="20" /></span>
           <h3>{{ source.name }}</h3>
         </div>
-        <strong class="large-value">{{ cash(source.available) }}</strong>
+        <strong
+          class="large-value"
+          [appMoneyCount]="source.available"
+          [currency]="tracker.data().preferences.currency"
+        ></strong>
         <small>Funding remaining</small>
         <dl class="schedule-list">
           <div>
@@ -293,11 +333,37 @@
           </div>
         </dl>
         <div class="quick-actions">
-          <button class="btn primary" (click)="open('income', undefined, '', source.name)">
+          <button class="btn primary" (click)="open('income', undefined, '', source.id)">
             Add money
           </button>
-          <button class="btn" (click)="open('expense', undefined, '', source.name)">
+          <button class="btn" (click)="open('expense', undefined, '', source.id)">
             Record expense
+          </button>
+        </div>
+        @if (source.received || source.transferredIn) {
+          <app-progress [value]="percent(source.spent, source.received + source.transferredIn)" />
+          <p class="helper">
+            {{ percent(source.spent, source.received + source.transferredIn) }}% spent
+          </p>
+        }
+        @if (source.transferredIn || source.transferredOut) {
+          <p class="helper">
+            {{ cash(source.transferredIn) }} moved in · {{ cash(source.transferredOut) }} moved out
+          </p>
+        }
+        @if (source.payments[0]; as recent) {
+          <p class="helper">
+            Latest receipt · {{ pretty(recent.date) }} · {{ cash(recent.amount) }}
+          </p>
+        }
+        <div class="quick-actions">
+          <button class="text-button" (click)="selectedSource.set(source.id)">View details</button>
+          <button class="text-button" (click)="open('source', source)">Edit source</button
+          ><button
+            class="text-button destructive"
+            (click)="life.error.set(''); deletingSource.set(source)"
+          >
+            Delete source
           </button>
         </div>
         <details>
@@ -308,7 +374,7 @@
                 <strong>{{ cash(payment.amount) }}</strong
                 ><small>{{ pretty(payment.date) }} · {{ payment.category }}</small>
               </div>
-              <button class="text-button" (click)="open('income', payment)">Edit</button>
+              <button class="text-button" (click)="editTransaction(payment)">Edit</button>
               <button
                 class="text-button destructive"
                 (click)="ask('transactions', payment.id, source.name)"
@@ -336,7 +402,7 @@
     }
   </div>
 }
-@if (tab() === 'Income' || tab() === 'Expenses') {
+@if (tab() === 'Transactions' || tab() === 'Expenses') {
   <div class="life-stats">
     @for (period of periodTotals(); track period.label) {
       <div>
@@ -396,13 +462,16 @@
           <tr>
             <td>{{ t.date }}</td>
             <td>
-              {{ t.source || t.description || '—' }}<small>{{ t.description }}</small>
+              {{ t.source || t.description || '—' }}<small>{{ t.description || t.kind }}</small>
+              @if (unfunded(t)) {
+                <small>{{ cash(unfunded(t)) }} unassigned funding</small>
+              }
             </td>
             <td>{{ t.category }}</td>
             <td>{{ accountName(t.accountId) }}</td>
             <td>{{ cash(t.amount) }}</td>
             <td class="table-actions">
-              <button class="text-button" (click)="open(t.kind, t)">Edit</button
+              <button class="text-button" (click)="editTransaction(t)">Edit</button
               ><button
                 class="text-button destructive"
                 (click)="ask('transactions', t.id, t.source || t.category)"
@@ -645,6 +714,131 @@
   />
 }
 
-@if (tab() === 'Salary' || tab() === 'Targets') {
-  <app-financial-extras [view]="tab()" [month]="month()" />
+@if (tab() === 'Salary' || tab() === 'Targets' || tab() === 'Budgets') {
+  <app-financial-extras [view]="tab() === 'Budgets' ? 'Targets' : tab()" [month]="month()" />
+}
+
+<ng-template #sourceDetail>
+  @if (activeSource(); as source) {
+    <section class="panel source-inspector" [style.--source-color]="source.color">
+      <div class="section-heading">
+        <div>
+          <h2>{{ source.name }} performance</h2>
+          <p>{{ cash(source.available) }} available today</p>
+        </div>
+        <button class="text-button" (click)="selectedSource.set('')">Close details</button>
+      </div>
+      <div class="toolbar">
+        <select
+          aria-label="Income source details"
+          [ngModel]="selectedSource()"
+          (ngModelChange)="selectedSource.set($event)"
+        >
+          @for (item of catalog(); track item.id) {
+            <option [value]="item.id">{{ item.name }}</option>
+          }
+        </select>
+        <select
+          aria-label="Source date range"
+          [ngModel]="detailSpan()"
+          (ngModelChange)="detailSpan.set($event)"
+        >
+          <option value="all">All dates</option>
+          <option value="day">Today</option>
+          <option value="week">This week</option>
+          <option value="month">This month</option>
+          <option value="year">This year</option>
+          <option value="custom">Custom range</option>
+        </select>
+        @if (detailSpan() === 'custom') {
+          <input
+            type="date"
+            aria-label="Source from date"
+            [ngModel]="detailFrom()"
+            (ngModelChange)="detailFrom.set($event)"
+          />
+          <input
+            type="date"
+            aria-label="Source through date"
+            [ngModel]="detailTo()"
+            (ngModelChange)="detailTo.set($event)"
+          />
+        }
+      </div>
+      <dl class="source-metrics">
+        <div>
+          <dt>Received in range</dt>
+          <dd>{{ cash(detail().received) }}</dd>
+        </div>
+        <div>
+          <dt>Spent in range</dt>
+          <dd>{{ cash(detail().spent) }}</dd>
+        </div>
+        <div>
+          <dt>Savings in range</dt>
+          <dd>{{ cash(detail().saved) }}</dd>
+        </div>
+        @if (source.name.toLowerCase().includes('betting') || source.payments.some(hasBetting)) {
+          <div>
+            <dt>Betting result · all time</dt>
+            <dd [class.loss]="bettingNet() < 0">{{ cash(bettingNet()) }}</dd>
+          </div>
+        }
+      </dl>
+      <div class="life-columns">
+        <div>
+          <h3>Monthly activity</h3>
+          @for (row of detail().monthly; track row.month) {
+            <div class="record-row">
+              <span>{{ row.month }}</span
+              ><strong>{{ cash(row.income) }} in · {{ cash(row.expense) }} out</strong>
+            </div>
+          } @empty {
+            <p class="helper">No activity in this range.</p>
+          }
+        </div>
+        <div>
+          <h3>Spending by category</h3>
+          @for (row of detail().categories; track row[0]) {
+            <div class="distribution-row">
+              <div>
+                <span>{{ row[0] }}</span
+                ><strong>{{ cash(row[1]) }}</strong>
+              </div>
+              <app-progress [value]="percent(row[1], detail().spent)" />
+            </div>
+          } @empty {
+            <p class="helper">No funded expenses in this range.</p>
+          }
+        </div>
+      </div>
+      <h3>History</h3>
+      @for (entry of detail().entries; track entry.type + entry.id) {
+        <div class="record-row">
+          <div>
+            <strong>{{ entry.title }}</strong
+            ><small>{{ pretty(entry.date) }} · {{ entry.type }}</small>
+          </div>
+          <strong>{{ cash(entry.amount) }}</strong>
+        </div>
+      } @empty {
+        <p class="helper">Choose a different date range to see other activity.</p>
+      }
+    </section>
+  }
+</ng-template>
+
+@if (deletingSource(); as source) {
+  <app-confirm
+    title="Delete income source?"
+    [error]="life.error()"
+    [message]="
+      'Remove ' +
+      source.name +
+      '? A source with transactions, recurring income or targets stays linked until those records are moved.'
+    "
+    label="Delete source"
+    (confirm)="removeSource()"
+    (cancel)="deletingSource.set(null)"
+  />
 }

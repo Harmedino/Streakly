@@ -1,0 +1,22 @@
+.capture-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: 1rem;
+}
+.capture-card {
+  padding: 1.15rem;
+  border-radius: 1.2rem;
+  border-block-start: 4px solid var(--module-notes);
+  background: color-mix(in srgb, var(--surface) 92%, var(--module-notes));
+}
+.capture-card p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.capture-card time {
+  color: var(--muted);
+  font-size: 0.87rem;
+}
+.inbox-tools input {
+  min-width: 0;
+}

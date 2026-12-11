@@ -2,6 +2,10 @@ import mongoose, { Schema } from 'mongoose';
 import { emptyLife } from '../../../client/src/app/core/models/life';
 import { AppData, emptyData } from '../../../client/src/app/core/models/tracker';
 import { reconcileAutomation } from '../../../client/src/app/core/utils/automation';
+import {
+  incomeSourceKey,
+  normalizeIncomeSources,
+} from '../../../client/src/app/core/utils/finance';
 import { validateData } from '../../../client/src/app/core/utils/data-validation';
 import { todayKey } from '../../../client/src/app/core/utils/dates';
 import { syncLearning } from '../../../client/src/app/core/utils/learning';
@@ -43,6 +47,7 @@ export const sections = [
 export async function load(owner: string) {
   const doc = await Workspace.findOne({ userId: owner });
   if (!doc) throw new ApiError(404, 'WORKSPACE_MISSING', 'Workspace not found.');
+  if (doc.data.life) normalizeIncomeSources(doc.data.life);
   return doc;
 }
 export function prepare(raw: unknown, previous?: AppData, preserveCredits = false): AppData {
@@ -163,6 +168,7 @@ export async function commit(
       'This workspace exceeds 8 MB. Export and split large notes before retrying.',
     );
   if (reason) await Backup.create({ userId: owner, data: current.data, reason });
+  const clearJournalDrafts = reason === 'before-reset-journal' || reason === 'before-reset-all';
   const clearDraft = reason === 'before-reset-all' || reason === 'before-reset-learning';
   const retainedNotes = new Set(next.life!.learning.map((entry) => entry.id));
   const removedDrafts = ((current.data as AppData).life?.learning ?? [])
@@ -171,8 +177,12 @@ export async function commit(
   const result = await Workspace.findOneAndUpdate(
     { userId: owner, revision },
     {
-      $set: { data: next, ...(clearDraft ? { draft: null, noteDrafts: {} } : {}) },
-      $inc: { revision: 1, ...(clearDraft ? { draftEpoch: 1 } : {}) },
+      $set: {
+        data: next,
+        ...(clearJournalDrafts ? { journalDrafts: {} } : {}),
+        ...(clearDraft ? { draft: null, noteDrafts: {} } : {}),
+      },
+      $inc: { revision: 1, ...(clearDraft || clearJournalDrafts ? { draftEpoch: 1 } : {}) },
       ...(!clearDraft && removedDrafts.length ? { $unset: Object.fromEntries(removedDrafts) } : {}),
       ...(migrationHash ? { $addToSet: { migrationHashes: migrationHash } } : {}),
     },
@@ -195,6 +205,7 @@ export function resetData(raw: AppData, section: string) {
     for (const key of [
       'accounts',
       'transactions',
+      'incomeSources',
       'recurring',
       'budgets',
       'savingsGoals',
@@ -210,6 +221,8 @@ export function resetData(raw: AppData, section: string) {
     l.learning = [];
     l.knowledgeAttempts = [];
     l.journeys = [];
+    l.vocabulary = [];
+    l.vocabularyPractice = [];
     syncLearning(d, pairs);
     for (const g of l.goals) g.learningCategory = '';
   } else if (section === 'streaks') {
@@ -233,6 +246,27 @@ export function resetData(raw: AppData, section: string) {
 }
 export function mergeLegacy(current: AppData, incoming: AppData) {
   const result = structuredClone(current);
+  if (result.life && incoming.life) {
+    incoming = structuredClone(incoming);
+    normalizeIncomeSources(result.life);
+    normalizeIncomeSources(incoming.life!);
+    const names = new Map(
+      (result.life.incomeSources ?? []).map((source) => [incomeSourceKey(source.name), source.id]),
+    );
+    const mapped = new Map<string, string>();
+    incoming.life!.incomeSources = (incoming.life!.incomeSources ?? []).filter((source) => {
+      const existing = names.get(incomeSourceKey(source.name));
+      if (!existing) return true;
+      mapped.set(source.id, existing);
+      return false;
+    });
+    for (const row of incoming.life!.transactions) {
+      if (row.sourceId) row.sourceId = mapped.get(row.sourceId) ?? row.sourceId;
+      if (row.sourceTransferToId)
+        row.sourceTransferToId = mapped.get(row.sourceTransferToId) ?? row.sourceTransferToId;
+    }
+  }
+
   for (const key of ['activities', 'todos'] as const) {
     const rows = (result[key] ??= []);
     for (const row of incoming[key] ?? []) {

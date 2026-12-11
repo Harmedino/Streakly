@@ -149,6 +149,7 @@ export function reconcileWorkflows(data: AppData, previous?: AppData, now = new 
       scheduledDate: next,
       priority: task.priority,
       repeat: task.repeat,
+      schedule: task.schedule,
       goalId: task.goalId,
       milestoneId: task.milestoneId,
       syncMilestone: task.syncMilestone,

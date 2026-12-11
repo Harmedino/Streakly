@@ -1,3 +1,4 @@
+import { languageName } from './vocabulary';
 import { Activity, AppData } from '../models/tracker';
 import { todayKey } from './dates';
 import { noteHasContent } from './note-content';
@@ -46,6 +47,20 @@ export function reconcileAutomation(data: AppData) {
             matches(e.topic, rule.topic),
         )
         .map((e) => ({ id: e.id, date: e.date, score: e.minutes }));
+    if (rule.trigger === 'learning') {
+      const words = new Map((life.vocabulary ?? []).map((word) => [word.id, word]));
+      for (const item of life.vocabularyPractice ?? []) {
+        const word = words.get(item.wordId);
+        if (!word || !matches(word.word, rule.topic)) continue;
+        const journey = life.journeys?.find((entry) => entry.id === word.journeyId);
+        if (
+          !matches(journey?.name ?? languageName(word.language), rule.category) &&
+          !matches(languageName(word.language), rule.category)
+        )
+          continue;
+        events.push({ id: item.id, date: item.date, score: item.seconds / 60 });
+      }
+    }
     if (rule.trigger === 'jobs')
       events = life.jobs
         .filter((e) => e.status !== 'Wishlist')

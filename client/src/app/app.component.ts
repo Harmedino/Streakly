@@ -18,6 +18,8 @@ import {
   RouterLinkActive,
   RouterOutlet,
 } from '@angular/router';
+import { CaptureEditor } from './features/personal/capture-editor/capture-editor.component';
+import { Dialog } from './shared/components/dialog/index';
 import { PwaService } from './core/services/pwa';
 import { ReminderService } from './core/services/reminders';
 import { TrackerService } from './core/services/tracker';
@@ -36,6 +38,8 @@ import { Onboarding } from './shared/components/onboarding/onboarding.component'
     Icon,
     Onboarding,
     ActivityForm,
+    CaptureEditor,
+    Dialog,
   ],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss',
@@ -47,6 +51,8 @@ export class App {
     { path: '/activities', label: 'My Streaks', icon: 'flame' },
     { path: '/planner', label: 'Daily Planner', icon: 'check' },
     { path: '/learning', label: 'Learning Journal', icon: 'book' },
+    { path: '/inbox', label: 'Personal Inbox', icon: 'notebook' },
+    { path: '/timeline', label: 'Life Timeline', icon: 'calendar' },
     { path: '/notes', label: 'Notes', icon: 'notebook' },
     { path: '/jobs', label: 'Job Applications', icon: 'briefcase' },
     { path: '/finance', label: 'Finance', icon: 'wallet' },
@@ -89,6 +95,23 @@ export class App {
   pwa = inject(PwaService);
   reminders = inject(ReminderService);
   create = signal(false);
+  quickMenu = signal(false);
+  quickToken = signal(0);
+  openQuickMenu() {
+    this.quickToken.update((token) => token + 1);
+    this.quickMenu.set(true);
+  }
+  jot = signal(false);
+  quickDestinations = [
+    { label: 'Income', path: '/finance', action: 'income', icon: 'wallet' },
+    { label: 'Expense', path: '/finance', action: 'expense', icon: 'incoming' },
+    { label: 'Task', path: '/planner', action: 'task', icon: 'check' },
+    { label: 'Note', path: '/notes', action: 'note', icon: 'notebook' },
+    { label: 'Journal', path: '/journal', action: 'journal', icon: 'notebook' },
+    { label: 'Learning', path: '/learning', action: 'note', icon: 'book' },
+    { label: 'Goal', path: '/goals', action: 'goal', icon: 'target' },
+    { label: 'Job application', path: '/jobs', action: 'job', icon: 'briefcase' },
+  ];
   mobile = signal(false);
   sidebar = viewChild.required<ElementRef<HTMLElement>>('sidebar');
   menuTrigger = viewChild.required<ElementRef<HTMLButtonElement>>('menuTrigger');
