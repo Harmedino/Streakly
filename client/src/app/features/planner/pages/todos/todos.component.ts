@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Todo } from '../../../../core/models/tracker';
@@ -123,6 +124,12 @@ export class Todos {
           b.createdAt.localeCompare(a.createdAt),
       ),
   );
+  constructor() {
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      if (params.get('action') === 'task')
+        setTimeout(() => document.getElementById('task-capture')?.focus());
+    });
+  }
   async add() {
     this.error = '';
     if (!this.title.trim()) {

@@ -1,3 +1,4 @@
+import { WORKSPACE_COVERS } from '../../../../core/utils/covers';
 import { Component, OnInit, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { JournalEntry } from '../../../../core/models/life';
@@ -16,6 +17,7 @@ export class JournalForm implements OnInit {
   initialDate = input('');
   close = output<void>();
   value!: JournalEntry;
+  covers = WORKSPACE_COVERS;
   error = signal('');
   prompts = [
     { key: 'accomplished', label: 'What I accomplished' },

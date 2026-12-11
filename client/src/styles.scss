@@ -3,6 +3,7 @@
 @use './styles/workspace';
 @use './styles/finance-experience';
 @use './styles/consumer-experience';
+@use './styles/mobile-workspace';
 * {
   box-sizing: border-box;
 }
@@ -2395,3 +2396,5 @@ summary {
 
 @include finance-experience.theme;
 @include consumer-experience.theme;
+
+@include mobile-workspace.theme;

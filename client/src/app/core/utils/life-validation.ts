@@ -1,5 +1,6 @@
 import { LifeData } from '../models/life';
 import { Activity } from '../models/tracker';
+import { WORKSPACE_COVERS } from './covers';
 import { dateKey, validDate } from './dates';
 import {
   assertFinance,
@@ -497,6 +498,11 @@ export function validateLife(
       captureIds.add(capture.id);
     }
   }
+  for (const entry of [...d.goals, ...d.journal, ...(d.journeys ?? [])])
+    check(
+      entry.cover === undefined || WORKSPACE_COVERS.some((cover) => cover.value === entry.cover),
+      'Choose a valid cover illustration.',
+    );
   validateWorkflows(d, today);
   assertFinance(d);
 }

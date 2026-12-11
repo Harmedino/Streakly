@@ -1,4 +1,6 @@
+import { WORKSPACE_COVERS, coverImage } from '../../../../core/utils/covers';
 import { Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { LearningEntry, LearningJourney } from '../../../../core/models/life';
@@ -31,6 +33,8 @@ export class Learning {
   life = inject(LifeService);
   tracker = this.life.tracker;
   route = inject(ActivatedRoute);
+  covers = WORKSPACE_COVERS;
+  coverImage = coverImage;
   notesOnly = this.route.snapshot.data['notesOnly'] === true;
   search = signal('');
   category = signal(this.route.snapshot.queryParamMap.get('category') ?? '');
@@ -46,6 +50,12 @@ export class Learning {
       ),
     ].sort(),
   );
+  constructor() {
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      if (params.get('action') === 'note') this.create();
+      else if (params.has('note')) this.selectedId.set(params.get('note') ?? '');
+    });
+  }
   noteColor(note: LearningEntry) {
     const name = note.folder || note.category;
     const journey = this.journeys().find(
@@ -61,8 +71,14 @@ export class Learning {
   }
   date = signal('');
   selectedId = signal(this.route.snapshot.queryParamMap.get('note') ?? '');
-  editing = signal(this.route.snapshot.queryParamMap.has('goal'));
-  creating = signal(this.route.snapshot.queryParamMap.has('goal'));
+  editing = signal(
+    this.route.snapshot.queryParamMap.has('goal') ||
+      this.route.snapshot.queryParamMap.get('action') === 'note',
+  );
+  creating = signal(
+    this.route.snapshot.queryParamMap.has('goal') ||
+      this.route.snapshot.queryParamMap.get('action') === 'note',
+  );
   initialGoal = this.route.snapshot.queryParamMap.get('goal') ?? '';
   deleting = signal<LearningEntry | null>(null);
   error = signal('');
@@ -90,6 +106,7 @@ export class Learning {
         )
         .map((name) => ({
           id: '',
+          cover: undefined,
           name,
           color: '#6d4aff',
           icon: '📚',

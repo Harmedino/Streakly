@@ -116,6 +116,9 @@ export class Jobs {
     ),
   );
   constructor() {
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      if (params.get('action') === 'job') this.editing.set(null);
+    });
     this.route.paramMap.pipe(takeUntilDestroyed()).subscribe((p) => this.id.set(p.get('id') || ''));
   }
   async save(job: JobApplication) {

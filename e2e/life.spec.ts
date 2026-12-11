@@ -53,6 +53,7 @@ test('finance tracks opening balances, income, expenses, transfers and savings w
     .getByRole('combobox', { name: 'To account', exact: true })
     .selectOption({ label: 'Savings bank' });
   await save(page);
+  await page.getByRole('button', { name: 'Overview', exact: true }).click();
   const available = page.locator('.finance-stats>div').filter({ hasText: 'Tracked account funds' });
   await expect(available).toContainText('120,000');
   await expect(

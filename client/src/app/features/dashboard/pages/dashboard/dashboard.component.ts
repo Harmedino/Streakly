@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Goal } from '../../../../core/models/life';
@@ -21,11 +21,13 @@ import { LearningEditor } from '../../../../shared/components/learning-editor/le
 import { QuickEntry } from '../../../../shared/components/quick-entry/quick-entry.component';
 import { RecordFeed } from '../../../../shared/components/record-feed/record-feed.component';
 import { EmptyState, Progress } from '../../../../shared/components/ui/index';
+import { MoneyCount } from '../../../../shared/money-count.directive';
 import { GoalsService } from '../../../goals/services/goals.service';
 @Component({
   selector: 'app-dashboard',
   imports: [
     DailyFocus,
+    MoneyCount,
     FormsModule,
     Dialog,
     LearningEditor,
@@ -51,7 +53,15 @@ export class Dashboard {
   numericGoal = signal<Goal | null>(null);
   numericValue = 0;
   newTask = '';
+  todayMood = computed(
+    () => this.life.data().journal.find((entry) => entry.date === this.tracker.today())?.mood,
+  );
   actionError = signal('');
+  mobileLayout = signal(window.matchMedia('(max-width: 700px)').matches);
+  @HostListener('window:resize') updateLayout() {
+    this.mobileLayout.set(window.matchMedia('(max-width: 700px)').matches);
+  }
+  phase = signal<'morning' | 'evening'>(this.greeting() === 'Good evening' ? 'evening' : 'morning');
   day = computed(() =>
     dailyReport(this.tracker.data(), this.tracker.today(), this.tracker.today()),
   );

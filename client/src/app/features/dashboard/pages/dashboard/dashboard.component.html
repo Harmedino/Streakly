@@ -10,7 +10,7 @@
     <p>Make space for what matters today.</p>
   </div>
   <div class="quick-actions">
-    <a class="btn" routerLink="/reports">Today’s report</a
+    <a class="btn" routerLink="/inbox" [queryParams]="{ action: 'capture' }">Jot a thought</a>
     ><button class="btn primary" (click)="create.set(true)">
       <app-icon name="plus" [size]="16" />New activity
     </button>
@@ -27,6 +27,52 @@
       <button class="btn" (click)="quick.set('learning')">Write a note</button>
       <button class="btn" (click)="quick.set('income')">Log income</button>
     </div>
+  </section>
+}
+<div class="day-mode" aria-label="Time of day">
+  <button [attr.aria-pressed]="phase() === 'morning'" (click)="phase.set('morning')">
+    <app-icon name="sun" [size]="17" />Plan today
+  </button>
+  <button [attr.aria-pressed]="phase() === 'evening'" (click)="phase.set('evening')">
+    <app-icon name="moon" [size]="17" />Reflect
+  </button>
+</div>
+@if (phase() === 'evening') {
+  <section class="reflection-stage" animate.enter="reflection-reveal">
+    <div class="section-heading">
+      <div>
+        <h2>Look back on today</h2>
+        <p>
+          {{ day().completed.length }} recorded activities ·
+          {{ cash(day().finance.expenses) }} spent
+        </p>
+      </div>
+      <a class="btn" routerLink="/journal" [queryParams]="{ action: 'journal' }"
+        >Write in journal</a
+      >
+    </div>
+    @if (todayMood(); as mood) {
+      <p>Journal mood {{ mood }} of 5</p>
+    }
+    <div class="reflection-columns">
+      <div>
+        <h3>Accomplished</h3>
+        @for (item of day().completed.slice(0, 3); track item.id) {
+          <a [routerLink]="item.path">{{ item.title }}</a>
+        } @empty {
+          <p>No completed activities recorded today.</p>
+        }
+      </div>
+      <div>
+        <h3>Tomorrow</h3>
+        @for (item of day().tomorrow.slice(0, 3); track item.id) {
+          <a [routerLink]="item.path">{{ item.title }}</a>
+        } @empty {
+          <p>No priorities are scheduled yet.</p>
+        }
+      </div>
+    </div>
+    <a class="text-button" routerLink="/reports">See missed activities and today’s learning ↗</a>
   </section>
 }
 <div class="overview-top">
@@ -76,45 +122,6 @@
 </div>
 <div class="overview-body">
   <div class="overview-primary">
-    <section class="panel activities-panel">
-      <div class="section-heading">
-        <div>
-          <span class="eyebrow">BUILD YOUR MOMENTUM</span>
-          <h2>
-            Today's intentions <span class="count-badge">{{ tracker.scheduled().length }}</span>
-          </h2>
-        </div>
-        <button class="text-button" (click)="create.set(true)">
-          <app-icon name="plus" [size]="16" />Add new
-        </button>
-      </div>
-      <div class="tabs">
-        <button [class.active]="filter() === 'all'" (click)="filter.set('all')">
-          All activities <span>{{ tracker.active().length }}</span></button
-        ><button [class.active]="filter() === 'pending'" (click)="filter.set('pending')">
-          To do <span>{{ tracker.scheduled().length - tracker.done() }}</span></button
-        ><button [class.active]="filter() === 'done'" (click)="filter.set('done')">
-          Completed <span>{{ tracker.done() }}</span>
-        </button>
-      </div>
-      @for (a of list(); track a.id) {
-        <app-activity-card [activity]="a" />
-      } @empty {
-        <app-empty
-          [title]="tracker.active().length ? 'You’re all caught up.' : 'Build a little momentum.'"
-          [description]="
-            tracker.active().length
-              ? 'There are no activities in this view. Take a moment to enjoy your progress.'
-              : 'Start with one small habit. A chapter, a walk, a few minutes of focus.'
-          "
-          action="Create an activity"
-          (activate)="create.set(true)"
-        />
-      }
-      <a routerLink="/activities" class="panel-footer"
-        >All streaks & history <app-icon name="arrow" [size]="16"
-      /></a>
-    </section>
     <section class="panel attention-panel">
       <div class="section-heading">
         <div>
@@ -123,7 +130,7 @@
             Needs attention <span class="count-badge">{{ attention().length }}</span>
           </h2>
         </div>
-        <a class="text-button" routerLink="/reports">Today’s report ↗</a>
+        <a class="text-button" routerLink="/planner">Open planner ↗</a>
       </div>
       @for (item of attention().slice(0, 8); track item.id) {
         <div class="attention-row">
@@ -160,6 +167,47 @@
         /><button class="btn" [disabled]="!newTask.trim() || tracker.api.busy()">Add task</button>
       </form>
     </section>
+    <section class="panel activities-panel">
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">BUILD YOUR MOMENTUM</span>
+          <h2>
+            Today's intentions <span class="count-badge">{{ tracker.scheduled().length }}</span>
+          </h2>
+        </div>
+        <button class="text-button" (click)="create.set(true)">
+          <app-icon name="plus" [size]="16" />Add new
+        </button>
+      </div>
+      <div class="tabs">
+        <button [class.active]="filter() === 'all'" (click)="filter.set('all')">
+          All activities <span>{{ tracker.active().length }}</span></button
+        ><button [class.active]="filter() === 'pending'" (click)="filter.set('pending')">
+          To do <span>{{ tracker.scheduled().length - tracker.done() }}</span></button
+        ><button [class.active]="filter() === 'done'" (click)="filter.set('done')">
+          Completed <span>{{ tracker.done() }}</span>
+        </button>
+      </div>
+      <div class="streak-preview-list">
+        @for (a of list(); track a.id) {
+          <app-activity-card [activity]="a" />
+        } @empty {
+          <app-empty
+            [title]="tracker.active().length ? 'You’re all caught up.' : 'Build a little momentum.'"
+            [description]="
+              tracker.active().length
+                ? 'There are no activities in this view. Take a moment to enjoy your progress.'
+                : 'Start with one small habit. A chapter, a walk, a few minutes of focus.'
+            "
+            action="Create an activity"
+            (activate)="create.set(true)"
+          />
+        }
+      </div>
+      <a routerLink="/activities" class="panel-footer"
+        >All streaks & history <app-icon name="arrow" [size]="16"
+      /></a>
+    </section>
     @if (upcomingFollowUps().length) {
       <section class="panel attention-panel">
         <div class="section-heading">
@@ -175,6 +223,7 @@
       </section>
     }
     <app-record-feed
+      class="expanded-overview"
       title="Recent activity"
       [items]="recentActivity()"
       actionPath="/reports"
@@ -182,7 +231,10 @@
       emptyTitle="Your story starts here."
       emptyDescription="Check-ins, learning and transactions will appear as you record them."
     />
-    <app-daily-note [date]="tracker.today()" />
+    <details class="daily-intention" [open]="!mobileLayout()">
+      <summary>Personal intention</summary>
+      <app-daily-note [date]="tracker.today()" />
+    </details>
   </div>
   <aside class="overview-secondary">
     <section class="money-preview">
@@ -191,7 +243,11 @@
         ><a routerLink="/finance" aria-label="Open finance"><app-icon name="up" [size]="18" /></a>
       </div>
       <span class="money-label">Available balance</span
-      ><strong class="money-balance">{{ cash(finance().spendable) }}</strong>
+      ><strong
+        class="money-balance"
+        [appMoneyCount]="finance().spendable"
+        [currency]="tracker.data().preferences.currency"
+      ></strong>
       <p>Recorded income less expenses and allocated savings.</p>
       <a routerLink="/finance" [queryParams]="{ tab: 'Income' }" class="savings-preview">
         <span>Available across named sources</span><strong>{{ cash(fundingAvailable()) }}</strong>
@@ -214,9 +270,15 @@
     </section>
     <section class="growth-preview">
       <div class="section-heading">
-        <h2>Keep growing</h2>
+        <h2>Continue learning</h2>
         <app-icon name="sprout" [size]="18" />
       </div>
+      @if (latestNotes()[0]; as note) {
+        <a class="upcoming-follow" routerLink="/notes" [queryParams]="{ note: note.id }"
+          ><strong>{{ note.topic || 'Untitled note' }}</strong
+          ><small>{{ note.category }}</small></a
+        >
+      }
       <a routerLink="/learning" class="growth-line"
         ><span class="growth-icon"><app-icon name="sprout" [size]="18" /></span>
         <div>
@@ -300,7 +362,7 @@
         </p>
       }
     </section>
-    <section class="panel attention-panel">
+    <section class="panel attention-panel expanded-overview">
       <h2>Latest learning notes</h2>
       @for (n of latestNotes(); track n.id) {
         <a class="upcoming-follow" routerLink="/learning" [queryParams]="{ note: n.id }"
@@ -314,7 +376,7 @@
         </p>
       }
     </section>
-    <section class="panel calendar-panel">
+    <section class="panel calendar-panel expanded-overview">
       <div class="section-heading">
         <h2>Your consistency</h2>
         <a routerLink="/calendar" aria-label="Open calendar history"

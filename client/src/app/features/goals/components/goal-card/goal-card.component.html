@@ -1,4 +1,9 @@
-<article class="goal-card" [class.completed]="goal().status === 'completed'">
+<article
+  class="goal-card"
+  [style.--user-cover]="coverImage(goal().cover)"
+  [class.has-user-cover]="!!goal().cover"
+  [class.completed]="goal().status === 'completed'"
+>
   <div class="goal-top">
     <span class="goal-category"
       ><i aria-hidden="true">{{ icon() }}</i

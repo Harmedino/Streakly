@@ -66,6 +66,7 @@
       <form (ngSubmit)="add()" #form="ngForm">
         <label class="task-name"
           >What needs doing?<input
+            id="task-capture"
             name="title"
             [(ngModel)]="title"
             required

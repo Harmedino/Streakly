@@ -40,7 +40,11 @@
           <strong>{{ pretty(j.date, { day: 'numeric' }) }}</strong
           ><span>{{ pretty(j.date, { month: 'short', year: 'numeric' }) }}</span>
         </div>
-        <div class="journal-body">
+        <div
+          class="journal-body"
+          [style.--user-cover]="coverImage(j.cover)"
+          [class.has-user-cover]="!!j.cover"
+        >
           <div class="entry-heading">
             <h2>{{ pretty(j.date, { weekday: 'long', day: 'numeric', month: 'long' }) }}</h2>
             @if (j.mood) {

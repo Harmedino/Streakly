@@ -24,6 +24,7 @@ export class TrackerService {
   readonly data = signal(this.storage.load());
   readonly today = signal(todayKey(this.data().preferences.timeZone));
   readonly toast = signal('');
+  readonly achievement = signal(false);
   readonly active = computed(() =>
     orderedActivities(this.data().activities.filter((a) => !a.archived)),
   );
@@ -79,13 +80,14 @@ export class TrackerService {
     document.removeEventListener('visibilitychange', this.onReturn);
     clearTimeout(this.timer);
   }
-  notify(message: string) {
+  notify(message: string, celebrate = false) {
     if (this.api.busy()) {
       void this.api.settled().then((saved) => {
-        if (saved) this.notify(message);
+        if (saved) this.notify(message, celebrate);
       });
       return;
     }
+    this.achievement.set(celebrate);
     this.toast.set(message);
     clearTimeout(this.timer);
     this.timer = setTimeout(() => this.toast.set(''), 4500);
@@ -113,11 +115,36 @@ export class TrackerService {
       return false;
     }
     d.revision = (this.data().revision ?? 0) + 1;
-    if (this.api.enabled()) return this.api.write(d, this.data().revision ?? 0);
+    const previous = this.data();
+    if (this.api.enabled()) {
+      const accepted = this.api.write(d, previous.revision ?? 0);
+      if (accepted)
+        void this.api.settled().then((saved) => {
+          const snapshot = this.api.snapshot();
+          if (saved && snapshot) this.announceAchievement(previous, snapshot);
+        });
+      return accepted;
+    }
     if (!this.storage.save(d)) return false;
     this.data.set(d);
     this.refreshToday();
+    this.announceAchievement(previous, d);
     return true;
+  }
+  private announceAchievement(previous: AppData, next: AppData) {
+    const completed = next.life?.goals.find(
+      (goal) =>
+        goal.status === 'completed' &&
+        previous.life?.goals.some(
+          (before) => before.id === goal.id && before.status !== 'completed',
+        ),
+    );
+    const milestone = next.milestones.find((key) => !previous.milestones.includes(key));
+    if (completed) queueMicrotask(() => this.notify('Goal achieved · ' + completed.title, true));
+    else if (milestone)
+      queueMicrotask(() =>
+        this.notify(milestone.split(':').at(-1) + ' successful streak periods!', true),
+      );
   }
   settled() {
     return this.api.enabled() ? this.api.settled() : Promise.resolve(true);
@@ -266,7 +293,7 @@ export class TrackerService {
       !this.data().milestones.includes(key)
     ) {
       this.update((d) => d.milestones.push(key));
-      this.notify(`✦ ${after} successful periods! Look at you growing.`);
+      this.notify(`${after} successful streak periods!`, true);
     } else
       this.notify(
         quantity >= a.quantityTarget

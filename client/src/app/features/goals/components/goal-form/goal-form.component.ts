@@ -1,3 +1,4 @@
+import { WORKSPACE_COVERS } from '../../../../core/utils/covers';
 import { Component, OnInit, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Goal } from '../../../../core/models/life';
@@ -16,6 +17,7 @@ export class GoalForm implements OnInit {
   tracker = this.service.tracker;
   goal = input<Goal | null>(null);
   close = output<void>();
+  covers = WORKSPACE_COVERS;
   error = signal('');
   value!: Goal;
   milestoneTitle = '';

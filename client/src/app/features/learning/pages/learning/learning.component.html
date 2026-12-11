@@ -29,7 +29,11 @@
           [style.--journey-color]="journey.color"
           [class.selected]="category() === journey.name"
         >
-          <div class="journey-cover">
+          <div
+            class="journey-cover"
+            [style.--user-cover]="coverImage(journey.cover)"
+            [class.has-user-cover]="!!journey.cover"
+          >
             <span aria-hidden="true">{{ journey.icon }}</span
             ><app-icon name="book" [size]="84" />
           </div>
@@ -138,6 +142,14 @@
       <label>Resource URL<input name="resource" type="url" [(ngModel)]="journey.resource" /></label>
       <label>Icon<input name="icon" [(ngModel)]="journey.icon" maxlength="12" /></label>
       <label>Cover colour<input name="color" type="color" [(ngModel)]="journey.color" /></label>
+      <label
+        >Cover illustration<select name="cover" [(ngModel)]="journey.cover">
+          <option [ngValue]="undefined">Open book</option>
+          @for (cover of covers; track cover.value) {
+            <option [ngValue]="cover.value">{{ cover.label }}</option>
+          }
+        </select></label
+      >
       @if (error()) {
         <p class="error" role="alert">{{ error() }}</p>
       }

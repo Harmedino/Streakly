@@ -77,6 +77,9 @@ export class Goals {
   notes = computed(() => this.life.data().learning.filter((n) => n.goalId === this.id()));
   tasks = computed(() => (this.tracker.data().todos ?? []).filter((t) => t.goalId === this.id()));
   constructor() {
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      if (params.get('action') === 'goal') this.editing.set(null);
+    });
     this.route.paramMap.pipe(takeUntilDestroyed()).subscribe((p) => this.id.set(p.get('id') || ''));
   }
   async action(ok: boolean) {

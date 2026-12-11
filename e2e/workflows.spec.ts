@@ -624,7 +624,7 @@ test('income envelopes reconcile split expenses, transfers and renamed sources a
   await dialog
     .getByLabel('Income funding')
     .selectOption({ label: 'Salary · ₦220,000.00 available' });
-  await dialog.getByText('More Options', { exact: true }).click();
+  await dialog.getByRole('button', { name: /^More Options/ }).click();
   await dialog
     .getByLabel('Second funding source')
     .selectOption({ label: 'Data & Analysis · ₦100,000.00 available' });
@@ -654,4 +654,30 @@ test('income envelopes reconcile split expenses, transfers and renamed sources a
   await amount('Analytics studio', '₦110,000.00');
   await page.getByRole('button', { name: 'Overview', exact: true }).click();
   await expect(page.locator('.balance-figure')).toHaveText('₦320,000.00');
+});
+
+test('mobile jotter autosaves and converts a capture into planner and timeline activity', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signup(page);
+  await page.getByRole('button', { name: 'Quick create', exact: true }).click();
+  await page.getByRole('button', { name: 'Write a quick thought' }).click();
+  await page.getByRole('textbox', { name: 'What’s on your mind?' }).fill('Send the Friday update');
+  await expect(page.getByText('Saved automatically to your inbox.')).toBeVisible();
+  await page.reload();
+  await page.goto('/inbox');
+  await expect(page.getByText('Send the Friday update', { exact: true })).toBeVisible();
+  await page.getByRole('combobox', { name: 'Convert capture' }).selectOption('task');
+  await expect(page.locator('.capture-card')).toContainText('A fresh page');
+  await page.goto('/planner');
+  await page.getByRole('button', { name: 'Complete task: Send the Friday update' }).click();
+  await page.goto('/timeline');
+  await expect(page.locator('.life-event').filter({ hasText: 'Task' })).toContainText(
+    'Send the Friday update',
+  );
+  await page.getByRole('combobox', { name: 'Timeline period' }).selectOption('year');
+  await expect(page.locator('.life-event').filter({ hasText: 'Capture' })).toContainText(
+    'Send the Friday update',
+  );
 });

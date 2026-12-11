@@ -1,4 +1,7 @@
+import { coverImage } from '../../../../core/utils/covers';
 import { Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { JournalEntry } from '../../../../core/models/life';
 import { LifeService } from '../../../../core/services/life';
@@ -14,6 +17,7 @@ import { JournalForm } from '../../components/journal-form/journal-form.componen
   styleUrl: './journal.component.scss',
 })
 export class Journal {
+  coverImage = coverImage;
   life = inject(LifeService);
   tracker = this.life.tracker;
   search = signal('');
@@ -45,6 +49,13 @@ export class Journal {
       .sort((a, b) => b.date.localeCompare(a.date)),
   );
   dates = computed(() => this.life.data().journal.map((j) => j.date));
+  constructor() {
+    inject(ActivatedRoute)
+      .queryParamMap.pipe(takeUntilDestroyed())
+      .subscribe((params) => {
+        if (params.get('action') === 'journal') this.create();
+      });
+  }
   create() {
     const date = this.date() || this.tracker.today(),
       existing = this.life.data().journal.find((j) => j.date === date);

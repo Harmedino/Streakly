@@ -15,6 +15,14 @@
     <details [open]="!!goal()">
       <summary>More Options</summary>
       <label
+        >Goal cover<select aria-label="Goal cover" name="cover" [(ngModel)]="value.cover">
+          <option [ngValue]="undefined">Default cover</option>
+          @for (cover of covers; track cover.value) {
+            <option [ngValue]="cover.value">{{ cover.label }}</option>
+          }
+        </select></label
+      >
+      <label
         >Goal period<select
           name="period"
           [(ngModel)]="value.period"

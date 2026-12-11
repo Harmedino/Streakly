@@ -1,3 +1,5 @@
+import type { WorkspaceCover } from '../utils/covers';
+
 export interface Account {
   id: string;
   name: string;
@@ -142,6 +144,7 @@ export type GoalPeriod =
 export type GoalTracking = 'simple' | 'milestones' | 'numeric';
 export type GoalSource = 'manual' | 'applications' | 'learning' | 'savings' | 'streak';
 export interface Goal {
+  cover?: WorkspaceCover;
   id: string;
   title: string;
   description: string;
@@ -165,6 +168,7 @@ export interface Goal {
   completedAt?: string;
 }
 export interface JournalEntry {
+  cover?: WorkspaceCover;
   id: string;
   date: string;
   accomplished: string;
@@ -261,6 +265,7 @@ export function emptyLife(): LifeData {
 }
 
 export interface LearningJourney {
+  cover?: WorkspaceCover;
   id: string;
   name: string;
   objective: string;

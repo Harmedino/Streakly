@@ -23,6 +23,14 @@
     <details>
       <summary>Optional prompts & mood</summary>
       <label
+        >Journal cover<select aria-label="Journal cover" name="cover" [(ngModel)]="value.cover">
+          <option [ngValue]="undefined">Default cover</option>
+          @for (cover of covers; track cover.value) {
+            <option [ngValue]="cover.value">{{ cover.label }}</option>
+          }
+        </select></label
+      >
+      <label
         >Mood<select aria-label="Mood" name="mood" [(ngModel)]="value.mood">
           <option [ngValue]="null">Prefer not to rate</option>
           <option [ngValue]="1">Very low</option>
