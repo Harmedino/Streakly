@@ -1,4 +1,4 @@
-import { Account, LifeData, RecurringTransaction, Transaction } from '../models/life';
+import { Account, IncomeSource, LifeData, RecurringTransaction, Transaction } from '../models/life';
 import { dateKey, monthEnd, monthShift, parseDate } from './dates';
 export function money(value: string | number): number {
   const text = String(value).trim();
@@ -72,7 +72,22 @@ export function financeTotals(life: LifeData, start: string, end: string) {
   const available = sum(
     balances.filter((a) => a.account.type !== 'savings').map((a) => a.balance - a.reserved),
   );
+  const all = life.transactions.filter((t) => t.date <= end);
+  const totalReceived = sum(all.filter((row) => row.kind === 'income').map((row) => row.amount));
+  const totalSpent = sum(all.filter((row) => row.kind === 'expense').map((row) => row.amount));
+  const allocatedSavings = sum(
+    life.contributions.filter((row) => row.date <= end).map((row) => row.amount),
+  );
   return {
+    totalReceived,
+    totalSpent,
+    allocatedSavings,
+    spendable: sum([totalReceived, -totalSpent, -allocatedSavings]),
+    unfundedExpenses: sum(
+      all
+        .filter((row) => row.kind === 'expense')
+        .map((row) => row.amount - sum((row.funding ?? []).map((part) => part.amount))),
+    ),
     income,
     expenses,
     net: income - expenses,
@@ -126,6 +141,7 @@ export function assertFinance(life: LifeData): void {
       throw new Error('A transaction references an unknown account.');
     if (
       t.kind === 'transfer' &&
+      !t.sourceTransferToId &&
       (!t.accountId ||
         !t.toAccountId ||
         t.accountId === t.toAccountId ||
@@ -203,14 +219,69 @@ export function csvReport(
 
 export const incomeSourceKey = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase();
 
+export function normalizeIncomeSources(life: LifeData) {
+  const sources = (life.incomeSources ??= []);
+  const names = new Map(sources.map((source) => [incomeSourceKey(source.name), source]));
+  const ids = new Map(sources.map((source) => [source.id, source]));
+  for (const payment of life.transactions) {
+    if (payment.kind !== 'income') continue;
+    let source = payment.sourceId
+      ? ids.get(payment.sourceId)
+      : names.get(incomeSourceKey(payment.source));
+    if (payment.sourceId && !source) throw new Error('Choose an existing income source.');
+    if (!source) {
+      let id = payment.id;
+      let suffix = 1;
+      while (ids.has(id)) id = payment.id.slice(0, 85) + '-' + suffix++;
+      source = {
+        id,
+        name: payment.source.trim().replace(/\s+/g, ' '),
+        color: '#16a77d',
+        icon: 'wallet',
+      };
+      sources.push(source);
+      ids.set(id, source);
+      names.set(incomeSourceKey(source.name), source);
+    }
+    payment.sourceId = source.id;
+    payment.source = source.name;
+  }
+}
+
+export function incomeCatalog(life: LifeData): IncomeSource[] {
+  if (life.incomeSources && life.transactions.every((t) => t.kind !== 'income' || t.sourceId))
+    return life.incomeSources;
+  const copy = {
+    ...life,
+    incomeSources: [...(life.incomeSources ?? [])],
+    transactions: life.transactions.map((t) => ({ ...t })),
+  };
+  normalizeIncomeSources(copy);
+  return copy.incomeSources;
+}
+
+export const isSourceCredit = (row: Transaction) =>
+  row.kind === 'income' || (row.kind === 'transfer' && !!row.sourceTransferToId);
+
+export function paymentSourceId(payment: Transaction, catalog: IncomeSource[]) {
+  if (payment.sourceTransferToId) return payment.sourceTransferToId;
+  return (
+    payment.sourceId ??
+    catalog.find((source) => incomeSourceKey(source.name) === incomeSourceKey(payment.source))?.id
+  );
+}
+
 export function incomeLedger(life: LifeData, through: string, excluding = '') {
   const payments = new Map(
     life.transactions
-      .filter((t) => t.kind === 'income' && t.date <= through)
+      .filter((t) => isSourceCredit(t) && t.date <= through && t.id !== excluding)
       .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
-      .map((payment) => [payment.id, { payment, spent: 0, saved: 0 }]),
+      .map((payment) => [payment.id, { payment, spent: 0, saved: 0, transferred: 0 }]),
   );
-  const apply = (rows: Pick<Transaction, 'id' | 'date' | 'funding'>[], type: 'spent' | 'saved') => {
+  const apply = (
+    rows: Pick<Transaction, 'id' | 'date' | 'funding'>[],
+    type: 'spent' | 'saved' | 'transferred',
+  ) => {
     for (const row of rows) {
       if (row.id === excluding || row.date > through) continue;
       for (const part of row.funding ?? []) {
@@ -224,38 +295,51 @@ export function incomeLedger(life: LifeData, through: string, excluding = '') {
     'spent',
   );
   apply(life.contributions, 'saved');
+  apply(
+    life.transactions.filter((t) => !!t.sourceTransferToId),
+    'transferred',
+  );
   return [...payments.values()].map((entry) => ({
     ...entry,
-    available: entry.payment.amount - entry.spent - entry.saved,
+    available: entry.payment.amount - entry.spent - entry.saved - entry.transferred,
   }));
 }
 
 export function incomeSources(life: LifeData, through: string) {
+  const catalog = incomeCatalog(life);
   const groups = new Map<string, ReturnType<typeof incomeLedger>>();
   for (const entry of incomeLedger(life, through)) {
-    const key = incomeSourceKey(entry.payment.source);
+    const key = paymentSourceId(entry.payment, catalog)!;
     const rows = groups.get(key) ?? [];
     rows.push(entry);
     groups.set(key, rows);
   }
-  return [...groups.entries()]
-    .map(([key, rows]) => ({
-      key,
-      name: rows[0].payment.source.trim(),
-      payments: rows.map((r) => r.payment).reverse(),
-      received: sum(rows.map((r) => r.payment.amount)),
-      spent: sum(rows.map((r) => r.spent)),
-      saved: sum(rows.map((r) => r.saved)),
-      available: sum(rows.map((r) => r.available)),
-    }))
+  return catalog
+    .map((source) => {
+      const rows = groups.get(source.id) ?? [];
+      return {
+        ...source,
+        key: source.id,
+        payments: rows.map((r) => r.payment).reverse(),
+        received: sum(rows.filter((r) => r.payment.kind === 'income').map((r) => r.payment.amount)),
+        transferredIn: sum(
+          rows.filter((r) => r.payment.sourceTransferToId).map((r) => r.payment.amount),
+        ),
+        transferredOut: sum(rows.map((r) => r.transferred)),
+        spent: sum(rows.map((r) => r.spent)),
+        saved: sum(rows.map((r) => r.saved)),
+        available: sum(rows.map((r) => r.available)),
+      };
+    })
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
 export function fundingOptions(life: LifeData, date: string, currency?: string, excluding = '') {
   const payments = incomeLedger(life, date, excluding);
+  const catalog = incomeCatalog(life);
   const balances = new Map<string, number>();
   for (const entry of payments) {
-    const key = incomeSourceKey(entry.payment.source);
+    const key = paymentSourceId(entry.payment, catalog)!;
     balances.set(key, (balances.get(key) ?? 0) + entry.available);
   }
   return [
@@ -266,7 +350,13 @@ export function fundingOptions(life: LifeData, date: string, currency?: string, 
     })),
     ...payments.map(({ payment, available }) => ({
       value: 'payment:' + payment.id,
-      label: payment.source + ' · ' + payment.date + ' · ' + naira(available, currency),
+      label:
+        (catalog.find((source) => source.id === paymentSourceId(payment, catalog))?.name ??
+          payment.source) +
+        ' · ' +
+        payment.date +
+        ' · ' +
+        naira(available, currency),
     })),
   ];
 }
@@ -288,13 +378,14 @@ export function allocateIncome(
       future.set(part.incomeId, days);
     }
   }
+  const catalog = incomeCatalog(life);
   let remaining = amount;
   const funding: NonNullable<Transaction['funding']> = [];
   for (const entry of incomeLedger(life, date, excluding)) {
     const payment = entry.payment;
     if (
       selection !== 'payment:' + payment.id &&
-      selection !== 'source:' + incomeSourceKey(payment.source)
+      selection !== 'source:' + paymentSourceId(payment, catalog)
     )
       continue;
     let available = entry.available;

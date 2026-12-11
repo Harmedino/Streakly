@@ -1,6 +1,8 @@
 @use '@fontsource-variable/dm-sans';
 @use './styles/tokens';
 @use './styles/workspace';
+@use './styles/finance-experience';
+@use './styles/consumer-experience';
 * {
   box-sizing: border-box;
 }
@@ -2390,3 +2392,6 @@ summary {
     padding-inline-end: 2rem;
   }
 }
+
+@include finance-experience.theme;
+@include consumer-experience.theme;

@@ -53,7 +53,7 @@ test('finance tracks opening balances, income, expenses, transfers and savings w
     .getByRole('combobox', { name: 'To account', exact: true })
     .selectOption({ label: 'Savings bank' });
   await save(page);
-  const available = page.locator('.finance-stats>div').filter({ hasText: 'Available balance' });
+  const available = page.locator('.finance-stats>div').filter({ hasText: 'Tracked account funds' });
   await expect(available).toContainText('120,000');
   await expect(
     page.locator('.finance-stats>div').filter({ hasText: 'Total expenses' }),
@@ -73,7 +73,9 @@ test('finance tracks opening balances, income, expenses, transfers and savings w
     .getByRole('combobox', { name: 'Account holding the money', exact: true })
     .selectOption({ label: 'Main bank' });
   await save(page);
+  await page.getByRole('button', { name: 'Overview', exact: true }).click();
   await expect(available).toContainText('110,000');
+  await page.getByRole('button', { name: 'Savings', exact: true }).click();
   await page.getByRole('button', { name: 'Add / withdraw', exact: true }).click();
   d = page.getByRole('dialog');
   await d.getByRole('combobox', { name: 'Allocation type', exact: true }).selectOption('withdraw');
@@ -82,13 +84,14 @@ test('finance tracks opening balances, income, expenses, transfers and savings w
     .getByRole('combobox', { name: 'Account holding the money', exact: true })
     .selectOption({ label: 'Main bank' });
   await save(page);
+  await page.getByRole('button', { name: 'Overview', exact: true }).click();
   await expect(available).toContainText('114,000');
   await expect(
-    page.locator('.finance-stats>div').filter({ hasText: 'Total savings' }),
-  ).toContainText('26,000');
+    page.locator('.finance-stats>div').filter({ hasText: 'Savings allocated' }),
+  ).toContainText('6,000');
   await page.reload();
   await expect(available).toContainText('114,000');
-  await page.getByRole('button', { name: 'Reports', exact: true }).click();
+  await page.getByRole('button', { name: 'Analytics', exact: true }).click();
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export CSV', exact: true }).click();
   expect((await download).suggestedFilename()).toContain('.csv');
@@ -103,13 +106,13 @@ test('budgets, recurring income, edit/delete, and future months work from actual
   let d = page.getByRole('dialog');
   await d.getByLabel('Amount (₦)', { exact: true }).fill('500');
   await save(page);
-  await page.getByRole('button', { name: 'Budgets', exact: true }).click();
+  await page.getByRole('button', { name: 'Budgets & Targets', exact: true }).click();
   await page.getByRole('button', { name: 'Add budget', exact: true }).click();
   d = page.getByRole('dialog');
   await d.getByLabel('Monthly budget (₦)', { exact: true }).fill('400');
   await save(page);
   await expect(page.getByText(/Budget exceeded by/)).toBeVisible();
-  await page.getByRole('button', { name: 'Income', exact: true }).click();
+  await page.getByRole('button', { name: 'Transactions', exact: true }).click();
   await page.getByRole('button', { name: 'Add schedule', exact: true }).click();
   d = page.getByRole('dialog');
   await d.getByLabel('Amount (₦)', { exact: true }).fill('1000');

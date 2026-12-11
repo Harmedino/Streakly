@@ -1,0 +1,193 @@
+@mixin theme {
+  app-finance {
+    .finance-bento {
+      display: grid;
+      grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
+      gap: clamp(0.8rem, 2vw, 1.4rem);
+      margin-block: 1.5rem 1rem;
+    }
+
+    .balance-stage {
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      display: grid;
+      gap: 0.8rem;
+      min-height: 15.5rem;
+      padding: clamp(1.1rem, 3vw, 2.25rem);
+      border-radius: 1.65rem;
+      background:
+        radial-gradient(ellipse at 100% 0%, #2f776d, transparent 65%),
+        linear-gradient(132deg, #102c33, #133f44);
+      color: #f4faf9;
+      box-shadow: 0 18px 34px #123b432e;
+    }
+
+    .balance-stage::after {
+      content: '';
+      position: absolute;
+      z-index: -1;
+      inset: -25% -12% -25% 35%;
+      opacity: 0.38;
+      background: repeating-radial-gradient(
+        ellipse at 100% 40%,
+        transparent 0 16px,
+        #9ff9d328 17px 18px,
+        transparent 19px 29px
+      );
+      transform: rotate(-15deg);
+    }
+
+    .balance-stage-top,
+    .balance-stage-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.45rem 0.75rem;
+    }
+
+    .balance-stage-top app-icon {
+      color: #aaf6d4;
+    }
+
+    .balance-stage-foot {
+      border-block-start: 1px solid #dbfff641;
+      padding-block-start: 0.75rem;
+      color: #d4f8e7;
+      font-size: 0.85rem;
+    }
+
+    .balance-stage-foot a {
+      color: inherit;
+    }
+
+    .balance-stage p {
+      margin: 0;
+      color: #d4f8e7;
+    }
+
+    .balance-figure {
+      font-size: clamp(1.75rem, 5vw, 4.15rem);
+      font-weight: 650;
+      letter-spacing: -0.055em;
+      line-height: 1.08;
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+    }
+
+    .finance-month {
+      display: grid;
+      align-content: center;
+      padding: clamp(1rem, 2.5vw, 1.6rem);
+      border-radius: 1.65rem;
+      background: color-mix(in srgb, var(--surface) 92%, var(--module-finance));
+    }
+
+    .finance-month > div {
+      display: grid;
+      gap: 0.24rem;
+      padding-block: 0.75rem;
+      border-block-start: 1px solid var(--line);
+    }
+
+    .finance-month strong {
+      font-size: clamp(1.05rem, 2.1vw, 1.65rem);
+      overflow-wrap: anywhere;
+    }
+
+    .source-inspector {
+      padding: clamp(1rem, 2.6vw, 2rem);
+      margin-block-end: 1rem;
+      border-block-start: 4px solid var(--source-color);
+    }
+
+    .source-metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+      gap: 0.8rem;
+    }
+
+    .source-metrics dd {
+      margin: 0.2rem 0 0;
+      font-size: 1.2rem;
+      font-weight: 650;
+      overflow-wrap: anywhere;
+    }
+    .source-metrics dt {
+      color: var(--muted);
+    }
+    .loss {
+      color: var(--negative);
+    }
+
+    .income-grid .income-source-card {
+      border-block-start-color: var(--source-color);
+      background: linear-gradient(
+        152deg,
+        color-mix(in srgb, var(--source-color) 17%, var(--surface)),
+        var(--surface) 64%
+      );
+      border-radius: 1.25rem;
+    }
+
+    .income-source-card .large-value {
+      overflow-wrap: anywhere;
+    }
+    .income-source-card details {
+      border-block-start: 1px solid var(--line);
+      padding-block-start: 0.65rem;
+    }
+
+    @media (max-width: 650px) {
+      .finance-bento {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .balance-stage {
+        min-height: 12rem;
+      }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .balance-stage::after {
+        animation: ledger-pattern 10s ease-in-out infinite alternate;
+      }
+      .income-source-card {
+        animation: source-reveal 0.46s both;
+      }
+      .income-source-card:nth-child(2) {
+        animation-delay: 70ms;
+      }
+      .income-source-card:nth-child(3) {
+        animation-delay: 140ms;
+      }
+      .income-source-card:nth-child(4) {
+        animation-delay: 210ms;
+      }
+      .money-chart-bars span {
+        transform-origin: bottom;
+        animation: grow-bars 0.6s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+      }
+      .source-inspector,
+      .income-source-card details[open] .record-row {
+        animation: source-reveal 0.3s both;
+      }
+    }
+  }
+  @keyframes ledger-pattern {
+    to {
+      transform: translate(-4%, 6%) rotate(-7deg);
+    }
+  }
+  @keyframes source-reveal {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+  @keyframes grow-bars {
+    from {
+      transform: scaleY(0.03);
+    }
+  }
+}

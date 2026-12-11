@@ -1,8 +1,10 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import {
   Account,
+  IncomeSource,
   Budget,
   RecurringTransaction,
   SavingsContribution,
@@ -24,6 +26,10 @@ import {
   fundingOptions,
   incomeSources,
   incomeSourceKey,
+  incomeCatalog,
+  isSourceCredit,
+  paymentSourceId,
+  normalizeIncomeSources,
   csvReport,
   dueRecurring,
   financeTotals,
@@ -44,9 +50,12 @@ import {
 } from '../../../../shared/components/entry-form/entry-form.component';
 import { Icon } from '../../../../shared/components/icon/icon.component';
 import { EmptyState, Progress } from '../../../../shared/components/ui/index';
+import { MoneyCount } from '../../../../shared/money-count.directive';
 import { downloadFile } from '../../../../shared/download';
 import { FinancialExtras } from '../../components/financial-extras/financial-extras.component';
 type Mode =
+  | 'movement'
+  | 'source'
   | 'income'
   | 'expense'
   | 'transfer'
@@ -72,7 +81,17 @@ const field = (
 ): FormField => ({ key, label, type, required, ...extra });
 @Component({
   selector: 'app-finance',
-  imports: [FinancialExtras, FormsModule, EntryForm, ConfirmDialog, Icon, EmptyState, Progress],
+  imports: [
+    NgTemplateOutlet,
+    MoneyCount,
+    FinancialExtras,
+    FormsModule,
+    EntryForm,
+    ConfirmDialog,
+    Icon,
+    EmptyState,
+    Progress,
+  ],
   templateUrl: './finance.component.html',
   styleUrl: './finance.component.scss',
 })
@@ -81,9 +100,22 @@ export class Finance {
   tracker = this.life.tracker;
   route = inject(ActivatedRoute);
   tab = signal(this.route.snapshot.queryParamMap.get('tab') || 'Overview');
+  tabNames: Record<string, string> = {
+    Income: 'Income Sources',
+    Salary: 'Payment Allocations',
+    Reports: 'Analytics',
+    Budgets: 'Budgets & Targets',
+  };
+  selectedSource = signal('');
+  detailSpan = signal('all');
+  detailFrom = signal('');
+  detailTo = signal('');
+  sourceIcons = ['wallet', 'briefcase', 'chart', 'target', 'book', 'leaf'];
+  catalog = computed(() => incomeCatalog(this.life.data()));
   tabs = [
     'Overview',
     'Income',
+    'Transactions',
     'Expenses',
     'Budgets',
     'Savings',
@@ -145,29 +177,123 @@ export class Finance {
     this.life.data().transactions.filter((t) => t.date >= this.start() && t.date <= this.end()),
   );
   expenses = computed(() => groupMoney(this.monthRecords(), 'expense'));
-  sourceCards = computed(() => incomeSources(this.life.data(), this.end()));
+  sourceCards = computed(() => incomeSources(this.life.data(), this.tracker.today()));
+  bettingNet = computed(() => {
+    const life = this.life.data();
+    const source = this.activeSource();
+    if (!source) return 0;
+    const inflow = sum(
+      source.payments
+        .filter((t) => t.betting === 'win' || t.betting === 'refund')
+        .map((t) => t.amount),
+    );
+    const stakes = new Set(
+      life.transactions
+        .filter((t) => t.betting === 'stake' || t.betting === 'lost')
+        .map((t) => t.id),
+    );
+    return (
+      inflow -
+      sum(
+        (this.sourceHistory().get(source.id) ?? [])
+          .filter((row) => stakes.has(row.id))
+          .map((row) => row.amount),
+      )
+    );
+  });
+  activeSource = computed(() =>
+    this.sourceCards().find((source) => source.id === this.selectedSource()),
+  );
+  detail = computed(() => {
+    const source = this.activeSource();
+    const today = this.tracker.today();
+    const span = this.detailSpan();
+    const from =
+      span === 'custom'
+        ? this.detailFrom()
+        : span === 'day'
+          ? today
+          : span === 'week'
+            ? weekStart(today)
+            : span === 'month'
+              ? monthStart(today)
+              : span === 'year'
+                ? today.slice(0, 4) + '-01-01'
+                : '';
+    const to = span === 'custom' ? this.detailTo() || today : today;
+    const entries = [
+      ...(source?.payments ?? []).map((payment) => ({
+        id: payment.id,
+        date: payment.date,
+        title: payment.description || 'Income received',
+        category: payment.category,
+        amount: payment.amount,
+        type: payment.sourceTransferToId ? 'transfer in' : 'income',
+      })),
+      ...(this.sourceHistory().get(source?.id ?? '') ?? []),
+    ]
+      .filter((entry) => entry.date >= from && entry.date <= to)
+      .sort((a, b) => b.date.localeCompare(a.date));
+    const monthly = new Map<string, { month: string; income: number; expense: number }>();
+    const categories = new Map<string, number>();
+    for (const entry of entries) {
+      const month = entry.date.slice(0, 7);
+      const bucket = monthly.get(month) ?? { month, income: 0, expense: 0 };
+      if (entry.type === 'income') bucket.income += entry.amount;
+      if (entry.type === 'expense') {
+        bucket.expense += entry.amount;
+        categories.set(entry.category, (categories.get(entry.category) ?? 0) + entry.amount);
+      }
+      monthly.set(month, bucket);
+    }
+    const amount = (type: string) =>
+      sum(entries.filter((entry) => entry.type === type).map((entry) => entry.amount));
+    return {
+      entries,
+      received: amount('income'),
+      spent: amount('expense'),
+      saved: amount('savings'),
+      monthly: [...monthly.values()],
+      categories: [...categories.entries()].sort((a, b) => b[1] - a[1]),
+    };
+  });
   sourceHistory = computed(() => {
     const life = this.life.data();
     const ids = new Map(
       life.transactions
-        .filter((t) => t.kind === 'income')
-        .map((t) => [t.id, incomeSourceKey(t.source)]),
+        .filter(isSourceCredit)
+        .map((t) => [t.id, paymentSourceId(t, this.catalog())!]),
     );
     const history = new Map<
       string,
-      { date: string; title: string; amount: number; id: string; type: 'expense' | 'savings' }[]
+      {
+        date: string;
+        title: string;
+        category: string;
+        amount: number;
+        id: string;
+        type: 'expense' | 'savings' | 'transfer out';
+      }[]
     >();
     const rows = [
       ...life.transactions
         .filter((t) => t.kind === 'expense')
         .map((t) => ({ ...t, title: t.description || t.category, type: 'expense' as const })),
+      ...life.transactions
+        .filter((t) => !!t.sourceTransferToId)
+        .map((t) => ({
+          ...t,
+          title: t.description || 'Transfer out',
+          type: 'transfer out' as const,
+        })),
       ...life.contributions.map((c) => ({
         ...c,
         title: life.savingsGoals.find((g) => g.id === c.goalId)?.name || 'Savings',
         type: 'savings' as const,
+        category: 'Savings',
       })),
     ]
-      .filter((row) => row.date <= this.end())
+      .filter((row) => row.date <= this.tracker.today())
       .sort((a, b) => b.date.localeCompare(a.date));
     for (const row of rows) {
       const totals = new Map<string, number>();
@@ -177,7 +303,14 @@ export class Finance {
       }
       for (const [key, amount] of totals) {
         const items = history.get(key) ?? [];
-        items.push({ date: row.date, title: row.title, amount, id: row.id, type: row.type });
+        items.push({
+          date: row.date,
+          title: row.title,
+          category: row.category,
+          amount,
+          id: row.id,
+          type: row.type,
+        });
         history.set(key, items);
       }
     }
@@ -211,7 +344,7 @@ export class Finance {
     this.life
       .data()
       .recurring.filter((r) =>
-        this.tab() === 'Income' ? r.kind === 'income' : r.kind === 'expense',
+        this.tab() !== 'Expenses' ? r.kind === 'income' : r.kind === 'expense',
       ),
   );
   due = computed(() =>
@@ -245,7 +378,8 @@ export class Finance {
   });
   isRecurringExpense = (t: Transaction) => t.kind === 'expense' && !!t.recurringId;
   transactionAmount = (t: Transaction) => t.amount;
-  isTransfer = (t: Transaction) => t.kind === 'transfer';
+  hasBetting = (row: Transaction) => !!row.betting;
+  isTransfer = (t: Transaction) => t.kind === 'transfer' && !t.sourceTransferToId;
   dueDescription() {
     return this.due()
       .map(
@@ -296,7 +430,13 @@ export class Finance {
   open(
     mode: Mode,
     record?:
-      Account | Transaction | Budget | SavingsGoal | SavingsContribution | RecurringTransaction,
+      | Account
+      | IncomeSource
+      | Transaction
+      | Budget
+      | SavingsGoal
+      | SavingsContribution
+      | RecurringTransaction,
     goalId = '',
     source = '',
   ) {
@@ -316,7 +456,7 @@ export class Finance {
       values['amount'] = r ? Number(r['amount']) / 100 : '';
       values['date'] ??= this.tracker.today();
       values['category'] ??=
-        mode === 'income' || (mode === 'recurring' && this.tab() === 'Income')
+        mode === 'income' || (mode === 'recurring' && this.tab() !== 'Expenses')
           ? 'Other Income'
           : 'Food';
       values['accountId'] ??= '';
@@ -335,7 +475,7 @@ export class Finance {
         ),
       ];
       if (mode === 'recurring') {
-        values['kind'] ??= this.tab() === 'Income' ? 'income' : 'expense';
+        values['kind'] ??= this.tab() === 'Expenses' ? 'expense' : 'income';
         values['startDate'] ??= this.tracker.today();
         values['active'] ??= true;
         fields.push(
@@ -474,7 +614,81 @@ export class Finance {
         }),
       ];
     }
-    if (mode === 'income' && source) values['source'] = source;
+    if (mode === 'movement') {
+      values['amount'] = r ? Number(r['amount']) / 100 : '';
+      values['date'] ??= this.tracker.today();
+      const destinations = this.catalog().map((item) => ({ value: item.id, label: item.name }));
+      const prior = record as Transaction | undefined;
+      const funding = prior?.funding?.[0];
+      const receipt = this.life.data().transactions.find((item) => item.id === funding?.incomeId);
+      values['funding'] = source
+        ? 'source:' + source
+        : receipt
+          ? 'source:' + paymentSourceId(receipt, this.catalog())
+          : '';
+      fields = [
+        field('amount', 'Amount (' + this.unit() + ')', 'number', true, {
+          min: 0.01,
+          step: '0.01',
+        }),
+        field('funding', 'From income source', 'select', true, {
+          options: fundingOptions(
+            this.life.data(),
+            this.tracker.today(),
+            this.tracker.data().preferences.currency,
+            String(r?.['id'] ?? ''),
+          ).filter((item) => !item.value || item.value.startsWith('source:')),
+        }),
+        field('sourceTransferToId', 'To income source', 'select', true, {
+          options: [{ value: '', label: 'Choose source' }, ...destinations],
+        }),
+        field('date', 'Transaction date', 'date', true, { max: this.tracker.today() }),
+        field('description', 'Description', 'textarea', false, { maxLength: 1000 }),
+        field('betting', 'Transfer type', 'select', false, {
+          options: [
+            { value: '', label: 'Move existing funds' },
+            { value: 'withdrawal', label: 'Withdraw funds to another source' },
+          ],
+        }),
+      ];
+    }
+    if (mode === 'source') {
+      values['color'] ??= '#16a77d';
+      values['icon'] ??= 'wallet';
+      fields = [
+        field('name', 'Source name', 'text', true, { maxLength: 120 }),
+        field('color', 'Source colour', 'color'),
+        field('icon', 'Source icon', 'select', true, {
+          options: this.sourceIcons.map((icon) => ({ value: icon, label: icon })),
+        }),
+      ];
+    }
+    if (mode === 'income') {
+      values['sourceId'] =
+        source ||
+        String(
+          values['sourceId'] ||
+            this.catalog().find(
+              (item) =>
+                incomeSourceKey(item.name) === incomeSourceKey(String(values['source'] ?? '')),
+            )?.id ||
+            '__new',
+        );
+      fields = fields.filter((f) => f.key !== 'source');
+      fields.unshift(
+        field('sourceId', 'Choose income source', 'select', true, {
+          options: [
+            { value: '__new', label: 'Create a new source' },
+            ...this.catalog().map((item) => ({ value: item.id, label: item.name })),
+          ],
+        }),
+        field('source', 'Income source', 'text', true, {
+          showWhen: { key: 'sourceId', value: '__new' },
+          maxLength: 120,
+          suggestions: this.catalog().map((item) => item.name),
+        }),
+      );
+    }
     if (mode === 'expense' || mode === 'contribution') {
       const today = this.tracker.today();
       const life = this.life.data();
@@ -488,17 +702,43 @@ export class Finance {
           String(r?.['id'] ?? ''),
         ),
       ];
-      values['funding'] = source
-        ? 'source:' + incomeSourceKey(source)
-        : existing?.length
-          ? 'keep'
-          : '';
+      values['funding'] = source ? 'source:' + source : existing?.length ? 'keep' : '';
       fields.push(field('funding', 'Income funding', 'select', false, { options }));
+      if (mode === 'expense') {
+        fields.push(
+          field('splitSource', 'Second funding source', 'select', false, {
+            options: options.filter(
+              (option) => !option.value || option.value.startsWith('source:'),
+            ),
+          }),
+          field('splitAmount', 'Amount from second source', 'number', false, {
+            min: 0.01,
+            step: '0.01',
+          }),
+        );
+      }
     }
+    if (base)
+      fields.push(
+        field('betting', 'Betting activity', 'select', false, {
+          options: [
+            { value: '', label: 'None' },
+            ...(mode === 'income'
+              ? [
+                  { value: 'win', label: 'Winnings' },
+                  { value: 'refund', label: 'Stake refund' },
+                ]
+              : [
+                  { value: 'stake', label: 'Stake placed' },
+                  { value: 'lost', label: 'Stake settled as a loss' },
+                ]),
+          ],
+        }),
+      );
     if (['income', 'expense', 'account', 'savings', 'budget'].includes(mode)) {
       const basics: Record<string, string[]> = {
-        income: ['amount', 'source'],
-        expense: ['amount', 'category', 'description', 'funding'],
+        income: ['amount', 'source', 'sourceId', 'date', 'description'],
+        expense: ['amount', 'category', 'description', 'funding', 'date'],
         account: ['name', 'openingBalance'],
         savings: ['name', 'target'],
         budget: ['amount', 'category'],
@@ -515,6 +755,8 @@ export class Finance {
       title:
         (record ? 'Edit ' : 'Add ') +
         {
+          source: 'income source',
+          movement: 'income source transfer',
           income: 'income',
           expense: 'expense',
           transfer: 'account transfer',
@@ -540,8 +782,67 @@ export class Finance {
       let saved = false;
       const mode = e.mode;
       const life = this.life.data();
+      if (mode === 'source') {
+        const source: IncomeSource = {
+          id: e.id,
+          name: str('name'),
+          color: str('color'),
+          icon: str('icon'),
+        };
+        const ok = this.life.commit((draft) => {
+          normalizeIncomeSources(draft);
+          const oldName = draft.incomeSources!.find((item) => item.id === source.id)?.name;
+          upsert(draft.incomeSources!, source);
+          if (oldName && oldName !== source.name) {
+            for (const target of draft.targets ?? [])
+              if (target.kind === 'income' && target.source === oldName)
+                target.source = source.name;
+            for (const rule of draft.recurring)
+              if (rule.kind === 'income' && rule.source === oldName) rule.source = source.name;
+          }
+        });
+        if (ok && (await this.tracker.settled())) this.editor.set(null);
+        return;
+      }
+      if (mode === 'movement') {
+        const destination = this.catalog().find((item) => item.id === str('sourceTransferToId'));
+        if (!destination || str('funding') === 'source:' + destination.id)
+          throw new Error('Choose two different income sources.');
+        const amount = money(str('amount'));
+        const date = str('date');
+        const saved = this.life.saveTransaction({
+          id: e.id,
+          kind: 'transfer',
+          amount,
+          date,
+          source: '',
+          category: 'Source transfer',
+          description: str('description'),
+          accountId: '',
+          toAccountId: '',
+          sourceTransferToId: destination.id,
+          betting: str('betting') === 'withdrawal' ? 'withdrawal' : undefined,
+          funding: allocateIncome(life, str('funding'), amount, date, this.tracker.today(), e.id),
+        });
+        if (saved && (await this.tracker.settled())) this.editor.set(null);
+        return;
+      }
       const funding = (amount: number, previous: Transaction['funding']) => {
         const choice = str('funding');
+        const second = str('splitSource');
+        if (second) {
+          if (!choice.startsWith('source:') || second === choice)
+            throw new Error('Choose two different income sources for the split.');
+          const portion = money(str('splitAmount'));
+          if (portion >= amount)
+            throw new Error('The second portion must be smaller than the expense.');
+          const date = str('date'),
+            today = this.tracker.today();
+          return [
+            ...allocateIncome(life, choice, amount - portion, date, today, e.id),
+            ...allocateIncome(life, second, portion, date, today, e.id),
+          ];
+        }
         if (!choice) return undefined;
         if (choice === 'keep') {
           const original =
@@ -555,7 +856,10 @@ export class Finance {
           if (e.mode === 'expense' && allocated === original.amount) {
             const keys = new Set(
               previous.map(({ incomeId }) =>
-                incomeSourceKey(life.transactions.find((row) => row.id === incomeId)!.source),
+                paymentSourceId(
+                  life.transactions.find((row) => row.id === incomeId)!,
+                  this.catalog(),
+                ),
               ),
             );
             if (keys.size === 1)
@@ -632,17 +936,23 @@ export class Finance {
       }
       if (mode === 'income' || mode === 'expense' || mode === 'transfer') {
         const old = this.life.data().transactions.find((t) => t.id === e.id);
+        const selected =
+          mode === 'income'
+            ? this.catalog().find(
+                (item) =>
+                  item.id === str('sourceId') ||
+                  (str('sourceId') === '__new' &&
+                    incomeSourceKey(item.name) === incomeSourceKey(str('source'))),
+              )
+            : undefined;
         const t: Transaction = {
           id: e.id,
           kind: mode,
           amount: money(str('amount')),
           date: str('date'),
-          source:
-            mode === 'income'
-              ? (incomeSources(life, this.tracker.today()).find(
-                  (s) => s.key === incomeSourceKey(str('source')),
-                )?.name ?? str('source'))
-              : str('source'),
+          source: selected?.name ?? str('source'),
+          betting: (str('betting') || undefined) as Transaction['betting'],
+          ...(selected ? { sourceId: selected.id } : {}),
           category: mode === 'transfer' ? 'Transfer' : str('category'),
           description: str('description'),
           accountId: str('accountId'),
@@ -679,6 +989,14 @@ export class Finance {
     } catch (error) {
       this.life.error.set(error instanceof Error ? error.message : 'Check the entered values.');
     }
+  }
+  editTransaction(row: Transaction) {
+    this.open(row.sourceTransferToId ? 'movement' : row.kind, row);
+  }
+  unfunded(row: Transaction) {
+    return row.kind === 'expense'
+      ? row.amount - sum((row.funding ?? []).map((part) => part.amount))
+      : 0;
   }
   ask(section: Parameters<LifeService['remove']>[0], id: string, title: string) {
     this.deleting.set({ section, id, title });

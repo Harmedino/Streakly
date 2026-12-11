@@ -123,7 +123,7 @@ test('simple finance, real salary allocations, targets and edits persist on the 
   await d.getByLabel('Amount (₦)', { exact: true }).fill('500');
   await d.getByLabel('Category', { exact: true }).fill('Food');
   await save(page);
-  await page.getByRole('button', { name: 'Salary', exact: true }).click();
+  await page.getByRole('button', { name: 'Payment Allocations', exact: true }).click();
   await expect(
     page.locator('.life-stats>div').filter({ hasText: 'Payment remaining' }),
   ).toContainText('3,000');
@@ -146,7 +146,7 @@ test('simple finance, real salary allocations, targets and edits persist on the 
   await save(page, 'Save target');
   await expect(page.getByText(/50%/)).toBeVisible();
   await page.reload();
-  await page.getByRole('button', { name: 'Salary', exact: true }).click();
+  await page.getByRole('button', { name: 'Payment Allocations', exact: true }).click();
   await expect(
     page.locator('.life-stats>div').filter({ hasText: 'Payment remaining' }),
   ).toContainText('2,700');

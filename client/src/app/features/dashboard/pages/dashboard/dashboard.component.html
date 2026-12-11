@@ -191,10 +191,10 @@
         ><a routerLink="/finance" aria-label="Open finance"><app-icon name="up" [size]="18" /></a>
       </div>
       <span class="money-label">Available balance</span
-      ><strong class="money-balance">{{ cash(finance().available) }}</strong>
-      <p>From your tracked accounts, after savings reserves.</p>
+      ><strong class="money-balance">{{ cash(finance().spendable) }}</strong>
+      <p>Recorded income less expenses and allocated savings.</p>
       <a routerLink="/finance" [queryParams]="{ tab: 'Income' }" class="savings-preview">
-        <span>Unallocated income funding</span><strong>{{ cash(fundingAvailable()) }}</strong>
+        <span>Available across named sources</span><strong>{{ cash(fundingAvailable()) }}</strong>
       </a>
       <p class="today-money">
         Today: {{ cash(day().finance.income) }} in · {{ cash(day().finance.expenses) }} out

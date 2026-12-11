@@ -16,7 +16,16 @@ export interface FinancialTarget {
   amount: number;
   source: string;
 }
+export interface IncomeSource {
+  id: string;
+  name: string;
+  color: string;
+  icon: string;
+}
 export interface Transaction {
+  sourceId?: string;
+  sourceTransferToId?: string;
+  betting?: 'win' | 'refund' | 'stake' | 'lost' | 'withdrawal';
   id: string;
   kind: 'income' | 'expense' | 'transfer';
   amount: number;
@@ -187,6 +196,7 @@ export interface LearningCredit {
   baseNote: string;
 }
 export interface LifeData {
+  incomeSources?: IncomeSource[];
   journeys?: LearningJourney[];
   knowledgeAttempts?: KnowledgeAttempt[];
   targets?: FinancialTarget[];

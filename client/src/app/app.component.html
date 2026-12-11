@@ -113,6 +113,9 @@
       </div>
       @if (routeLoading()) {
         <div class="route-loading" role="progressbar" aria-label="Loading page"></div>
+        <div class="workspace-skeleton" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </div>
       }
     </header>
     <main id="main" [attr.aria-busy]="tracker.api.busy()">

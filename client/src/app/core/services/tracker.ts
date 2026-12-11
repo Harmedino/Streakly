@@ -507,6 +507,7 @@ export class TrackerService {
       const fresh = emptyLife();
       life.accounts = [];
       life.transactions = [];
+      life.incomeSources = [];
       life.recurring = [];
       life.budgets = [];
       life.savingsGoals = [];

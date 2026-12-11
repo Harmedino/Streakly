@@ -5,7 +5,8 @@ import { Dialog } from '../dialog/index';
 export interface FormField {
   key: string;
   label: string;
-  type?: 'text' | 'textarea' | 'date' | 'month' | 'number' | 'url' | 'select' | 'checkbox';
+  type?:
+    'text' | 'textarea' | 'date' | 'month' | 'number' | 'url' | 'color' | 'select' | 'checkbox';
   required?: boolean;
   advanced?: boolean;
   maxLength?: number;
@@ -14,6 +15,7 @@ export interface FormField {
   step?: number | string;
   hint?: string;
   suggestions?: string[];
+  showWhen?: { key: string; value: string };
   options?: { value: string; label: string }[];
 }
 export type FormValues = Record<string, string | number | boolean>;
@@ -42,10 +44,17 @@ export class EntryForm implements OnInit {
     for (const f of this.fields())
       this.values[f.key] = this.initial()[f.key] ?? (f.type === 'checkbox' ? false : '');
   }
+  visible(field: FormField) {
+    return !field.showWhen || this.values[field.showWhen.key] === field.showWhen.value;
+  }
   submit() {
     if (
       this.fields().some(
-        (f) => f.required && f.type !== 'checkbox' && !String(this.values[f.key] ?? '').trim(),
+        (f) =>
+          this.visible(f) &&
+          f.required &&
+          f.type !== 'checkbox' &&
+          !String(this.values[f.key] ?? '').trim(),
       )
     ) {
       this.localError = 'Complete the required fields.';

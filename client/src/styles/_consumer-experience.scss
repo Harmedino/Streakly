@@ -1,0 +1,187 @@
+@mixin theme {
+  @property --goal-progress {
+    syntax: '<percentage>';
+    inherits: false;
+    initial-value: 0%;
+  }
+
+  :root {
+    --bg: #f2f3fa;
+    --accent: #5c42dc;
+    --accent-hover: #4e36c5;
+  }
+
+  :root[data-theme='dark'] {
+    --bg: #141827;
+  }
+
+  .hero-reports {
+    --hero-accent: #2d64c5;
+    --hero-art: url('/illustrations/overview.svg');
+  }
+
+  .hero-settings {
+    --hero-accent: #7a54af;
+    --hero-art: url('/illustrations/notes.svg');
+  }
+
+  .page-heading.module-hero {
+    position: relative;
+    isolation: isolate;
+    min-height: clamp(8rem, 13vw, 11rem);
+    overflow: hidden;
+    box-shadow: 0 0.75rem 2rem color-mix(in srgb, var(--hero-accent) 12%, transparent);
+  }
+
+  .page-heading.module-hero::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(circle, var(--hero-accent) 0.8px, transparent 1px) 0 0 / 14px 14px;
+    opacity: 0.14;
+    mask-image: linear-gradient(90deg, transparent 36%, #000);
+  }
+
+  .page-heading.module-hero h1 {
+    font-size: clamp(1.85rem, 3.5vw, 3.15rem);
+    letter-spacing: -0.045em;
+  }
+
+  app-learning .journey-card {
+    border-radius: 1.35rem;
+    overflow: hidden;
+    box-shadow: 0 0.6rem 1.4rem color-mix(in srgb, var(--journey-color) 12%, transparent);
+  }
+
+  app-jobs .pipeline-stage {
+    border-block-start: 4px solid var(--module-jobs);
+    background: color-mix(in srgb, var(--module-jobs) 6%, var(--surface));
+  }
+
+  app-todos .planner-brief {
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--module-planner) 15%, var(--surface)),
+      var(--surface)
+    );
+    border-radius: 1.3rem;
+  }
+
+  app-goal-card .goal-card {
+    background: linear-gradient(
+      160deg,
+      color-mix(in srgb, var(--module-goals) 12%, var(--surface)),
+      var(--surface) 65%
+    );
+  }
+
+  app-knowledge .modal {
+    border-block-start: 5px solid var(--module-learning);
+  }
+
+  app-account-access .account-access > .panel {
+    border-block-start: 5px solid var(--accent);
+    border-radius: 1.5rem;
+    background:
+      url('/illustrations/overview.svg') no-repeat right -2.5rem top -1rem / 12rem,
+      linear-gradient(145deg, var(--surface) 30%, var(--accent-soft));
+  }
+
+  app-onboarding .modal {
+    border-block-start: 5px solid var(--module-streaks);
+  }
+
+  .workspace-skeleton {
+    display: grid;
+    min-height: 55vh;
+    gap: 1.1rem;
+    align-content: start;
+    padding: clamp(1rem, 4vw, 3rem);
+  }
+  .workspace-skeleton > span {
+    display: block;
+    min-height: 4rem;
+    border-radius: 1rem;
+    background: linear-gradient(90deg, var(--surface), var(--accent-soft), var(--surface)) 0 0 /
+      220% 100%;
+  }
+  .workspace-skeleton > span:first-child {
+    min-height: 10rem;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .page-heading.module-hero {
+      animation: streakly-appear 0.5s both;
+    }
+    .page-heading.module-hero::before {
+      animation: streakly-drift 12s ease-in-out infinite alternate;
+    }
+    .journey-card,
+    .pipeline-job,
+    .goal-card,
+    .planner-day {
+      animation: streakly-appear 0.45s both;
+    }
+    .journey-card:nth-child(2),
+    .goal-grid > :nth-child(2) .goal-card,
+    .planner-day:nth-child(2) {
+      animation-delay: 65ms;
+    }
+    .journey-card:nth-child(3),
+    .goal-grid > :nth-child(3) .goal-card,
+    .planner-day:nth-child(3) {
+      animation-delay: 120ms;
+    }
+    .goal-ring {
+      transition: --goal-progress 0.55s cubic-bezier(0.2, 0.75, 0.3, 1);
+    }
+    .goal-card.completed .goal-ring {
+      animation: streakly-achieve 0.58s both;
+    }
+    .todo-row.todo-done .completion-button {
+      animation: streakly-achieve 0.48s both;
+    }
+    .module-tabs,
+    .analytics-filter {
+      animation: streakly-appear 0.3s both;
+    }
+    .entry-fields select:focus-visible {
+      animation: streakly-select 0.28s ease-out;
+    }
+    .btn:active {
+      transform: scale(0.97);
+    }
+    .workspace-skeleton > span {
+      animation: streakly-skeleton 1.5s linear infinite;
+    }
+  }
+  @keyframes streakly-appear {
+    from {
+      opacity: 0;
+      transform: translateY(11px);
+    }
+  }
+  @keyframes streakly-drift {
+    to {
+      transform: translate(-8px, 4px);
+    }
+  }
+  @keyframes streakly-achieve {
+    45% {
+      transform: scale(1.12);
+      box-shadow: 0 0 0 0.36rem var(--positive-soft);
+    }
+  }
+  @keyframes streakly-select {
+    from {
+      transform: translateY(2px);
+    }
+  }
+  @keyframes streakly-skeleton {
+    to {
+      background-position: -220% 0;
+    }
+  }
+}
