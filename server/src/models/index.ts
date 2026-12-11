@@ -32,6 +32,7 @@ const workspaceSchema = new Schema(
     migrationHashes: { type: [String], default: [] },
     draftEpoch: { type: Number, default: 0 },
     draft: { type: Schema.Types.Mixed, default: null },
+    noteDrafts: { type: Schema.Types.Mixed, default: () => ({}) },
   },
   { timestamps: true, minimize: false },
 );

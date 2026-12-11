@@ -164,11 +164,16 @@ export async function commit(
     );
   if (reason) await Backup.create({ userId: owner, data: current.data, reason });
   const clearDraft = reason === 'before-reset-all' || reason === 'before-reset-learning';
+  const retainedNotes = new Set(next.life!.learning.map((entry) => entry.id));
+  const removedDrafts = ((current.data as AppData).life?.learning ?? [])
+    .filter((entry) => !retainedNotes.has(entry.id))
+    .map((entry) => ['noteDrafts.' + digest(entry.id), 1]);
   const result = await Workspace.findOneAndUpdate(
     { userId: owner, revision },
     {
-      $set: { data: next, ...(clearDraft ? { draft: null } : {}) },
+      $set: { data: next, ...(clearDraft ? { draft: null, noteDrafts: {} } : {}) },
       $inc: { revision: 1, ...(clearDraft ? { draftEpoch: 1 } : {}) },
+      ...(!clearDraft && removedDrafts.length ? { $unset: Object.fromEntries(removedDrafts) } : {}),
       ...(migrationHash ? { $addToSet: { migrationHashes: migrationHash } } : {}),
     },
     { returnDocument: 'after' },

@@ -6,6 +6,13 @@ import { LifeService } from '../../../core/services/life';
 import { Dialog } from '../dialog/index';
 import { markdown } from '../markdown/markdown.component';
 import { RichEditor } from '../rich-editor/rich-editor.component';
+interface EditorDraft {
+  epoch: number;
+  title: string;
+  content: string;
+  format?: 'markdown' | 'html';
+  baseVersion?: string;
+}
 @Component({
   selector: 'app-learning-editor',
   imports: [FormsModule, Dialog, RichEditor, NgTemplateOutlet],
@@ -46,6 +53,10 @@ export class LearningEditor implements OnInit, OnDestroy {
   preview = signal(false);
   error = signal('');
   draftState = signal('');
+  olderDraft = signal<EditorDraft | null>(null);
+  private dirty = false;
+  private baseVersion = '';
+  private draftUrl = '/drafts/learning';
   private timer?: ReturnType<typeof setTimeout>;
   revision = 0;
   draftEpoch = 0;
@@ -74,45 +85,51 @@ export class LearningEditor implements OnInit, OnDestroy {
       this.goalId = this.initialGoal();
       this.category = this.initialCategory() || 'Learning';
     }
-    if (!e && this.life.tracker.api.enabled())
+    if (e) {
+      this.draftUrl += '?note=' + encodeURIComponent(e.id);
+      this.baseVersion = e.updatedAt ?? e.createdAt ?? '';
+    }
+    if (this.life.tracker.api.enabled())
       void this.life.tracker.api
-        .request<{
-          epoch: number;
-          title: string;
-          content: string;
-          format?: 'markdown' | 'html';
-        } | null>('/drafts/learning')
-        .then((d) => {
-          this.draftEpoch = d?.epoch ?? 0;
-          if (d && (d.title || d.content) && !this.destroyed && !this.content && !this.title) {
-            this.title = d.title;
-            this.content = d.format === 'html' ? d.content : markdown(d.content);
-            this.draftState.set('Recovered your saved draft.');
-          }
+        .request<EditorDraft>(this.draftUrl)
+        .then((draft) => {
+          this.draftEpoch = draft.epoch;
+          if (this.destroyed || this.dirty || (!draft.title && !draft.content)) return;
+          if (e && draft.baseVersion !== this.baseVersion) this.olderDraft.set(draft);
+          else this.restoreDraft(draft);
         })
-        .catch(() =>
-          this.draftState.set(
-            'Draft unavailable. Your new note will remain in this editor until saved.',
-          ),
-        );
+        .catch(() => this.draftState.set('Draft recovery is unavailable.'));
+  }
+  restoreDraft(draft: EditorDraft) {
+    this.title = draft.title;
+    this.content = draft.format === 'html' ? draft.content : markdown(draft.content);
+    this.olderDraft.set(null);
+    this.draftState.set('Recovered your saved draft.');
   }
   draft() {
+    this.dirty = true;
     clearTimeout(this.timer);
-    if (this.entry() || !this.life.tracker.api.enabled()) return;
-    this.draftState.set('Unsaved draft…');
-    this.timer = setTimeout(() => {
-      this.draftRequest = this.life.tracker.api
-        .request('/drafts/learning', 'PUT', {
-          title: this.title,
-          content: this.content,
-          format: 'html',
-          epoch: this.draftEpoch,
-        })
-        .then(() => this.draftState.set('Draft saved to your server.'))
-        .catch(() =>
-          this.draftState.set('Draft not saved. Keep this editor open and retry when connected.'),
-        );
-    }, 1000);
+    if (!this.life.tracker.api.enabled()) return;
+    this.draftState.set('Saving draft…');
+    this.timer = setTimeout(() => this.persistDraft(), 700);
+  }
+  private persistDraft() {
+    const draft = {
+      title: this.title,
+      content: this.content,
+      format: 'html',
+      epoch: this.draftEpoch,
+      ...(this.entry() ? { baseVersion: this.baseVersion } : {}),
+    };
+    this.draftRequest = this.draftRequest
+      .then(() => this.life.tracker.api.request(this.draftUrl, 'PUT', draft))
+      .then(() => {
+        if (!this.destroyed) this.draftState.set('Draft saved to your server.');
+      })
+      .catch(() => {
+        if (!this.destroyed)
+          this.draftState.set('Draft could not be saved. Your edits are still open.');
+      });
   }
   async save() {
     clearTimeout(this.timer);
@@ -159,9 +176,12 @@ export class LearningEditor implements OnInit, OnDestroy {
       updatedAt: new Date().toISOString(),
     });
     if (saved && (await this.life.tracker.settled())) {
-      if (!e && this.life.tracker.api.enabled())
+      if (this.life.tracker.api.enabled())
         await this.life.tracker.api
-          .request('/drafts/learning', 'DELETE', { epoch: this.draftEpoch })
+          .request(this.draftUrl, 'DELETE', {
+            epoch: this.draftEpoch,
+            ...(e ? { baseVersion: this.baseVersion } : {}),
+          })
           .catch(() => {});
       this.saved.emit(id);
       this.close.emit();
