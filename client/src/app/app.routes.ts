@@ -59,6 +59,14 @@ export const routes: Routes = [
     title: 'Learning journal · Streakly',
   },
   {
+    path: 'learning/vocabulary',
+    loadComponent: () =>
+      import('./features/learning/pages/vocabulary/vocabulary.component').then(
+        (module) => module.Vocabulary,
+      ),
+    title: 'Vocabulary · Streakly',
+  },
+  {
     path: 'notes',
     data: { notesOnly: true },
     loadComponent: () =>

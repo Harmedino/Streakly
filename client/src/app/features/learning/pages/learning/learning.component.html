@@ -13,7 +13,12 @@
       }}
     </p>
   </div>
-  <button class="btn primary" (click)="create()">New note</button>
+  <div class="quick-actions">
+    @if (!notesOnly) {
+      <a class="btn" routerLink="/learning/vocabulary">Vocabulary</a>
+    }
+    <button class="btn primary" (click)="create()">New note</button>
+  </div>
 </div>
 @if (!notesOnly && !editing() && !selected()) {
   <section class="learning-home">
