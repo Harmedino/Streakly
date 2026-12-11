@@ -1,3 +1,4 @@
+import { Markdown } from '../../../../shared/components/markdown/markdown.component';
 import { coverImage } from '../../../../core/utils/covers';
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -12,7 +13,7 @@ import { EmptyState } from '../../../../shared/components/empty-state/empty-stat
 import { JournalForm } from '../../components/journal-form/journal-form.component';
 @Component({
   selector: 'app-journal',
-  imports: [FormsModule, Calendar, ConfirmDialog, EmptyState, JournalForm],
+  imports: [Markdown, FormsModule, Calendar, ConfirmDialog, EmptyState, JournalForm],
   templateUrl: './journal.component.html',
   styleUrl: './journal.component.scss',
 })
@@ -23,6 +24,27 @@ export class Journal {
   search = signal('');
   date = signal('');
   view = signal('timeline');
+  onlyFavorites = signal(false);
+  voiceFirst = signal(false);
+  moodRecent = computed(() =>
+    this.list()
+      .filter((entry) => !!entry.mood)
+      .slice(0, 5),
+  );
+  time(stamp: string) {
+    return new Date(stamp).toLocaleTimeString(undefined, {
+      hour: 'numeric',
+      minute: '2-digit',
+      timeZone: this.tracker.data().preferences.timeZone,
+    });
+  }
+  async favorite(entry: JournalEntry) {
+    if (
+      !this.life.saveJournal({ ...entry, favorite: !entry.favorite }) ||
+      !(await this.tracker.settled())
+    )
+      this.error.set(this.life.error() || this.tracker.api.error());
+  }
   editing = signal<JournalEntry | null | undefined>(undefined);
   deleting = signal<JournalEntry | null>(null);
   pretty = prettyDate;
@@ -41,7 +63,8 @@ export class Journal {
       .journal.filter(
         (j) =>
           (!this.date() || j.date === this.date()) &&
-          [j.content ?? '', ...this.prompts.map((p) => j[p.key])]
+          (!this.onlyFavorites() || j.favorite) &&
+          [j.title ?? '', ...(j.tags ?? []), j.content ?? '', ...this.prompts.map((p) => j[p.key])]
             .join(' ')
             .toLowerCase()
             .includes(this.search().toLowerCase()),
@@ -56,7 +79,8 @@ export class Journal {
         if (params.get('action') === 'journal') this.create();
       });
   }
-  create() {
+  create(voice = false) {
+    this.voiceFirst.set(voice);
     const date = this.date() || this.tracker.today(),
       existing = this.life.data().journal.find((j) => j.date === date);
     this.editing.set(existing ?? null);

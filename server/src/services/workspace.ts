@@ -168,6 +168,7 @@ export async function commit(
       'This workspace exceeds 8 MB. Export and split large notes before retrying.',
     );
   if (reason) await Backup.create({ userId: owner, data: current.data, reason });
+  const clearJournalDrafts = reason === 'before-reset-journal';
   const clearDraft = reason === 'before-reset-all' || reason === 'before-reset-learning';
   const retainedNotes = new Set(next.life!.learning.map((entry) => entry.id));
   const removedDrafts = ((current.data as AppData).life?.learning ?? [])
@@ -176,8 +177,12 @@ export async function commit(
   const result = await Workspace.findOneAndUpdate(
     { userId: owner, revision },
     {
-      $set: { data: next, ...(clearDraft ? { draft: null, noteDrafts: {} } : {}) },
-      $inc: { revision: 1, ...(clearDraft ? { draftEpoch: 1 } : {}) },
+      $set: {
+        data: next,
+        ...(clearJournalDrafts ? { journalDrafts: {} } : {}),
+        ...(clearDraft ? { draft: null, noteDrafts: {}, journalDrafts: {} } : {}),
+      },
+      $inc: { revision: 1, ...(clearDraft || clearJournalDrafts ? { draftEpoch: 1 } : {}) },
       ...(!clearDraft && removedDrafts.length ? { $unset: Object.fromEntries(removedDrafts) } : {}),
       ...(migrationHash ? { $addToSet: { migrationHashes: migrationHash } } : {}),
     },
@@ -216,6 +221,8 @@ export function resetData(raw: AppData, section: string) {
     l.learning = [];
     l.knowledgeAttempts = [];
     l.journeys = [];
+    l.vocabulary = [];
+    l.vocabularyPractice = [];
     syncLearning(d, pairs);
     for (const g of l.goals) g.learningCategory = '';
   } else if (section === 'streaks') {

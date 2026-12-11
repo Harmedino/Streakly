@@ -52,6 +52,9 @@ export function cleanRichText(html: string) {
   });
 }
 export function sanitizeWorkspaceNotes(data: AppData) {
+  for (const entry of data.life?.journal ?? [])
+    if (entry.format === 'html' && typeof entry.content === 'string')
+      entry.content = cleanRichText(entry.content);
   for (const note of data.life?.learning ?? [])
     if (note.format === 'html') {
       note.description = cleanRichText(note.description);

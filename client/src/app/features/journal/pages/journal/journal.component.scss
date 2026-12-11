@@ -122,3 +122,27 @@
 .journal-body .quick-actions {
   margin-bottom: 0;
 }
+
+.journal-moods {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-block: 0.8rem 1.2rem;
+}
+.journal-moods h2 {
+  margin: 0 0.5rem 0 0;
+}
+.journal-body {
+  border-block-start: 4px solid var(--module-notes);
+  border-radius: 1.2rem;
+  box-shadow: 0 0.7rem 1.6rem #1b334f12;
+}
+.journal-body audio {
+  display: block;
+  width: min(100%, 26rem);
+  margin-block: 0.65rem;
+}
+.journal-prose p {
+  margin-block: 0.45rem;
+}
