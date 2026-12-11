@@ -1,12 +1,157 @@
-<div class="page-heading">
+<div
+  class="page-heading module-hero"
+  [class.hero-learning]="!notesOnly"
+  [class.hero-notes]="notesOnly"
+>
   <div>
-    <span class="eyebrow">STAY CURIOUS</span>
-    <h1>Learning journal<span class="greeting-dot">.</span></h1>
-    <p>Think on the page. Keep what you discover.</p>
+    <h1>{{ notesOnly ? 'Notes' : 'Learning journal' }}<span class="greeting-dot">.</span></h1>
+    <p>
+      {{
+        notesOnly
+          ? 'Write, organise and find your notes.'
+          : 'Study a subject and revisit what you remember.'
+      }}
+    </p>
   </div>
   <button class="btn primary" (click)="create()">New note</button>
 </div>
-<div class="notes-workspace" [class.note-open]="!!selected() || editing()">
+@if (!notesOnly && !editing() && !selected()) {
+  <section class="learning-home">
+    <div class="section-heading">
+      <h2>Learning journeys</h2>
+      <button class="btn" (click)="openJourney()">New journey</button>
+    </div>
+    <div class="journey-grid">
+      @for (journey of journeys(); track journey.name) {
+        @let stats = journeyStats(journey.name);
+        <article
+          class="panel journey-card"
+          [style.--journey-color]="journey.color"
+          [class.selected]="category() === journey.name"
+        >
+          <div class="journey-cover">
+            <span aria-hidden="true">{{ journey.icon }}</span
+            ><app-icon name="book" [size]="84" />
+          </div>
+          <div class="journey-card-body">
+            <div class="section-heading">
+              <button class="text-button journey-name" (click)="category.set(journey.name)">
+                {{ journey.name }}
+              </button>
+              <button
+                class="text-button"
+                (click)="openJourney(journey)"
+                [attr.aria-label]="'Edit ' + journey.name"
+              >
+                Edit
+              </button>
+            </div>
+            @if (journey.objective) {
+              <p>{{ journey.objective }}</p>
+            }
+            <small
+              >{{ stats.studied }} notes · {{ stats.practiced }} practised ·
+              {{ stats.recalled }} recalled in latest test</small
+            >
+            @for (activity of journeyStreaks(journey.name); track activity.id) {
+              <p>
+                <a [routerLink]="['/activities', activity.id]">{{ activity.name }} ↗</a>
+              </p>
+            }
+            @if (journey.resource) {
+              <p>
+                <a [href]="journey.resource" target="_blank" rel="noopener noreferrer"
+                  >Journey resource ↗</a
+                >
+              </p>
+            }
+          </div>
+        </article>
+      } @empty {
+        <p class="helper">
+          Create a journey for a subject you want to revisit, or write a note in a new category.
+        </p>
+      }
+    </div>
+    <section class="panel review-panel">
+      <div class="section-heading">
+        <div>
+          <h2>Revision</h2>
+          <p>
+            {{ due().length }} {{ due().length === 1 ? 'note' : 'notes' }} ready to revise{{
+              category() ? ' in ' + category() : ''
+            }}.
+          </p>
+        </div>
+        <button class="btn primary" [disabled]="!journeyNotes().length" (click)="testing.set(true)">
+          Test My Knowledge
+        </button>
+      </div>
+      @if (due().length) {
+        <div class="revision-links">
+          @for (note of due().slice(0, 4); track note.id) {
+            <a class="text-button" routerLink="/notes" [queryParams]="{ note: note.id }"
+              >{{ note.topic || 'Untitled note' }} · {{ revisionDate(note) }}</a
+            >
+          }
+        </div>
+      }
+      @if (attempts().length) {
+        <details>
+          <summary>Test history</summary>
+          @for (attempt of attempts().slice(0, 10); track attempt.id) {
+            <p>
+              {{ attempt.date }} · {{ attempt.category || 'All notes' }} ·
+              {{ attempt.results.length }} questions
+            </p>
+            @for (result of attempt.results; track result.noteId) {
+              <small>{{ result.correct ? '✓' : 'Revise' }} {{ result.topic }} </small>
+            }
+          }
+        </details>
+      }
+    </section>
+  </section>
+}
+@if (testing()) {
+  <app-knowledge [notes]="journeyNotes()" [category]="category()" (close)="testing.set(false)" />
+}
+@if (journeyEditor(); as journey) {
+  <app-dialog title="Learning journey" (close)="journeyEditor.set(null)">
+    <form (ngSubmit)="saveJourney(journey)">
+      <label
+        >Name<input
+          name="name"
+          [(ngModel)]="journey.name"
+          [readonly]="!!journey.id"
+          maxlength="60"
+          required
+      /></label>
+      <label
+        >Objective<textarea
+          name="objective"
+          [(ngModel)]="journey.objective"
+          maxlength="2000"
+          rows="3"
+        ></textarea>
+      </label>
+      <label>Resource URL<input name="resource" type="url" [(ngModel)]="journey.resource" /></label>
+      <label>Icon<input name="icon" [(ngModel)]="journey.icon" maxlength="12" /></label>
+      <label>Cover colour<input name="color" type="color" [(ngModel)]="journey.color" /></label>
+      @if (error()) {
+        <p class="error" role="alert">{{ error() }}</p>
+      }
+      <button class="btn primary" [disabled]="!journey.name.trim() || tracker.api.busy()">
+        Save journey
+      </button>
+    </form>
+  </app-dialog>
+}
+<div
+  class="notes-workspace"
+  [class.note-open]="!!selected() || editing()"
+  [class.note-fullscreen]="fullscreen()"
+>
   <aside class="notes-sidebar">
     <div class="note-filters">
       <input
@@ -30,6 +175,20 @@
           <option value="oldest">Oldest</option>
         </select>
       </div>
+      @if (folders().length || folder()) {
+        <label
+          >Folder<select
+            aria-label="Note folder"
+            [ngModel]="folder()"
+            (ngModelChange)="folder.set($event)"
+          >
+            <option value="">All folders</option>
+            @for (name of folders(); track name) {
+              <option [value]="name">{{ name }}</option>
+            }
+          </select></label
+        >
+      }
       <label class="date-filter"
         >Browse by date<input type="date" [ngModel]="date()" (ngModelChange)="date.set($event)"
       /></label>
@@ -37,12 +196,31 @@
         <button class="text-button" (click)="date.set('')">Clear date</button>
       }
     </div>
-    <div class="notes-list">
+    <div class="quick-actions note-views">
+      <button class="text-button" [attr.aria-pressed]="grid()" (click)="grid.set(!grid())">
+        {{ grid() ? 'List view' : 'Grid view' }}
+      </button>
+      <button
+        class="text-button"
+        [attr.aria-pressed]="favorites()"
+        (click)="favorites.set(!favorites())"
+      >
+        {{ favorites() ? 'Show all' : 'Favourites' }}
+      </button>
+    </div>
+    <div class="notes-list" [class.note-grid]="grid()">
       @for (n of list(); track n.id) {
-        <button class="note-list-item" [class.selected]="selectedId() === n.id" (click)="open(n)">
+        <button
+          class="note-list-item"
+          [style.--note-color]="noteColor(n)"
+          [class.selected]="selectedId() === n.id"
+          (click)="open(n)"
+        >
           <strong>{{ n.pinned ? '☆ ' : '' }}{{ n.topic || 'Untitled note' }}</strong
           ><span>{{ plain(n.description).slice(0, 110) || 'Open note' }}</span
-          ><small>{{ n.date }}{{ n.category ? ' · ' + n.category : '' }}</small>
+          ><small
+            >{{ n.date }}{{ n.folder || n.category ? ' · ' + (n.folder || n.category) : '' }}</small
+          >
         </button>
       } @empty {
         <div class="notes-list-empty">
@@ -53,22 +231,33 @@
     </div>
   </aside>
   <section class="note-main">
-    <button class="text-button notes-back" (click)="selectedId.set(''); close()">
+    <button
+      class="text-button notes-back"
+      (click)="selectedId.set(''); fullscreen.set(false); close()"
+    >
       ← All notes
     </button>
     @if (editing()) {
+      <button class="text-button writing-mode" (click)="fullscreen.set(!fullscreen())">
+        {{ fullscreen() ? 'Exit full screen' : 'Full-screen writing' }}
+      </button>
       <app-learning-editor
         [embedded]="true"
         [entry]="creating() ? null : (selected() ?? null)"
         [initialGoal]="initialGoal"
+        [initialCategory]="category()"
+        [initialFolder]="folder()"
         (saved)="saved($event)"
-        (close)="close()"
+        (close)="fullscreen.set(false); close()"
       />
     } @else if (selected(); as n) {
       <article class="note-reader">
         <div class="reader-actions">
           <span class="eyebrow">{{ n.date }}{{ n.minutes ? ' · ' + n.minutes + ' MIN' : '' }}</span>
           <div class="quick-actions">
+            <button class="text-button" (click)="favorite(n)">
+              {{ n.favorite ? 'Remove favourite' : 'Favourite' }}
+            </button>
             <button class="text-button" (click)="pin(n)">
               {{ n.pinned ? 'Unpin' : 'Pin note' }}</button
             ><button class="btn" (click)="editing.set(true)">Edit note</button

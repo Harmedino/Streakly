@@ -6,8 +6,9 @@ import { LifeService, goalProgress } from '../../../../core/services/life';
 import { TrackerService } from '../../../../core/services/tracker';
 import { ReportItem, dailyReport } from '../../../../core/utils/daily-report';
 import { addDays, monthStart, prettyDate, weekStart } from '../../../../core/utils/dates';
-import { financeTotals, naira } from '../../../../core/utils/finance';
+import { financeTotals, incomeSources, naira } from '../../../../core/utils/finance';
 import { dailyCounts, rangeScore } from '../../../../core/utils/insights';
+import { nextRevision } from '../../../../core/utils/knowledge';
 import { goalTracking } from '../../../../core/utils/workflows';
 import { ActivityCard } from '../../../../shared/components/activity-card/activity-card.component';
 import { ActivityForm } from '../../../../shared/components/activity-form/activity-form.component';
@@ -54,6 +55,20 @@ export class Dashboard {
   day = computed(() =>
     dailyReport(this.tracker.data(), this.tracker.today(), this.tracker.today()),
   );
+  firstRun = computed(() => {
+    const data = this.tracker.data();
+    const life = this.life.data();
+    return !(
+      data.activities.length ||
+      data.todos?.length ||
+      life.transactions.length ||
+      life.accounts.length ||
+      life.learning.length ||
+      life.goals.length ||
+      life.jobs.length ||
+      life.journal.length
+    );
+  });
   attention = computed(() => this.day().attention.filter((item) => item.kind !== 'Streak'));
   todayTasks = computed(() =>
     (this.tracker.data().todos ?? []).filter(
@@ -81,6 +96,34 @@ export class Dashboard {
   finance = computed(() =>
     financeTotals(this.life.data(), monthStart(this.tracker.today()), this.tracker.today()),
   );
+  fundingAvailable = computed(() =>
+    incomeSources(this.life.data(), this.tracker.today()).reduce(
+      (total, source) => total + source.available,
+      0,
+    ),
+  );
+  dueNotes = computed(() =>
+    this.life
+      .data()
+      .learning.filter(
+        (note) =>
+          nextRevision(note, this.life.data().knowledgeAttempts ?? []) <= this.tracker.today(),
+      )
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .slice(0, 4),
+  );
+  upcomingInterviews = computed(() =>
+    this.life
+      .data()
+      .jobs.filter(
+        (job) =>
+          job.interviewDate &&
+          job.interviewDate >= this.tracker.today() &&
+          !['Rejected', 'Withdrawn', 'Wishlist'].includes(job.status),
+      )
+      .sort((a, b) => a.interviewDate!.localeCompare(b.interviewDate!))
+      .slice(0, 3),
+  );
   learningHours = computed(
     () =>
       Math.round(
@@ -99,7 +142,10 @@ export class Dashboard {
       this.life
         .data()
         .jobs.filter(
-          (j) => j.date >= monthStart(this.tracker.today()) && j.date <= this.tracker.today(),
+          (j) =>
+            j.status !== 'Wishlist' &&
+            j.date >= monthStart(this.tracker.today()) &&
+            j.date <= this.tracker.today(),
         ).length,
   );
   activeGoals = computed(() => this.life.data().goals.filter((g) => g.status === 'active').length);

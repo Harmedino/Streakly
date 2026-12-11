@@ -1,15 +1,31 @@
-import { Goal, GoalSource, GoalTracking, JobStatus } from '../models/life';
+import { Goal, GoalPeriod, GoalSource, GoalTracking } from '../models/life';
 import { AppData } from '../models/tracker';
-import { todayKey } from './dates';
-import { savingsProgress } from './finance';
-export const JOB_STATUSES: JobStatus[] = [
-  'Applied',
-  'Assessment',
-  'Interview',
-  'Offer',
-  'Rejected',
-  'Withdrawn',
+import { addDays, dayDistance, monthShift, todayKey, validDate } from './dates';
+import { normalizeJob, validateJob } from './jobs';
+export { JOB_STATUSES } from './jobs';
+export const GOAL_PERIODS: { value: GoalPeriod; label: string }[] = [
+  { value: 'custom', label: 'Custom' },
+  { value: 'daily', label: 'Daily' },
+  { value: 'weekly', label: 'Weekly' },
+  { value: 'monthly', label: 'Monthly' },
+  { value: 'quarterly', label: 'Quarterly' },
+  { value: 'yearly', label: 'Yearly' },
+  { value: 'long-term', label: 'Long-term' },
 ];
+
+export function goalPeriodEnd(start: string, period?: GoalPeriod) {
+  if (!validDate(start)) return '';
+  if (period === 'daily') return start;
+  if (period === 'weekly') return addDays(start, 6);
+  const months =
+    period === 'monthly' ? 1 : period === 'quarterly' ? 3 : period === 'yearly' ? 12 : 0;
+  if (!months) return '';
+  const shifted = monthShift(start, months);
+  const lastDay = Number(addDays(monthShift(shifted, 1), -1).slice(-2));
+  const day = Math.min(lastDay, Number(start.slice(-2)));
+  return addDays(shifted.slice(0, 8) + String(day).padStart(2, '0'), -1);
+}
+
 export function goalTracking(goal: Goal): GoalTracking {
   return (
     goal.tracking ??
@@ -24,13 +40,15 @@ export function goalPercent(goal: Goal): number {
   const type = goalTracking(goal);
   if (type === 'milestones')
     return goal.milestones.length
-      ? Math.round((goal.milestones.filter((m) => m.done).length / goal.milestones.length) * 100)
+      ? Math.floor((goal.milestones.filter((m) => m.done).length / goal.milestones.length) * 100)
       : 0;
-  if (type === 'numeric')
-    return Math.min(
-      100,
-      Math.max(0, Math.round(((goal.current ?? goal.progress) / (goal.target ?? 100)) * 100)),
-    );
+  if (type === 'numeric') {
+    const current = goal.current ?? goal.progress;
+    const target = goal.target ?? 100;
+    return current >= target
+      ? 100
+      : Math.max(0, Math.min(99, Math.floor((current / target) * 100)));
+  }
   return goal.progress >= 100 ? 100 : 0;
 }
 export function goalActual(
@@ -39,10 +57,13 @@ export function goalActual(
   end = todayKey(data.preferences.timeZone),
 ): number {
   const life = data.life!;
-  const during = (date: string) => date >= goal.startDate && date <= end;
+  const deadline =
+    goal.period && goal.period !== 'custom' && goal.period !== 'long-term' ? goal.deadline : '';
+  const during = (date: string) =>
+    date >= goal.startDate && date <= end && (!deadline || date <= deadline);
   switch (goal.source as GoalSource) {
     case 'applications':
-      return life.jobs.filter((j) => during(j.date)).length;
+      return life.jobs.filter((j) => j.status !== 'Wishlist' && during(j.date)).length;
     case 'learning':
       return (
         life.learning
@@ -54,9 +75,12 @@ export function goalActual(
       );
     case 'savings':
       return (
-        (goal.savingsId
-          ? savingsProgress(life, goal.savingsId, end)
-          : life.contributions.filter((c) => c.date <= end).reduce((n, c) => n + c.amount, 0)) / 100
+        Math.max(
+          0,
+          life.contributions
+            .filter((c) => during(c.date) && (!goal.savingsId || c.goalId === goal.savingsId))
+            .reduce((n, c) => n + c.amount, 0),
+        ) / 100
       );
     case 'streak':
       return data.completions.filter(
@@ -101,7 +125,40 @@ export function reconcileWorkflows(data: AppData, previous?: AppData, now = new 
       task.completedAt = undefined;
     }
   }
+  for (const task of [...(data.todos ?? [])]) {
+    if (
+      !task.done ||
+      !task.repeat ||
+      task.nextOccurrenceId ||
+      previous?.todos?.some((old) => old.id === task.id && old.done)
+    )
+      continue;
+    const anchor = task.scheduledDate || task.dueDate || task.completedOn || today;
+    if (!validDate(anchor)) continue;
+    const interval = task.repeat === 'weekly' ? 7 : 1;
+    const elapsed = Math.max(0, dayDistance(anchor, task.completedOn || today));
+    const shift = interval * (Math.floor(elapsed / interval) + 1);
+    const next = addDays(anchor, shift);
+    if (!validDate(next)) continue;
+    task.nextOccurrenceId = crypto.randomUUID();
+    data.todos!.push({
+      id: task.nextOccurrenceId,
+      title: task.title,
+      done: false,
+      dueDate: task.dueDate ? addDays(task.dueDate, shift) : '',
+      scheduledDate: next,
+      priority: task.priority,
+      repeat: task.repeat,
+      goalId: task.goalId,
+      milestoneId: task.milestoneId,
+      syncMilestone: task.syncMilestone,
+      createdAt: stamp,
+      updatedAt: stamp,
+    });
+  }
+  life.jobs = life.jobs.map((job) => normalizeJob(job, today));
   for (const job of life.jobs) {
+    validateJob(job, today);
     const old = previous?.life?.jobs.find((j) => j.id === job.id);
     const notes = (job.timeline ?? []).filter((e) => e.kind === 'note');
     const statusEvents =
@@ -113,7 +170,10 @@ export function reconcileWorkflows(data: AppData, previous?: AppData, now = new 
       for (const event of job.timeline)
         if (event.kind === 'status' && event.title === 'Application submitted')
           event.date = job.date;
-    if (!job.timeline.some((e) => e.kind === 'status'))
+    if (
+      job.status !== 'Wishlist' &&
+      !job.timeline.some((e) => e.title === 'Application submitted' && e.kind === 'status')
+    )
       job.timeline.push({
         id: crypto.randomUUID(),
         date: job.date,

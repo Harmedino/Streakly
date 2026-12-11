@@ -1,0 +1,91 @@
+<app-dialog title="Test My Knowledge" (close)="close.emit()">
+  @if (!questions().length) {
+    <p>Build a practice session from {{ category() || 'your saved notes' }}.</p>
+    <label
+      >Question format
+      <select [(ngModel)]="mode">
+        <option value="blank">Fill in the blank</option>
+        <option value="choice">Multiple choice</option>
+        <option value="true-false">True or false</option>
+        <option value="flashcards">Flashcards</option>
+        <option value="written">Written recall</option>
+      </select>
+    </label>
+    <label
+      >Topic
+      <select [(ngModel)]="topic">
+        <option value="">All topics</option>
+        @for (name of topics(); track name) {
+          <option>{{ name }}</option>
+        }
+      </select>
+    </label>
+    <label
+      >Order
+      <select [(ngModel)]="scope">
+        <option value="topic">Recent notes</option>
+        <option value="revision">Oldest due for revision</option>
+        <option value="random">Random revision</option>
+      </select>
+    </label>
+    <button class="btn primary" (click)="start()">Start test</button>
+  } @else if (question(); as q) {
+    <p class="helper">
+      Question {{ answers().length + 1 }} of {{ questions().length }} · {{ q.topic }}
+    </p>
+    <h3>{{ q.prompt }}</h3>
+    @if (mode === 'flashcards' || mode === 'written') {
+      @if (mode === 'written') {
+        <label>Your answer<textarea [(ngModel)]="answer" rows="3"></textarea></label>
+      }
+      @if (revealed()) {
+        <blockquote>{{ q.explanation }}</blockquote>
+        <div class="quick-actions">
+          <button class="btn" (click)="grade(false)">Needs practice</button>
+          <button class="btn primary" (click)="grade(true)">I recalled it</button>
+        </div>
+      } @else {
+        <button
+          class="btn primary"
+          [disabled]="mode === 'written' && !answer.trim()"
+          (click)="revealed.set(true)"
+        >
+          Reveal note excerpt
+        </button>
+      }
+    } @else if (q.options) {
+      <div class="answer-options">
+        @for (option of q.options; track option) {
+          <button class="btn" (click)="answer = option; grade()">{{ option }}</button>
+        }
+      </div>
+    } @else {
+      <form (ngSubmit)="grade()">
+        <label>Your answer<input name="answer" autocomplete="off" [(ngModel)]="answer" /></label>
+        <button class="btn primary" [disabled]="!answer.trim()">Check answer</button>
+      </form>
+    }
+  } @else {
+    <h3>{{ score() }} of {{ questions().length }} correct</h3>
+    @for (q of questions(); track q.noteId; let index = $index) {
+      <article class="result">
+        <strong>{{ q.topic }} · {{ answers()[index].correct ? 'Correct' : 'Revise' }}</strong>
+        @if (answers()[index].answer) {
+          <div>Your answer: {{ answers()[index].answer }}</div>
+        }
+        <div>Expected: {{ q.answer }}</div>
+        <p>{{ q.explanation }}</p>
+      </article>
+    }
+    <button
+      class="btn primary"
+      [disabled]="life.tracker.api.busy()"
+      (click)="finished() ? close.emit() : finish()"
+    >
+      {{ finished() ? 'Done' : 'Save results' }}
+    </button>
+  }
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+</app-dialog>

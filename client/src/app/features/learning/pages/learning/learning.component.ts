@@ -1,15 +1,29 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { LearningEntry } from '../../../../core/models/life';
-import { LifeService } from '../../../../core/services/life';
+import { LearningEntry, LearningJourney } from '../../../../core/models/life';
+import { LifeService, upsert } from '../../../../core/services/life';
+import { nextRevision } from '../../../../core/utils/knowledge';
+import { Dialog } from '../../../../shared/components/dialog/index';
+import { Icon } from '../../../../shared/components/icon/icon.component';
+import { Knowledge } from '../../components/knowledge/knowledge.component';
 import { ConfirmDialog } from '../../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { EmptyState } from '../../../../shared/components/empty-state/empty-state.component';
 import { LearningEditor } from '../../../../shared/components/learning-editor/learning-editor.component';
 import { Markdown } from '../../../../shared/components/markdown/markdown.component';
 @Component({
   selector: 'app-learning',
-  imports: [FormsModule, RouterLink, LearningEditor, Markdown, EmptyState, ConfirmDialog],
+  imports: [
+    FormsModule,
+    RouterLink,
+    LearningEditor,
+    Markdown,
+    EmptyState,
+    ConfirmDialog,
+    Knowledge,
+    Dialog,
+    Icon,
+  ],
   templateUrl: './learning.component.html',
   styleUrl: './learning.component.scss',
 })
@@ -17,9 +31,34 @@ export class Learning {
   life = inject(LifeService);
   tracker = this.life.tracker;
   route = inject(ActivatedRoute);
+  notesOnly = this.route.snapshot.data['notesOnly'] === true;
   search = signal('');
   category = signal(this.route.snapshot.queryParamMap.get('category') ?? '');
   sort = signal('newest');
+  folder = signal('');
+  folders = computed(() =>
+    [
+      ...new Set(
+        this.life
+          .data()
+          .learning.map((note) => note.folder)
+          .filter(Boolean),
+      ),
+    ].sort(),
+  );
+  noteColor(note: LearningEntry) {
+    const name = note.folder || note.category;
+    const journey = this.journeys().find(
+      (item) => item.name.toLowerCase() === note.category.toLowerCase(),
+    );
+    const configured = journey?.id ? journey.color : '';
+    const colors = ['#6d4aff', '#3978ed', '#168067', '#bd6024', '#c32b7e'];
+    const index = [...name].reduce(
+      (total, letter) => (total + letter.codePointAt(0)!) % colors.length,
+      0,
+    );
+    return configured || colors[index];
+  }
   date = signal('');
   selectedId = signal(this.route.snapshot.queryParamMap.get('note') ?? '');
   editing = signal(this.route.snapshot.queryParamMap.has('goal'));
@@ -27,13 +66,143 @@ export class Learning {
   initialGoal = this.route.snapshot.queryParamMap.get('goal') ?? '';
   deleting = signal<LearningEntry | null>(null);
   error = signal('');
+  grid = signal(false);
+  favorites = signal(false);
+  fullscreen = signal(false);
+  testing = signal(false);
+  journeyEditor = signal<LearningJourney | null>(null);
+  journeys = computed(() => {
+    const configured = this.life.data().journeys ?? [];
+    const categories = [
+      ...new Set(
+        this.life
+          .data()
+          .learning.map((note) => note.category)
+          .filter(Boolean),
+      ),
+    ];
+    return [
+      ...configured,
+      ...categories
+        .filter(
+          (name) =>
+            !configured.some((journey) => journey.name.toLowerCase() === name.toLowerCase()),
+        )
+        .map((name) => ({
+          id: '',
+          name,
+          color: '#6d4aff',
+          icon: '📚',
+          objective: '',
+          resource: '',
+        })),
+    ];
+  });
+  attempts = computed(() =>
+    (this.life.data().knowledgeAttempts ?? []).filter(
+      (attempt) => !this.category() || attempt.category === this.category(),
+    ),
+  );
+  journeyNotes = computed(() =>
+    this.life
+      .data()
+      .learning.filter(
+        (note) =>
+          !this.category() ||
+          note.category.toLowerCase() === this.category().toLowerCase() ||
+          note.tags?.includes(this.category()),
+      ),
+  );
+  due = computed(() =>
+    this.journeyNotes().filter(
+      (note) =>
+        nextRevision(note, this.life.data().knowledgeAttempts ?? []) <= this.tracker.today(),
+    ),
+  );
+  journeyStreaks(name: string) {
+    const normalized = name.trim().toLowerCase();
+    const manual = new Set(
+      this.life
+        .data()
+        .learning.filter((note) => note.category.trim().toLowerCase() === normalized)
+        .map((note) => note.activityId)
+        .filter(Boolean),
+    );
+    return this.tracker
+      .active()
+      .filter(
+        (activity) =>
+          manual.has(activity.id) ||
+          (['learning', 'reading'].includes(activity.automation?.trigger ?? '') &&
+            activity.automation?.category?.trim().toLowerCase() === normalized),
+      );
+  }
+  revisionDate(note: LearningEntry) {
+    return nextRevision(note, this.life.data().knowledgeAttempts ?? []);
+  }
+  journeyStats(name: string) {
+    const notes = this.life
+      .data()
+      .learning.filter((note) => note.category.toLowerCase() === name.toLowerCase());
+    const ids = new Set(notes.map((note) => note.id));
+    const latest = new Map<string, boolean>();
+    for (const attempt of this.life.data().knowledgeAttempts ?? [])
+      for (const result of attempt.results)
+        if (ids.has(result.noteId) && !latest.has(result.noteId))
+          latest.set(result.noteId, result.correct);
+    return {
+      studied: notes.length,
+      practiced: latest.size,
+      recalled: [...latest.values()].filter(Boolean).length,
+    };
+  }
+  openJourney(journey?: LearningJourney) {
+    this.error.set('');
+    this.journeyEditor.set(
+      journey
+        ? { ...journey }
+        : {
+            id: '',
+            name: '',
+            color: '#6d4aff',
+            icon: '📚',
+            objective: '',
+            resource: '',
+          },
+    );
+  }
+  async saveJourney(journey: LearningJourney) {
+    const updated = {
+      ...journey,
+      name: journey.name.trim(),
+      resource: journey.resource.trim(),
+      id: journey.id || crypto.randomUUID(),
+    };
+    if (
+      this.life.commit((life) => upsert((life.journeys ??= []), updated)) &&
+      (await this.tracker.settled())
+    ) {
+      this.category.set(updated.name);
+      this.journeyEditor.set(null);
+    } else this.error.set(this.life.error() || this.tracker.api.error());
+  }
+  async favorite(note: LearningEntry) {
+    if (!(
+      this.life.saveLearning({ ...note, favorite: !note.favorite }) &&
+      (await this.tracker.settled())
+    ))
+      this.error.set(this.life.error() || this.tracker.api.error());
+  }
   selected = computed(() => this.life.data().learning.find((n) => n.id === this.selectedId()));
   categories = computed(() => [
     ...new Set(
-      this.life
-        .data()
-        .learning.flatMap((n) => [n.category, ...(n.tags ?? [])])
-        .filter(Boolean),
+      [
+        this.life
+          .data()
+          .learning.flatMap((n) => [n.category, ...(n.tags ?? [])])
+          .filter(Boolean),
+        this.journeys().map((journey) => journey.name),
+      ].flat(),
     ),
   ]);
   list = computed(() =>
@@ -42,8 +211,10 @@ export class Learning {
       .learning.filter(
         (n) =>
           (!this.category() ||
-            n.category === this.category() ||
+            n.category.toLowerCase() === this.category().toLowerCase() ||
             n.tags?.includes(this.category())) &&
+          (!this.folder() || n.folder === this.folder()) &&
+          (!this.favorites() || n.favorite) &&
           (!this.date() || n.date === this.date()) &&
           (n.topic + ' ' + this.plain(n.description) + ' ' + (n.tags ?? []).join(' '))
             .toLowerCase()
@@ -52,7 +223,9 @@ export class Learning {
       .sort(
         (a, b) =>
           Number(!!b.pinned) - Number(!!a.pinned) ||
-          (this.sort() === 'oldest' ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date)),
+          (this.sort() === 'oldest'
+            ? a.date.localeCompare(b.date)
+            : (b.updatedAt ?? b.date).localeCompare(a.updatedAt ?? a.date)),
       ),
   );
   plain(s: string) {

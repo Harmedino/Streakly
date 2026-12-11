@@ -113,6 +113,41 @@ test('minimal optional learning records save without URL, time or an activity li
   assert.equal(draft.status, 200);
   assert.equal((await a.agent.get('/api/drafts/learning')).body.data.content, 'Keep writing');
 });
+test('edits autosave under the original note without publishing or exposing an owner draft', async () => {
+  const a = await account('edit-draft@example.com');
+  const b = await account('other-edit-draft@example.com');
+  const created = await write(a, '/learning/existing', {
+    expectedRevision: 0,
+    record: { topic: 'Original', description: 'Published note' },
+  });
+  const original = created.body.data.life.learning[0];
+  const path = '/drafts/learning?note=existing';
+  const draft = {
+    epoch: 0,
+    baseVersion: original.updatedAt,
+    title: 'Draft',
+    content: 'Unpublished',
+  };
+  assert.equal((await write(a, path, draft, 'put')).status, 200);
+  assert.equal((await a.agent.get('/api' + path)).body.data.content, 'Unpublished');
+  assert.equal((await b.agent.get('/api' + path)).status, 404);
+  assert.equal((await state(a)).life.learning[0].description, 'Published note');
+  assert.equal((await a.agent.get('/api/drafts/learning')).body.data.content, '');
+  const edited = await write(
+    a,
+    '/learning/existing',
+    { expectedRevision: 1, record: { topic: 'Current', description: 'Edited published note' } },
+    'put',
+  );
+  assert.equal(edited.status, 200);
+  assert.equal((await write(a, path, draft, 'put')).status, 409);
+  assert.equal(
+    (await write(a, path, { epoch: 0, baseVersion: original.updatedAt }, 'delete')).status,
+    200,
+  );
+  assert.equal((await a.agent.get('/api' + path)).body.data.content, '');
+});
+
 test('browser migration is confirmed, backed up, date-preserving, atomic, idempotent and rejects conflicts', async () => {
   const a = await account('migration@example.com');
   const raw = emptyData();

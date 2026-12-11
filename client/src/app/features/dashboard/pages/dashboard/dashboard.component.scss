@@ -474,3 +474,18 @@
 .overview-heading > .quick-actions {
   margin: 0;
 }
+
+.welcome-start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem 1.2rem;
+  margin-block-end: 1.25rem;
+
+  p {
+    margin: 0.3rem 0 0;
+    color: var(--muted);
+  }
+}

@@ -1,6 +1,9 @@
 <article class="goal-card" [class.completed]="goal().status === 'completed'">
   <div class="goal-top">
-    <span class="eyebrow">{{ goal().category }}</span
+    <span class="goal-category"
+      ><i aria-hidden="true">{{ icon() }}</i
+      ><span>{{ goal().category }}{{ period() ? ' · ' + period() : '' }}</span></span
+    >
     ><span class="status-pill">{{
       goal().status === 'completed'
         ? 'Completed'
@@ -13,13 +16,16 @@
   </div>
   <a class="goal-title" [routerLink]="['/goals', goal().id]">{{ goal().title }}</a>
   <div class="goal-meter">
-    <app-progress [value]="percent(goal())" /><strong>{{ percent(goal()) }}%</strong>
+    <app-progress [value]="percent(goal())" />
+    <strong class="goal-ring" [style.--goal-progress.%]="percent(goal())"
+      ><span>{{ percent(goal()) }}%</span></strong
+    >
   </div>
   <div class="goal-meta">
     <span>{{ goal().deadline ? 'Due ' + goal().deadline : 'No deadline' }}</span
     ><span>{{
       tracking(goal()) === 'milestones'
-        ? goal().milestones.length + ' milestones'
+        ? milestonesDone() + ' of ' + goal().milestones.length + ' milestones'
         : tracking(goal()) === 'numeric'
           ? (goal().current ?? goal().progress | number: '1.0-2') +
             ' / ' +
@@ -28,6 +34,15 @@
             (goal().unit ?? '%')
           : 'Simple completion'
     }}</span>
+    @if (remaining() !== null && goal().status !== 'completed') {
+      <span>{{
+        remaining() === 0
+          ? 'Due today'
+          : remaining()! > 0
+            ? remaining() + ' days left'
+            : -remaining()! + ' days overdue'
+      }}</span>
+    }
   </div>
   <div class="goal-actions">
     @if (!goal().source || goal().source === 'manual') {

@@ -59,6 +59,13 @@ export const routes: Routes = [
     title: 'Learning journal · Streakly',
   },
   {
+    path: 'notes',
+    data: { notesOnly: true },
+    loadComponent: () =>
+      import('./features/learning/pages/learning/learning.component').then((m) => m.Learning),
+    title: 'Notes · Streakly',
+  },
+  {
     path: 'jobs',
     loadComponent: () => import('./features/jobs/pages/jobs/jobs.component').then((m) => m.Jobs),
     title: 'Job applications · Streakly',

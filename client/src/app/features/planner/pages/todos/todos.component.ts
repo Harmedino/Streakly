@@ -3,7 +3,15 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Todo } from '../../../../core/models/tracker';
 import { TrackerService } from '../../../../core/services/tracker';
-import { addDays, prettyDate, validDate } from '../../../../core/utils/dates';
+import {
+  addDays,
+  monthEnd,
+  monthStart,
+  prettyDate,
+  validDate,
+  weekStart,
+} from '../../../../core/utils/dates';
+import { dailyReport } from '../../../../core/utils/daily-report';
 import { ConfirmDialog } from '../../../../shared/components/dialog/index';
 import { Icon } from '../../../../shared/components/icon/icon.component';
 import { EmptyState, Progress } from '../../../../shared/components/ui/index';
@@ -25,8 +33,43 @@ export class Todos {
   title = '';
   dueDate = '';
   scheduledDate = this.tracker.today();
+  repeat: Todo['repeat'] = '';
+  editRepeat: Todo['repeat'] = '';
   priority: 'low' | 'medium' | 'high' = 'medium';
   scope = signal('all');
+  view = signal<'tasks' | 'today' | 'week' | 'calendar' | 'timeline'>('tasks');
+  day = computed(() =>
+    dailyReport(this.tracker.data(), this.tracker.today(), this.tracker.today()),
+  );
+  tomorrowDate = computed(() => addDays(this.tracker.today(), 1));
+  priorities = computed(() =>
+    this.todayTasks().filter((task) => !task.done && task.priority === 'high'),
+  );
+  myDayItems = computed(() =>
+    [...this.day().attention, ...this.day().completed].filter((item) => !item.taskId).slice(0, 10),
+  );
+  week = computed(() => {
+    const today = this.tracker.today();
+    const start = this.view() === 'calendar' ? weekStart(monthStart(today)) : weekStart(today);
+    const end = this.view() === 'calendar' ? weekStart(monthEnd(today)) : start;
+    const days = [];
+    for (let date = start; date <= addDays(end, 6); date = addDays(date, 1)) {
+      days.push({
+        date,
+        tasks: this.tasks().filter((t) => (t.scheduledDate || t.dueDate) === date),
+      });
+    }
+    return days;
+  });
+  timeline = computed(() =>
+    this.tasks()
+      .filter((t) => t.scheduledDate || t.dueDate)
+      .sort((a, b) => (a.scheduledDate || a.dueDate).localeCompare(b.scheduledDate || b.dueDate)),
+  );
+  chooseView(view: 'tasks' | 'today' | 'week' | 'calendar' | 'timeline') {
+    this.view.set(view);
+    this.scope.set(view === 'today' ? 'today' : 'all');
+  }
   editScheduledDate = '';
   editPriority: 'low' | 'medium' | 'high' = 'medium';
   todayTasks = computed(() =>
@@ -62,6 +105,7 @@ export class Todos {
           (this.filter() === 'all' || (this.filter() === 'done') === t.done) &&
           (this.scope() === 'all' ||
             (this.scope() === 'today' && (t.scheduledDate || t.dueDate) === this.tracker.today()) ||
+            (this.scope() === 'unscheduled' && !t.scheduledDate && !t.dueDate) ||
             (this.scope() === 'upcoming' &&
               (t.scheduledDate || t.dueDate) > this.tracker.today()) ||
             (this.scope() === 'overdue' &&
@@ -98,11 +142,13 @@ export class Todos {
         this.goalId,
         this.milestoneId,
         this.syncMilestone,
+        this.repeat,
       ) &&
       (await this.tracker.settled())
     ) {
       this.title = '';
       this.dueDate = '';
+      this.repeat = '';
       this.filter.set('pending');
     }
   }
@@ -110,6 +156,7 @@ export class Todos {
     this.editing.set(structuredClone(todo));
     this.editTitle = todo.title;
     this.editDueDate = todo.dueDate;
+    this.editRepeat = todo.repeat ?? '';
     this.editScheduledDate = todo.scheduledDate ?? '';
     this.editPriority = todo.priority ?? 'medium';
     this.editGoalId = todo.goalId ?? '';
@@ -132,6 +179,7 @@ export class Todos {
         this.editGoalId,
         this.editMilestoneId,
         this.editSyncMilestone,
+        this.editRepeat,
       ) &&
       (await this.tracker.settled())
     )

@@ -69,6 +69,8 @@ export interface LearningEntry {
   milestoneId?: string;
   tags?: string[];
   pinned?: boolean;
+  favorite?: boolean;
+  folder?: string;
   createdAt?: string;
   updatedAt?: string;
   id: string;
@@ -82,7 +84,8 @@ export interface LearningEntry {
   next: string;
   activityId: string;
 }
-export type JobStatus = 'Applied' | 'Assessment' | 'Interview' | 'Offer' | 'Rejected' | 'Withdrawn';
+export type JobStatus =
+  'Wishlist' | 'Applied' | 'Assessment' | 'Interview' | 'Offer' | 'Rejected' | 'Withdrawn';
 export interface JobEvent {
   id: string;
   date: string;
@@ -111,6 +114,7 @@ export interface JobApplication {
   salary?: string;
   location?: string;
   interview?: string;
+  interviewDate?: string;
   timeline?: JobEvent[];
   followUps?: FollowUp[];
 }
@@ -124,6 +128,8 @@ export interface GoalMilestone {
   manualDone?: boolean;
   taskIds?: string[];
 }
+export type GoalPeriod =
+  'daily' | 'weekly' | 'monthly' | 'quarterly' | 'yearly' | 'long-term' | 'custom';
 export type GoalTracking = 'simple' | 'milestones' | 'numeric';
 export type GoalSource = 'manual' | 'applications' | 'learning' | 'savings' | 'streak';
 export interface Goal {
@@ -141,6 +147,7 @@ export interface Goal {
   savingsId: string;
   learningCategory: string;
   updatedOn: string;
+  period?: GoalPeriod;
   tracking?: GoalTracking;
   target?: number;
   current?: number;
@@ -180,6 +187,8 @@ export interface LearningCredit {
   baseNote: string;
 }
 export interface LifeData {
+  journeys?: LearningJourney[];
+  knowledgeAttempts?: KnowledgeAttempt[];
   targets?: FinancialTarget[];
   accounts: Account[];
   transactions: Transaction[];
@@ -238,4 +247,26 @@ export function emptyLife(): LifeData {
     incomeCategories: [...INCOME_CATEGORIES],
     expenseCategories: [...EXPENSE_CATEGORIES],
   };
+}
+
+export interface LearningJourney {
+  id: string;
+  name: string;
+  objective: string;
+  resource: string;
+  color: string;
+  icon: string;
+}
+
+export interface KnowledgeResult {
+  noteId: string;
+  topic: string;
+  correct: boolean;
+}
+
+export interface KnowledgeAttempt {
+  id: string;
+  category: string;
+  date: string;
+  results: KnowledgeResult[];
 }

@@ -407,3 +407,54 @@
     letter-spacing: -0.8px;
   }
 }
+
+.income-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  margin-block-end: 1.5rem;
+}
+.income-source-card {
+  border-block-start: 3px solid var(--module-finance);
+  background: linear-gradient(
+    150deg,
+    color-mix(in srgb, var(--module-finance) 8%, var(--surface)),
+    var(--surface) 47%
+  );
+  min-width: 0;
+
+  > small {
+    display: block;
+    color: var(--muted);
+  }
+
+  .schedule-list {
+    margin-block: 0.65rem;
+
+    > div {
+      padding-block: 0.35rem;
+    }
+  }
+
+  details {
+    margin-block-start: 0.75rem;
+  }
+}
+.income-card-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-block-end: 0.65rem;
+
+  h3 {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+.income-emblem {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.65rem;
+  color: var(--positive);
+  background: var(--positive-soft);
+}

@@ -46,6 +46,7 @@
             }
             @default {
               <input
+                [attr.list]="field.suggestions ? 'entry-suggestions-' + field.key : null"
                 [type]="field.type ?? 'text'"
                 [name]="field.key"
                 [attr.aria-label]="field.label"
@@ -57,6 +58,13 @@
                 [attr.max]="field.max ?? null"
                 [attr.step]="field.step ?? 'any'"
               />
+              @if (field.suggestions) {
+                <datalist [id]="'entry-suggestions-' + field.key">
+                  @for (suggestion of field.suggestions; track suggestion) {
+                    <option [value]="suggestion"></option>
+                  }
+                </datalist>
+              }
             }
           }
           @if (field.hint) {

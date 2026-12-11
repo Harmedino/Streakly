@@ -200,3 +200,117 @@ export function csvReport(
     .map((row) => row.map(cell).join(','))
     .join('\r\n');
 }
+
+export const incomeSourceKey = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase();
+
+export function incomeLedger(life: LifeData, through: string, excluding = '') {
+  const payments = new Map(
+    life.transactions
+      .filter((t) => t.kind === 'income' && t.date <= through)
+      .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
+      .map((payment) => [payment.id, { payment, spent: 0, saved: 0 }]),
+  );
+  const apply = (rows: Pick<Transaction, 'id' | 'date' | 'funding'>[], type: 'spent' | 'saved') => {
+    for (const row of rows) {
+      if (row.id === excluding || row.date > through) continue;
+      for (const part of row.funding ?? []) {
+        const payment = payments.get(part.incomeId);
+        if (payment) payment[type] += part.amount;
+      }
+    }
+  };
+  apply(
+    life.transactions.filter((t) => t.kind === 'expense'),
+    'spent',
+  );
+  apply(life.contributions, 'saved');
+  return [...payments.values()].map((entry) => ({
+    ...entry,
+    available: entry.payment.amount - entry.spent - entry.saved,
+  }));
+}
+
+export function incomeSources(life: LifeData, through: string) {
+  const groups = new Map<string, ReturnType<typeof incomeLedger>>();
+  for (const entry of incomeLedger(life, through)) {
+    const key = incomeSourceKey(entry.payment.source);
+    const rows = groups.get(key) ?? [];
+    rows.push(entry);
+    groups.set(key, rows);
+  }
+  return [...groups.entries()]
+    .map(([key, rows]) => ({
+      key,
+      name: rows[0].payment.source.trim(),
+      payments: rows.map((r) => r.payment).reverse(),
+      received: sum(rows.map((r) => r.payment.amount)),
+      spent: sum(rows.map((r) => r.spent)),
+      saved: sum(rows.map((r) => r.saved)),
+      available: sum(rows.map((r) => r.available)),
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export function fundingOptions(life: LifeData, date: string, currency?: string, excluding = '') {
+  const payments = incomeLedger(life, date, excluding);
+  const balances = new Map<string, number>();
+  for (const entry of payments) {
+    const key = incomeSourceKey(entry.payment.source);
+    balances.set(key, (balances.get(key) ?? 0) + entry.available);
+  }
+  return [
+    { value: '', label: 'No income funding selected' },
+    ...incomeSources(life, date).map((group) => ({
+      value: 'source:' + group.key,
+      label: group.name + ' · ' + naira(balances.get(group.key) ?? 0, currency) + ' available',
+    })),
+    ...payments.map(({ payment, available }) => ({
+      value: 'payment:' + payment.id,
+      label: payment.source + ' · ' + payment.date + ' · ' + naira(available, currency),
+    })),
+  ];
+}
+
+export function allocateIncome(
+  life: LifeData,
+  selection: string,
+  amount: number,
+  date: string,
+  today: string,
+  excluding: string,
+) {
+  const future = new Map<string, Map<string, number>>();
+  for (const row of [...life.transactions, ...life.contributions]) {
+    if (row.id === excluding || row.date <= date || row.date > today) continue;
+    for (const part of row.funding ?? []) {
+      const days = future.get(part.incomeId) ?? new Map<string, number>();
+      days.set(row.date, (days.get(row.date) ?? 0) + part.amount);
+      future.set(part.incomeId, days);
+    }
+  }
+  let remaining = amount;
+  const funding: NonNullable<Transaction['funding']> = [];
+  for (const entry of incomeLedger(life, date, excluding)) {
+    const payment = entry.payment;
+    if (
+      selection !== 'payment:' + payment.id &&
+      selection !== 'source:' + incomeSourceKey(payment.source)
+    )
+      continue;
+    let available = entry.available;
+    let lowest = available;
+    const later = [...(future.get(payment.id) ?? [])].sort(([a], [b]) => a.localeCompare(b));
+    for (const [, change] of later) {
+      available -= change;
+      lowest = Math.min(lowest, available);
+    }
+    const allocated = Math.min(remaining, lowest);
+    if (allocated <= 0) continue;
+    funding.push({ incomeId: payment.id, amount: allocated });
+    remaining -= allocated;
+    if (!remaining) return funding;
+  }
+  throw new Error(
+    'This income source has insufficient available funding for the transaction date.',
+  );
+}

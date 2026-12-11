@@ -7,17 +7,17 @@
         required
         maxlength="120" /></label
     ><label
-      >Job role<input name="role" [(ngModel)]="value.position" required maxlength="120" /></label
-    ><label
-      >Date applied<input
-        type="date"
-        name="date"
-        [(ngModel)]="value.date"
-        [max]="tracker.today()"
-        required
+      >Job role<input name="role" [(ngModel)]="value.position" required maxlength="120"
     /></label>
     <details>
       <summary>More Options</summary>
+      <label
+        >Date applied<input
+          type="date"
+          name="date"
+          [(ngModel)]="value.date"
+          [max]="tracker.today()"
+      /></label>
       <label
         >Application status<select
           aria-label="Application status"
@@ -44,6 +44,12 @@
           maxlength="5000"
           rows="4"
         ></textarea></label
+      ><label
+        >Interview date<input
+          type="date"
+          name="interviewDate"
+          [(ngModel)]="value.interviewDate"
+        /> </label
       ><label
         >Interview details<textarea
           name="interview"

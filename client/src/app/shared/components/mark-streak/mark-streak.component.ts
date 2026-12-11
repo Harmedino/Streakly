@@ -1,6 +1,7 @@
 import { Component, inject, input, signal } from '@angular/core';
 import { Activity } from '../../../core/models/tracker';
 import { TrackerService } from '../../../core/services/tracker';
+import { automaticOnly } from '../../../core/utils/automation';
 import { prettyDate } from '../../../core/utils/dates';
 import { dueOn, isFrozen, isPaused, isRest } from '../../../core/utils/streaks';
 import { Icon } from '../icon/icon.component';
@@ -21,9 +22,18 @@ export class MarkStreak {
       (this.activity().frequency === 'once' && this.tracker.stats(this.activity()).totalPeriods > 0)
     );
   }
+  automaticOnly = automaticOnly;
+  canUndo() {
+    const credit = this.tracker
+      .data()
+      .autoCredits?.find(
+        (c) => c.activityId === this.activity().id && c.date === this.tracker.today(),
+      );
+    return this.done() && !automaticOnly(this.activity()) && (!credit || credit.baseQuantity > 0);
+  }
   disabled() {
     return (
-      !!this.activity().automation ||
+      automaticOnly(this.activity()) ||
       this.done() ||
       !dueOn(this.activity(), this.tracker.data().completions, this.tracker.today())
     );
@@ -41,7 +51,9 @@ export class MarkStreak {
             ' ' +
             credit.trigger +
             ' record(s).'
-        : 'Automatic · waiting for qualifying ' + a.automation.trigger + ' records.';
+        : a.automation.hybrid
+          ? 'Check in manually or record a qualifying activity.'
+          : 'Automatic · waiting for qualifying ' + a.automation.trigger + ' records.';
     }
     if (this.done())
       return a.frequency === 'once'

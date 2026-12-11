@@ -1,7 +1,7 @@
 import { Component, OnInit, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Goal } from '../../../../core/models/life';
-import { goalTracking } from '../../../../core/utils/workflows';
+import { GOAL_PERIODS, goalPeriodEnd, goalTracking } from '../../../../core/utils/workflows';
 import { Dialog } from '../../../../shared/components/dialog/dialog.component';
 import { GoalsService } from '../../services/goals.service';
 @Component({
@@ -19,6 +19,11 @@ export class GoalForm implements OnInit {
   error = signal('');
   value!: Goal;
   milestoneTitle = '';
+  periods = GOAL_PERIODS;
+  updatePeriod() {
+    const deadline = goalPeriodEnd(this.value.startDate, this.value.period);
+    if (deadline) this.value.deadline = deadline;
+  }
   ngOnInit() {
     const g = this.goal();
     this.value = g
@@ -38,12 +43,14 @@ export class GoalForm implements OnInit {
           savingsId: '',
           learningCategory: '',
           updatedOn: this.tracker.today(),
+          period: 'custom',
           tracking: 'simple',
           target: 1,
           current: 0,
           unit: '',
           source: 'manual',
         };
+    this.value.period ??= 'custom';
     this.value.tracking = goalTracking(this.value);
     this.value.source ??= 'manual';
     this.value.current ??= this.value.progress;

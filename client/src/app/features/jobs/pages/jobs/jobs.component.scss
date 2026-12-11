@@ -186,3 +186,39 @@
 .event .quick-actions {
   margin-top: 10px;
 }
+
+.job-board {
+  display: grid;
+  grid-auto-columns: minmax(14rem, 1fr);
+  grid-auto-flow: column;
+  gap: 0.8rem;
+  overflow-x: auto;
+  padding-block: 0.4rem 1rem;
+  scroll-snap-type: x proximity;
+}
+.pipeline-stage {
+  min-height: 12rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  padding: 0.85rem;
+  scroll-snap-align: start;
+}
+.pipeline-stage h2 {
+  font-size: 1rem;
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.pipeline-job,
+.upcoming-interviews {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.85rem;
+  margin-block-end: 0.6rem;
+}
+.pipeline-job a {
+  font-weight: 700;
+}
+.pipeline-job small {
+  color: var(--muted);
+}

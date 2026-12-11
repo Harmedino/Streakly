@@ -5,7 +5,10 @@
       <div>
         <span class="eyebrow">{{ j.company }}</span>
         <h1>{{ j.position }}</h1>
-        <p>Applied {{ pretty(j.date) }}{{ j.location ? ' · ' + j.location : '' }}</p>
+        <p>
+          {{ j.status === 'Wishlist' ? 'Saved' : 'Applied' }} {{ pretty(j.date)
+          }}{{ j.location ? ' · ' + j.location : '' }}
+        </p>
       </div>
       <button class="btn" (click)="editing.set(j)">Edit application</button>
     </div>
@@ -37,6 +40,9 @@
           }
           @if (j.notes) {
             <p class="record-text">{{ j.notes }}</p>
+          }
+          @if (j.interviewDate) {
+            <p>Interview date · {{ pretty(j.interviewDate) }}</p>
           }
           @if (j.interview) {
             <h3>Interview details</h3>
@@ -184,7 +190,7 @@
     />
   }
 } @else {
-  <div class="page-heading">
+  <div class="page-heading module-hero hero-jobs">
     <div>
       <span class="eyebrow">YOUR NEXT CHAPTER</span>
       <h1>Job applications<span class="greeting-dot">.</span></h1>
@@ -200,6 +206,16 @@
       </div>
     }
   </div>
+  @if (interviews().length) {
+    <section class="panel upcoming-interviews">
+      <h2>Upcoming interviews</h2>
+      @for (job of interviews(); track job.id) {
+        <a [routerLink]="['/jobs', job.id]"
+          >{{ pretty(job.interviewDate!) }} · {{ job.company }} · {{ job.position }}</a
+        >
+      }
+    </section>
+  }
   <div class="toolbar">
     <input
       aria-label="Search applications"
@@ -216,43 +232,77 @@
         <option>{{ s }}</option>
       }
     </select>
+    <div class="tabs" aria-label="Application view">
+      <button [class.active]="view() === 'list'" (click)="view.set('list')">List</button>
+      <button [class.active]="view() === 'board'" (click)="view.set('board')">Kanban</button>
+    </div>
   </div>
-  <section class="panel application-list">
-    @for (j of list(); track j.id) {
-      <article class="application-row">
-        <span class="company-avatar" aria-hidden="true">{{ j.company.slice(0, 1) }}</span>
-        <div class="application-copy">
-          <a [routerLink]="['/jobs', j.id]">{{ j.position }}</a>
-          <p>{{ j.company }} · {{ pretty(j.date) }}</p>
-          @for (f of j.followUps ?? []; track f.id) {
-            @if (!f.done) {
-              <small
-                >{{ f.date < tracker.today() ? 'Overdue: ' : 'Next: ' }}{{ f.title }} ·
-                {{ f.date }}</small
+  @if (view() === 'board') {
+    <div class="job-board" tabindex="0" aria-label="Recruitment pipeline">
+      @for (column of board(); track column.status) {
+        <section class="pipeline-stage">
+          <h2>
+            {{ column.status }} <span>{{ column.jobs.length }}</span>
+          </h2>
+          @for (job of column.jobs; track job.id) {
+            <article class="panel pipeline-job">
+              <a [routerLink]="['/jobs', job.id]">{{ job.position }}</a>
+              <small>{{ job.company }} · {{ pretty(job.date) }}</small>
+              <select
+                [attr.aria-label]="'Move ' + job.company + ' application'"
+                [ngModel]="job.status"
+                (ngModelChange)="status(job, $event)"
+                [disabled]="tracker.api.busy()"
               >
-            }
+                @for (stage of statuses; track stage) {
+                  <option>{{ stage }}</option>
+                }
+              </select>
+            </article>
+          } @empty {
+            <p class="helper">No applications</p>
           }
-        </div>
-        <select
-          [attr.aria-label]="'Status for ' + j.company"
-          [ngModel]="j.status"
-          (ngModelChange)="status(j, $event)"
-          [disabled]="tracker.api.busy()"
-        >
-          @for (s of statuses; track s) {
-            <option>{{ s }}</option>
-          }</select
-        ><a class="btn" [routerLink]="['/jobs', j.id]">Open application</a>
-      </article>
-    } @empty {
-      <app-empty
-        title="Keep track of your next opportunity."
-        description="Record an application you submitted, then track conversations and follow-ups."
-        action="Add application"
-        (activate)="editing.set(null)"
-      />
-    }
-  </section>
+        </section>
+      }
+    </div>
+  } @else {
+    <section class="panel application-list">
+      @for (j of list(); track j.id) {
+        <article class="application-row">
+          <span class="company-avatar" aria-hidden="true">{{ j.company.slice(0, 1) }}</span>
+          <div class="application-copy">
+            <a [routerLink]="['/jobs', j.id]">{{ j.position }}</a>
+            <p>{{ j.company }} · {{ pretty(j.date) }}</p>
+            @for (f of j.followUps ?? []; track f.id) {
+              @if (!f.done) {
+                <small
+                  >{{ f.date < tracker.today() ? 'Overdue: ' : 'Next: ' }}{{ f.title }} ·
+                  {{ f.date }}</small
+                >
+              }
+            }
+          </div>
+          <select
+            [attr.aria-label]="'Status for ' + j.company"
+            [ngModel]="j.status"
+            (ngModelChange)="status(j, $event)"
+            [disabled]="tracker.api.busy()"
+          >
+            @for (s of statuses; track s) {
+              <option>{{ s }}</option>
+            }</select
+          ><a class="btn" [routerLink]="['/jobs', j.id]">Open application</a>
+        </article>
+      } @empty {
+        <app-empty
+          title="Keep track of your next opportunity."
+          description="Record an application you submitted, then track conversations and follow-ups."
+          action="Add application"
+          (activate)="editing.set(null)"
+        />
+      }
+    </section>
+  }
 }
 @if (error()) {
   <p class="error" role="alert">{{ error() }}</p>

@@ -1,6 +1,10 @@
-import { AppData, AutomationTrigger } from '../models/tracker';
+import { Activity, AppData } from '../models/tracker';
+import { todayKey } from './dates';
 import { noteHasContent } from './note-content';
 import { isFrozen, isPaused, isRest, isScheduled } from './streaks';
+export const automaticOnly = (activity: Activity) =>
+  !!activity.automation && !activity.automation.hybrid;
+
 export function reconcileAutomation(data: AppData) {
   const prior = data.autoCredits ?? [];
   for (const c of prior) {
@@ -18,6 +22,9 @@ export function reconcileAutomation(data: AppData) {
   }
   data.autoCredits = [];
   const life = data.life!;
+  const today = todayKey(data.preferences.timeZone);
+  const key = (value: string) => value.trim().toLowerCase();
+  const matches = (actual: string, expected?: string) => !expected || key(actual) === key(expected);
   for (const a of data.activities.filter((a) => a.automation)) {
     if (!['daily', 'weekly'].includes(a.frequency) || a.quantityTarget !== 1)
       throw new Error('Automatic streaks support daily or weekly Yes/No tracking.');
@@ -26,15 +33,32 @@ export function reconcileAutomation(data: AppData) {
     const rule = a.automation!,
       minimum = rule.minimum ?? 0;
     let events: { id: string; date: string; score: number }[] = [];
-    if (rule.trigger === 'learning')
+    if (rule.trigger === 'learning' || rule.trigger === 'reading')
       events = life.learning
-        .filter(noteHasContent)
+        .filter(
+          (e) =>
+            noteHasContent(e) &&
+            (rule.trigger === 'learning'
+              ? matches(e.category, rule.category)
+              : [e.category, ...(e.tags ?? [])].some((tag) =>
+                  matches(tag, rule.category || 'Reading'),
+                )) &&
+            matches(e.topic, rule.topic),
+        )
         .map((e) => ({ id: e.id, date: e.date, score: e.minutes }));
     if (rule.trigger === 'jobs')
-      events = life.jobs.map((e) => ({ id: e.id, date: e.date, score: 1 }));
+      events = life.jobs
+        .filter((e) => e.status !== 'Wishlist')
+        .map((e) => ({ id: e.id, date: e.date || today, score: 1 }));
     if (rule.trigger === 'expenses')
       events = life.transactions
-        .filter((e) => e.kind === 'expense')
+        .filter((e) => e.kind === 'expense' && matches(e.category, rule.category))
+        .map((e) => ({ id: e.id, date: e.date, score: e.amount }));
+    if (rule.trigger === 'savings')
+      events = life.contributions
+        .filter((e) =>
+          matches(life.savingsGoals.find((g) => g.id === e.goalId)?.name ?? '', rule.category),
+        )
         .map((e) => ({ id: e.id, date: e.date, score: e.amount }));
     if (rule.trigger === 'journal')
       events = life.journal
@@ -52,8 +76,8 @@ export function reconcileAutomation(data: AppData) {
         .map((e) => ({ id: e.id, date: e.date, score: 1 }));
     if (rule.trigger === 'planning')
       events = (data.todos ?? [])
-        .filter((e) => e.done && e.completedOn)
-        .map((e) => ({ id: e.id, date: e.completedOn!, score: 1 }));
+        .filter((e) => e.done)
+        .map((e) => ({ id: e.id, date: e.completedOn || today, score: 1 }));
     const groups = new Map<string, typeof events>();
     for (const e of events) {
       const g = groups.get(e.date) ?? [];
@@ -63,7 +87,8 @@ export function reconcileAutomation(data: AppData) {
     for (const [date, rows] of groups) {
       if (a.archived && !prior.some((c) => c.activityId === a.id && c.date === date)) continue;
       if (
-        rows.reduce((n, e) => n + e.score, 0) < minimum ||
+        rows.reduce((n, e) => n + e.score, 0) <
+          (rule.trigger === 'savings' ? Math.max(1, minimum) : minimum) ||
         !isScheduled(a, date) ||
         isPaused(a, date) ||
         isRest(a, date) ||
@@ -77,7 +102,7 @@ export function reconcileAutomation(data: AppData) {
         baseQuantity: base?.quantity ?? 0,
         baseNote: base?.note ?? '',
         sources: rows.map((e) => e.id),
-        trigger: rule.trigger as AutomationTrigger,
+        trigger: rule.trigger,
       });
       data.completions = data.completions.filter((e) => e.activityId !== a.id || e.date !== date);
       data.completions.push({

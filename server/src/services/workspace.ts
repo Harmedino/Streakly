@@ -47,7 +47,14 @@ export async function load(owner: string) {
 }
 export function prepare(raw: unknown, previous?: AppData, preserveCredits = false): AppData {
   const d = structuredClone(raw) as AppData;
-  if (previous && !preserveCredits) d.autoCredits = structuredClone(previous.autoCredits ?? []);
+  if (previous && !preserveCredits) {
+    const hybrid = new Set(d.activities.filter((a) => a.automation?.hybrid).map((a) => a.id));
+    const submitted = new Map((d.autoCredits ?? []).map((c) => [c.activityId + ':' + c.date, c]));
+    for (const c of previous.autoCredits ?? [])
+      if (!hybrid.has(c.activityId) || !submitted.has(c.activityId + ':' + c.date))
+        submitted.set(c.activityId + ':' + c.date, c);
+    d.autoCredits = [...submitted.values()];
+  }
   if (d.life && Array.isArray(d.life.learning) && Array.isArray(d.activities)) {
     const pairs = [...(previous?.life?.learning ?? []), ...d.life.learning]
       .filter((e) => e.activityId && d.activities.some((a) => a.id === e.activityId))
@@ -157,11 +164,16 @@ export async function commit(
     );
   if (reason) await Backup.create({ userId: owner, data: current.data, reason });
   const clearDraft = reason === 'before-reset-all' || reason === 'before-reset-learning';
+  const retainedNotes = new Set(next.life!.learning.map((entry) => entry.id));
+  const removedDrafts = ((current.data as AppData).life?.learning ?? [])
+    .filter((entry) => !retainedNotes.has(entry.id))
+    .map((entry) => ['noteDrafts.' + digest(entry.id), 1]);
   const result = await Workspace.findOneAndUpdate(
     { userId: owner, revision },
     {
-      $set: { data: next, ...(clearDraft ? { draft: null } : {}) },
+      $set: { data: next, ...(clearDraft ? { draft: null, noteDrafts: {} } : {}) },
       $inc: { revision: 1, ...(clearDraft ? { draftEpoch: 1 } : {}) },
+      ...(!clearDraft && removedDrafts.length ? { $unset: Object.fromEntries(removedDrafts) } : {}),
       ...(migrationHash ? { $addToSet: { migrationHashes: migrationHash } } : {}),
     },
     { returnDocument: 'after' },
@@ -196,6 +208,8 @@ export function resetData(raw: AppData, section: string) {
   } else if (section === 'learning') {
     const pairs = l.learningCredits.map((c) => ({ activityId: c.activityId, date: c.date }));
     l.learning = [];
+    l.knowledgeAttempts = [];
+    l.journeys = [];
     syncLearning(d, pairs);
     for (const g of l.goals) g.learningCategory = '';
   } else if (section === 'streaks') {

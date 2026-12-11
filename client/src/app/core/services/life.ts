@@ -14,7 +14,7 @@ import {
   emptyLife,
 } from '../models/life';
 import { AppData } from '../models/tracker';
-import { dueRecurring } from '../utils/finance';
+import { dueRecurring, incomeSourceKey } from '../utils/finance';
 import { syncLearning } from '../utils/learning';
 import { TrackerService } from './tracker';
 export function upsert<T extends { id: string }>(rows: T[], value: T) {
@@ -60,6 +60,14 @@ export class LifeService {
         throw new Error(
           'Use an account transfer or savings contribution. Savings transfers are not spending.',
         );
+      if (t.kind === 'income') {
+        const source = l.transactions.find(
+          (record) =>
+            record.kind === 'income' &&
+            incomeSourceKey(record.source) === incomeSourceKey(t.source),
+        );
+        if (source) t = { ...t, source: source.source.trim() };
+      }
       upsert(l.transactions, t);
       const categories = t.kind === 'income' ? l.incomeCategories : l.expenseCategories;
       if (t.kind !== 'transfer' && !categories.includes(t.category)) categories.push(t.category);

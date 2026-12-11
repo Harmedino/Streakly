@@ -23,6 +23,7 @@ export class Jobs {
   id = signal('');
   statuses = JOB_STATUSES;
   filter = signal('');
+  view = signal<'list' | 'board'>('list');
   search = signal('');
   editing = signal<JobApplication | null | undefined>(undefined);
   error = signal('');
@@ -48,8 +49,24 @@ export class Jobs {
       )
       .sort((a, b) => b.date.localeCompare(a.date)),
   );
+  board = computed(() =>
+    this.statuses
+      .filter((status) => !this.filter() || status === this.filter())
+      .map((status) => ({ status, jobs: this.list().filter((job) => job.status === status) })),
+  );
+  interviews = computed(() =>
+    this.life
+      .data()
+      .jobs.filter(
+        (job) =>
+          job.interviewDate &&
+          job.interviewDate >= this.tracker.today() &&
+          !['Rejected', 'Withdrawn', 'Wishlist'].includes(job.status),
+      )
+      .sort((a, b) => a.interviewDate!.localeCompare(b.interviewDate!)),
+  );
   stats = computed(() => {
-    const jobs = this.life.data().jobs,
+    const jobs = this.life.data().jobs.filter((job) => job.status !== 'Wishlist'),
       today = this.tracker.today();
     return [
       { label: 'Today', value: jobs.filter((j) => j.date === today).length },
@@ -65,7 +82,25 @@ export class Jobs {
         label: 'Awaiting response',
         value: jobs.filter((j) => j.status === 'Applied' || j.status === 'Assessment').length,
       },
-      { label: 'Interviews', value: jobs.filter((j) => j.status === 'Interview').length },
+      { label: 'Upcoming interviews', value: this.interviews().length },
+      {
+        label: 'Response rate',
+        value: jobs.length
+          ? Math.round(
+              (100 *
+                jobs.filter(
+                  (job) =>
+                    ['Assessment', 'Interview', 'Offer', 'Rejected'].includes(job.status) ||
+                    job.timeline?.some(
+                      (event) =>
+                        event.status &&
+                        ['Assessment', 'Interview', 'Offer', 'Rejected'].includes(event.status),
+                    ),
+                ).length) /
+                jobs.length,
+            ) + '%'
+          : '—',
+      },
       { label: 'Offers', value: jobs.filter((j) => j.status === 'Offer').length },
       { label: 'Rejections', value: jobs.filter((j) => j.status === 'Rejected').length },
       {
@@ -94,7 +129,11 @@ export class Jobs {
     return false;
   }
   status(job: JobApplication, status: string) {
-    void this.save({ ...job, status: status as JobStatus });
+    void this.save({
+      ...job,
+      status: status as JobStatus,
+      date: job.status === 'Wishlist' && status !== 'Wishlist' ? this.tracker.today() : job.date,
+    });
   }
   editEvent(e: JobEvent) {
     this.eventId = e.id;

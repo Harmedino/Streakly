@@ -414,3 +414,51 @@
     display: block;
   }
 }
+
+.planner-brief {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 1.25rem;
+  padding: 1.25rem;
+  margin-block-end: 1.25rem;
+}
+.planner-brief a {
+  display: block;
+  margin-block: 0.4rem;
+  overflow-wrap: anywhere;
+}
+.planner-brief small {
+  color: var(--muted);
+}
+.planner-calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(5.5rem, 1fr));
+  gap: 0.35rem;
+  overflow-x: auto;
+  margin-block-end: 1rem;
+}
+.planner-day {
+  display: flex;
+  min-height: 5rem;
+  padding: 0.45rem;
+  flex-direction: column;
+  align-items: start;
+  overflow-wrap: anywhere;
+}
+.planner-day.is-today {
+  border-color: var(--accent);
+}
+.calendar-done {
+  text-decoration: line-through;
+}
+.planner-timeline {
+  padding: 1rem;
+  margin-block-end: 1rem;
+}
+.planner-timeline div {
+  display: grid;
+  grid-template-columns: 6rem 1fr;
+  align-items: center;
+  padding: 0.5rem;
+  border-inline-start: 2px solid var(--accent);
+}

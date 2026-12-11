@@ -35,8 +35,15 @@ export class RecordForm implements OnInit {
     this.error = '';
     this.initialRevision = this.tracker.data().revision ?? 0;
     const e = this.tracker.entry(this.activity(), this.selectedDate());
-    this.quantity = e?.quantity ?? this.activity().quantityTarget;
-    this.note = e?.note ?? '';
+    const credit = this.activity().automation?.hybrid
+      ? this.tracker
+          .data()
+          .autoCredits?.find(
+            (item) => item.activityId === this.activity().id && item.date === this.selectedDate(),
+          )
+      : undefined;
+    this.quantity = credit?.baseQuantity ?? e?.quantity ?? this.activity().quantityTarget;
+    this.note = credit?.baseNote ?? e?.note ?? '';
   }
   close = output<void>();
   quantity = 1;
@@ -70,5 +77,6 @@ export class RecordForm implements OnInit {
       (await this.tracker.settled())
     )
       this.close.emit();
+    else this.error = this.tracker.api.error() || this.tracker.storage.error();
   }
 }

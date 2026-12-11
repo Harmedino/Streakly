@@ -77,6 +77,14 @@ export function validateData(raw: unknown): AppData {
       'Invalid or duplicate task.',
     );
     assert(
+      todo.repeat === undefined || ['', 'daily', 'weekly'].includes(todo.repeat),
+      'Invalid task repetition.',
+    );
+    assert(
+      todo.nextOccurrenceId === undefined || text(todo.nextOccurrenceId, 100),
+      'Invalid next occurrence.',
+    );
+    assert(
       todo.scheduledDate === undefined ||
         todo.scheduledDate === '' ||
         validDate(todo.scheduledDate),
@@ -108,9 +116,14 @@ export function validateData(raw: unknown): AppData {
   for (const a of d.activities)
     if (a.automation)
       assert(
-        ['learning', 'jobs', 'expenses', 'journal', 'planning'].includes(a.automation.trigger) &&
+        ['learning', 'jobs', 'expenses', 'journal', 'planning', 'savings', 'reading'].includes(
+          a.automation.trigger,
+        ) &&
           ['daily', 'weekly'].includes(a.frequency) &&
           a.quantityTarget === 1 &&
+          (a.automation.category === undefined || text(a.automation.category, 60)) &&
+          (a.automation.topic === undefined || text(a.automation.topic, 200)) &&
+          (a.automation.hybrid === undefined || typeof a.automation.hybrid === 'boolean') &&
           (a.automation.minimum === undefined ||
             (Number.isFinite(a.automation.minimum) &&
               a.automation.minimum >= 0 &&
@@ -131,7 +144,9 @@ export function validateData(raw: unknown): AppData {
             text(c.baseNote, 1000) &&
             Array.isArray(c.sources) &&
             c.sources.every((id) => text(id, 100)) &&
-            ['learning', 'jobs', 'expenses', 'journal', 'planning'].includes(c.trigger),
+            ['learning', 'jobs', 'expenses', 'journal', 'planning', 'savings', 'reading'].includes(
+              c.trigger,
+            ),
         )),
     'Invalid automatic completion history.',
   );

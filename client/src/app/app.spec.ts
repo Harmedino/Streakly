@@ -27,7 +27,12 @@ describe('Application shell', () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.brand').textContent).toContain('streakly');
-    expect(fixture.nativeElement.querySelectorAll('.desktop-nav a')).toHaveLength(9);
+    expect(
+      fixture.nativeElement.querySelector('.desktop-nav a[href="/notes"]').textContent,
+    ).toContain('Notes');
+    expect(
+      fixture.nativeElement.querySelector('.desktop-nav a[href="/learning"]').textContent,
+    ).toContain('Learning Journal');
     fixture.componentInstance.toggleTheme();
     fixture.detectChanges();
     expect(document.documentElement.dataset['theme']).toBe('dark');

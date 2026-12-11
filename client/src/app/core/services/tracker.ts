@@ -1,7 +1,7 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { emptyLife } from '../models/life';
 import { Activity, AppData, Todo, emptyData } from '../models/tracker';
-import { reconcileAutomation } from '../utils/automation';
+import { automaticOnly, reconcileAutomation } from '../utils/automation';
 import { addDays, todayKey, validDate } from '../utils/dates';
 import { syncLearning } from '../utils/learning';
 import {
@@ -200,7 +200,7 @@ export class TrackerService {
   }
   record(a: Activity, date: string, quantity: number, note = '') {
     this.refreshToday();
-    if (a.automation) {
+    if (automaticOnly(a)) {
       this.notify('Edit the related source record to update an automatic streak.');
       return false;
     }
@@ -233,6 +233,11 @@ export class TrackerService {
     const before = this.stats(a).current;
     if (
       !this.update((d) => {
+        const automatic = d.autoCredits?.find((c) => c.activityId === a.id && c.date === date);
+        if (automatic) {
+          automatic.baseQuantity = quantity;
+          automatic.baseNote = note;
+        }
         const credit = d.life?.learningCredits.find(
           (c) => c.activityId === a.id && c.date === date,
         );
@@ -275,11 +280,15 @@ export class TrackerService {
   toggle(a: Activity, date?: string) {
     this.refreshToday();
     const chosen = date ?? this.today();
+    const automatic = this.data().autoCredits?.find(
+      (c) => c.activityId === a.id && c.date === chosen,
+    );
+    const done = automatic ? automatic.baseQuantity >= a.quantityTarget : this.completed(a, chosen);
     return this.record(
       a,
       chosen,
-      this.completed(a, chosen) ? 0 : a.quantityTarget,
-      this.entry(a, chosen)?.note ?? '',
+      done ? 0 : a.quantityTarget,
+      automatic?.baseNote ?? this.entry(a, chosen)?.note ?? '',
     );
   }
   archive(a: Activity) {
@@ -390,6 +399,7 @@ export class TrackerService {
     goalId = '',
     milestoneId = '',
     syncMilestone = false,
+    repeat: Todo['repeat'] = '',
   ): boolean {
     title = title.trim();
     if (
@@ -411,6 +421,7 @@ export class TrackerService {
         goalId,
         milestoneId,
         syncMilestone,
+        repeat,
         done: false,
         createdAt: now,
         updatedAt: now,
@@ -428,6 +439,7 @@ export class TrackerService {
     goalId = original.goalId ?? '',
     milestoneId = original.milestoneId ?? '',
     syncMilestone = original.syncMilestone ?? false,
+    repeat = original.repeat,
   ): boolean {
     title = title.trim();
     if (
@@ -452,6 +464,7 @@ export class TrackerService {
       todo.goalId = goalId;
       todo.milestoneId = milestoneId;
       todo.syncMilestone = syncMilestone;
+      todo.repeat = repeat;
       todo.updatedAt = new Date().toISOString();
     });
   }
@@ -505,6 +518,8 @@ export class TrackerService {
     } else if (section === 'learning') {
       const pairs = life.learningCredits.map((c) => ({ activityId: c.activityId, date: c.date }));
       life.learning = [];
+      life.knowledgeAttempts = [];
+      life.journeys = [];
       syncLearning(d, pairs);
       for (const g of life.goals) g.learningCategory = '';
     } else if (section === 'jobs') life.jobs = [];

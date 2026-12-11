@@ -6,7 +6,7 @@
       [class.marked]="done()"
       [disabled]="disabled()"
       [attr.aria-label]="
-        activity().automation
+        automaticOnly(activity())
           ? 'Automatic tracking: ' + activity().name
           : done()
             ? 'Already marked: ' + activity().name
@@ -16,10 +16,10 @@
       (click)="mark()"
     >
       <app-icon name="check" [size]="17" />{{
-        activity().automation ? 'Automatic' : done() ? 'Marked' : 'Mark streak'
+        automaticOnly(activity()) ? 'Automatic' : done() ? 'Marked' : 'Mark streak'
       }}
     </button>
-    @if (done() && !activity().automation) {
+    @if (canUndo()) {
       <button
         type="button"
         class="text-button"

@@ -2332,3 +2332,61 @@ summary {
     transition: none !important;
   }
 }
+
+:root {
+  --module-overview: #6d4aff;
+  --module-finance: #16a77d;
+  --module-learning: #7c56dd;
+  --module-planner: #3978ed;
+  --module-jobs: #2f79b1;
+  --module-goals: #d12d85;
+  --module-streaks: #de860a;
+  --module-notes: #0d997f;
+}
+
+@each $module in overview, finance, learning, planner, jobs, goals, streaks, notes {
+  .hero-#{$module} {
+    --hero-accent: var(--module-#{$module});
+    --hero-art: url('/illustrations/#{$module}.svg');
+  }
+}
+
+.page-heading.module-hero {
+  border: 1px solid color-mix(in srgb, var(--hero-accent) 22%, var(--line));
+  border-inline-start: 4px solid var(--hero-accent);
+  border-radius: 1.2rem;
+  padding: clamp(1rem, 2.5vw, 2rem);
+  min-height: 8.5rem;
+  background:
+    var(--hero-art) no-repeat right 11rem center / clamp(10rem, 23vw, 17rem),
+    linear-gradient(
+      112deg,
+      var(--surface) 50%,
+      color-mix(in srgb, var(--hero-accent) 13%, var(--surface))
+    );
+  box-shadow: var(--shadow);
+}
+.page-heading.module-hero h1 {
+  margin-block: 0 0.35rem;
+}
+.page-heading.module-hero .greeting-dot {
+  color: var(--hero-accent);
+}
+.page-heading.module-hero > div:first-child {
+  max-width: 63%;
+}
+
+@media (max-width: 760px) {
+  .page-heading.module-hero {
+    background-position:
+      right -2.8rem top 0.3rem,
+      center;
+    background-size: 9rem, cover;
+  }
+  .page-heading.module-hero > div:first-child {
+    max-width: 100%;
+  }
+  .page-heading.module-hero h1 {
+    padding-inline-end: 2rem;
+  }
+}

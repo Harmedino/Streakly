@@ -15,7 +15,21 @@ import { missedOn, stats } from './streaks';
 export function lifeReport(data: AppData, start: string, end: string) {
   const life = data.life ?? emptyLife();
   const during = (date: string) => date >= start && date <= end;
+  const attempts = (life.knowledgeAttempts ?? []).filter((attempt) => during(attempt.date));
+  const answers = attempts.flatMap((attempt) => attempt.results);
+  const misses = new Map<string, number>();
+  for (const answer of answers)
+    if (!answer.correct) misses.set(answer.topic, (misses.get(answer.topic) ?? 0) + 1);
   return {
+    knowledge: {
+      attempts: attempts.length,
+      correct: answers.filter((answer) => answer.correct).length,
+      answers: answers.length,
+      revise: [...misses]
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 5)
+        .map(([topic]) => topic),
+    },
     ...financeTotals(life, start, end),
     learningPeak:
       [...new Set(life.learning.filter((e) => during(e.date)).map((e) => e.date))]
@@ -101,7 +115,7 @@ export function lifeReport(data: AppData, start: string, end: string) {
     learningMinutes: life.learning
       .filter((e) => during(e.date))
       .reduce((sum, e) => sum + e.minutes, 0),
-    applications: life.jobs.filter((j) => during(j.date)).length,
+    applications: life.jobs.filter((j) => j.status !== 'Wishlist' && during(j.date)).length,
     tasksCompleted: (data.todos ?? []).filter(
       (t) => t.done && t.completedOn && during(t.completedOn),
     ).length,
@@ -122,11 +136,16 @@ export function lifeReport(data: AppData, start: string, end: string) {
     ).size,
   };
 }
-export function reportRange(kind: 'week' | 'month', date: string) {
+export function reportRange(kind: 'week' | 'month' | 'year', date: string) {
+  if (kind === 'year')
+    return { start: date.slice(0, 4) + '-01-01', end: date.slice(0, 4) + '-12-31' };
   const start = kind === 'week' ? weekStart(date) : monthStart(date),
     end = kind === 'week' ? addDays(start, 6) : monthEnd(date);
   return { start, end };
 }
-export function previousRange(kind: 'week' | 'month', date: string) {
-  return reportRange(kind, kind === 'week' ? addDays(date, -7) : monthShift(monthStart(date), -1));
+export function previousRange(kind: 'week' | 'month' | 'year', date: string) {
+  return reportRange(
+    kind,
+    kind === 'week' ? addDays(date, -7) : monthShift(monthStart(date), kind === 'year' ? -12 : -1),
+  );
 }

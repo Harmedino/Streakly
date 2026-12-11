@@ -1,4 +1,4 @@
-<div class="page-heading">
+<div class="page-heading module-hero hero-finance">
   <div>
     <span class="eyebrow">PERSONAL FINANCE</span>
     <h1>Your finances<span class="greeting-dot">.</span></h1>
@@ -35,46 +35,43 @@
     <app-icon name="download" [size]="16" />Export CSV
   </button>
 </div>
-<div
-  class="life-stats finance-stats"
-  [class.finance-overview]="tab() === 'Overview' || tab() === 'Reports'"
->
-  <div>
-    <span><app-icon name="incoming" [size]="15" />Total income</span
-    ><strong>{{ cash(totals().income) }}</strong
-    ><small>{{ month() }}</small>
-  </div>
-  <div>
-    <span><app-icon name="up" [size]="15" />Total expenses</span
-    ><strong>{{ cash(totals().expenses) }}</strong
-    ><small>Transfers excluded</small>
-  </div>
-  <div>
-    <span>Net cash flow</span><strong>{{ cash(totals().net) }}</strong
-    ><small>Income minus expenses</small>
-  </div>
-  <div>
-    <span class="balance-eyebrow"><app-icon name="wallet" [size]="18" />Available balance</span
-    ><strong>{{ cash(totals().available) }}</strong
-    ><small>Tracked spendable accounts minus reserved savings</small>
-  </div>
-  <div>
-    <span>Total savings</span><strong>{{ cash(totals().savings) }}</strong
-    ><small>Savings accounts + earmarked spendable funds</small>
-  </div>
-  <div>
-    <span>Monthly budget remaining</span
-    ><strong>{{ overall() ? cash(overall()!.amount - totals().expenses) : 'Not set' }}</strong
-    ><small>Balances as of {{ pretty(end()) }}</small>
-  </div>
-</div>
-@if (totals().unassigned) {
-  <p class="notice">
-    {{ totals().unassigned }} income/expense records have no payment account. They appear in cash
-    flow, but do not change tracked account balances.
-  </p>
-}
 @if (tab() === 'Overview' || tab() === 'Reports') {
+  <div class="life-stats finance-stats finance-overview">
+    <div>
+      <span><app-icon name="incoming" [size]="15" />Total income</span
+      ><strong>{{ cash(totals().income) }}</strong
+      ><small>{{ month() }}</small>
+    </div>
+    <div>
+      <span><app-icon name="up" [size]="15" />Total expenses</span
+      ><strong>{{ cash(totals().expenses) }}</strong
+      ><small>Transfers excluded</small>
+    </div>
+    <div>
+      <span>Net cash flow</span><strong>{{ cash(totals().net) }}</strong
+      ><small>Income minus expenses</small>
+    </div>
+    <div>
+      <span class="balance-eyebrow"><app-icon name="wallet" [size]="18" />Available balance</span
+      ><strong>{{ cash(totals().available) }}</strong
+      ><small>Tracked spendable accounts minus reserved savings</small>
+    </div>
+    <div>
+      <span>Total savings</span><strong>{{ cash(totals().savings) }}</strong
+      ><small>Savings accounts + earmarked spendable funds</small>
+    </div>
+    <div>
+      <span>Monthly budget remaining</span
+      ><strong>{{ overall() ? cash(overall()!.amount - totals().expenses) : 'Not set' }}</strong
+      ><small>Balances as of {{ pretty(end()) }}</small>
+    </div>
+  </div>
+  @if (totals().unassigned) {
+    <p class="notice">
+      {{ totals().unassigned }} income/expense records have no payment account. They appear in cash
+      flow, but do not change tracked account balances.
+    </p>
+  }
   @if (!life.data().accounts.length) {
     <section class="panel finance-setup">
       <app-empty
@@ -264,6 +261,80 @@
       <p class="helper">Record your first income, expense or transfer above.</p>
     }
   </section>
+}
+@if (tab() === 'Income') {
+  <div class="section-heading module-heading">
+    <div>
+      <h2>Income sources</h2>
+      <p>Funding balances through {{ pretty(end()) }}</p>
+    </div>
+  </div>
+  <div class="module-grid income-grid">
+    @for (source of sourceCards(); track source.key) {
+      <section class="panel spaced-panel income-source-card">
+        <div class="income-card-heading">
+          <span class="income-emblem"><app-icon name="wallet" [size]="20" /></span>
+          <h3>{{ source.name }}</h3>
+        </div>
+        <strong class="large-value">{{ cash(source.available) }}</strong>
+        <small>Funding remaining</small>
+        <dl class="schedule-list">
+          <div>
+            <dt>Received</dt>
+            <dd>{{ cash(source.received) }}</dd>
+          </div>
+          <div>
+            <dt>Expenses</dt>
+            <dd>{{ cash(source.spent) }}</dd>
+          </div>
+          <div>
+            <dt>Savings</dt>
+            <dd>{{ cash(source.saved) }}</dd>
+          </div>
+        </dl>
+        <div class="quick-actions">
+          <button class="btn primary" (click)="open('income', undefined, '', source.name)">
+            Add money
+          </button>
+          <button class="btn" (click)="open('expense', undefined, '', source.name)">
+            Record expense
+          </button>
+        </div>
+        <details>
+          <summary>Transaction history</summary>
+          @for (payment of source.payments; track payment.id) {
+            <div class="record-row">
+              <div>
+                <strong>{{ cash(payment.amount) }}</strong
+                ><small>{{ pretty(payment.date) }} · {{ payment.category }}</small>
+              </div>
+              <button class="text-button" (click)="open('income', payment)">Edit</button>
+              <button
+                class="text-button destructive"
+                (click)="ask('transactions', payment.id, source.name)"
+              >
+                Delete
+              </button>
+            </div>
+          }
+          @for (row of sourceHistory().get(source.key) ?? []; track row.type + row.id) {
+            <div class="record-row">
+              <div>
+                <strong>{{ row.title }}</strong
+                ><small>{{ pretty(row.date) }} · {{ row.type }}</small>
+              </div>
+              <strong>{{ cash(row.amount) }}</strong>
+            </div>
+          }
+        </details>
+      </section>
+    } @empty {
+      <app-empty
+        title="Record your first income"
+        description="Each source has a balance and an individual payment history."
+      />
+    }
+  </div>
 }
 @if (tab() === 'Income' || tab() === 'Expenses') {
   <div class="life-stats">

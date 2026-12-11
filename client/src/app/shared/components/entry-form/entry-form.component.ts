@@ -13,6 +13,7 @@ export interface FormField {
   max?: number | string;
   step?: number | string;
   hint?: string;
+  suggestions?: string[];
   options?: { value: string; label: string }[];
 }
 export type FormValues = Record<string, string | number | boolean>;

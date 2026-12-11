@@ -1,7 +1,7 @@
 import { LifeData } from '../models/life';
 import { AppData } from '../models/tracker';
 import { validDate } from './dates';
-import { JOB_STATUSES } from './workflows';
+import { GOAL_PERIODS, JOB_STATUSES } from './workflows';
 const text = (s: unknown, max = 1000): s is string => typeof s === 'string' && s.length <= max;
 function check(ok: unknown, message: string): asserts ok {
   if (!ok) throw new Error(message);
@@ -18,6 +18,10 @@ function unique(rows: { id: string }[], label: string) {
 }
 export function validateWorkflows(life: LifeData, today: string) {
   for (const goal of life.goals) {
+    check(
+      goal.period === undefined || GOAL_PERIODS.some((period) => period.value === goal.period),
+      'Choose a valid goal period.',
+    );
     check(
       goal.tracking === undefined || ['simple', 'milestones', 'numeric'].includes(goal.tracking),
       'Choose a goal tracking method.',
@@ -86,7 +90,7 @@ export function validateWorkflows(life: LifeData, today: string) {
     for (const e of job.timeline ?? [])
       check(
         validDate(e.date) &&
-          e.date >= job.date &&
+          (e.kind === 'status' || e.date >= job.date) &&
           e.date <= today &&
           text(e.title, 200) &&
           e.title.trim() &&

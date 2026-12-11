@@ -24,6 +24,12 @@ export class ActivityForm implements OnInit {
   templates = ACTIVITY_TEMPLATES;
   tracking = '';
   minimum = 0;
+  hybrid = false;
+  ruleCategory = '';
+  ruleTopic = '';
+  monetary(trigger: string) {
+    return trigger === 'expenses' || trigger === 'savings';
+  }
   templateKey = '';
   customCategory = '';
   days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -50,8 +56,10 @@ export class ActivityForm implements OnInit {
     this.initialRevision = this.tracker.data().revision ?? 0;
     this.tracking = this.activity()?.automation?.trigger ?? '';
     this.minimum =
-      (this.activity()?.automation?.minimum ?? 0) /
-      (this.activity()?.automation?.trigger === 'expenses' ? 100 : 1);
+      (this.activity()?.automation?.minimum ?? 0) / (this.monetary(this.tracking) ? 100 : 1);
+    this.hybrid = !!this.activity()?.automation?.hybrid;
+    this.ruleCategory = this.activity()?.automation?.category ?? '';
+    this.ruleTopic = this.activity()?.automation?.topic ?? '';
     if (this.activity()) {
       this.model = structuredClone(this.activity()!);
       this.model.progressType ??= this.model.quantityTarget > 1 ? 'quantity' : 'binary';
@@ -140,7 +148,12 @@ export class ActivityForm implements OnInit {
     a.automation = this.tracking
       ? {
           trigger: this.tracking as NonNullable<Activity['automation']>['trigger'],
-          minimum: this.tracking === 'expenses' ? Math.round(this.minimum * 100) : this.minimum,
+          minimum: this.monetary(this.tracking) ? Math.round(this.minimum * 100) : this.minimum,
+          hybrid: this.hybrid,
+          category: ['learning', 'reading', 'expenses', 'savings'].includes(this.tracking)
+            ? this.ruleCategory.trim()
+            : '',
+          topic: ['learning', 'reading'].includes(this.tracking) ? this.ruleTopic.trim() : '',
         }
       : undefined;
     if (a.automation) {
@@ -155,6 +168,6 @@ export class ActivityForm implements OnInit {
     if (this.tracker.saveActivity(a) && (await this.tracker.settled())) {
       this.saved.emit();
       this.close.emit();
-    }
+    } else this.error = this.tracker.api.error() || this.tracker.storage.error();
   }
 }

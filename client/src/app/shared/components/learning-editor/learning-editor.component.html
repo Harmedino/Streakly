@@ -19,6 +19,14 @@
       maxlength="200"
       (ngModelChange)="draft()"
     />
+    @if (olderDraft(); as previousDraft) {
+      <p class="notice">
+        A draft from an earlier version is available.
+        <button type="button" class="text-button" (click)="restoreDraft(previousDraft); draft()">
+          Restore draft
+        </button>
+      </p>
+    }
     <app-rich-editor
       name="content"
       [(ngModel)]="content"
@@ -29,7 +37,32 @@
     <details>
       <summary>More Options</summary>
       <div class="form-grid">
-        <label>Category<input name="category" [(ngModel)]="category" maxlength="60" /></label
+        <label
+          >Category<input
+            name="category"
+            [(ngModel)]="category"
+            maxlength="60"
+            list="learning-categories"
+          />
+          <datalist id="learning-categories">
+            @for (category of categories(); track category) {
+              <option [value]="category"></option>
+            }
+          </datalist>
+        </label>
+        ><label
+          >Folder<input
+            name="folder"
+            [(ngModel)]="folder"
+            list="note-folders"
+            maxlength="60"
+            placeholder="Choose or create a folder"
+          />
+          <datalist id="note-folders">
+            @for (name of folders(); track name) {
+              <option [value]="name"></option>
+            }
+          </datalist> </label
         ><label
           >Tags<input
             name="tags"

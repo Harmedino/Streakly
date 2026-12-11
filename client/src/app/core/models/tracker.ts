@@ -5,7 +5,8 @@ export interface Pause {
   start: string;
   end: string | null;
 }
-export type AutomationTrigger = 'learning' | 'jobs' | 'expenses' | 'journal' | 'planning';
+export type AutomationTrigger =
+  'learning' | 'jobs' | 'expenses' | 'journal' | 'planning' | 'savings' | 'reading';
 export interface Activity {
   id: string;
   name: string;
@@ -27,7 +28,13 @@ export interface Activity {
   restDays?: string[];
   freezes?: string[];
   pauses?: Pause[];
-  automation?: { trigger: AutomationTrigger; minimum?: number };
+  automation?: {
+    trigger: AutomationTrigger;
+    minimum?: number;
+    category?: string;
+    topic?: string;
+    hybrid?: boolean;
+  };
   pinned?: boolean;
   order?: number;
 }
@@ -46,6 +53,8 @@ export interface Todo {
   createdAt: string;
   updatedAt: string;
   scheduledDate?: string;
+  repeat?: 'daily' | 'weekly' | '';
+  nextOccurrenceId?: string;
   priority?: 'low' | 'medium' | 'high';
   completedOn?: string;
   completedAt?: string;
