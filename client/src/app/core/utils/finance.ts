@@ -220,6 +220,7 @@ export function csvReport(
 export const incomeSourceKey = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase();
 
 export function normalizeIncomeSources(life: LifeData) {
+  if (!life.incomeSources && !life.transactions.some((row) => row.kind === 'income')) return;
   const sources = (life.incomeSources ??= []);
   const names = new Map(sources.map((source) => [incomeSourceKey(source.name), source]));
   const ids = new Map(sources.map((source) => [source.id, source]));

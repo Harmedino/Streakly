@@ -244,10 +244,10 @@ export function mergeLegacy(current: AppData, incoming: AppData) {
     normalizeIncomeSources(result.life);
     normalizeIncomeSources(incoming.life!);
     const names = new Map(
-      result.life.incomeSources!.map((source) => [incomeSourceKey(source.name), source.id]),
+      (result.life.incomeSources ?? []).map((source) => [incomeSourceKey(source.name), source.id]),
     );
     const mapped = new Map<string, string>();
-    incoming.life!.incomeSources = incoming.life!.incomeSources!.filter((source) => {
+    incoming.life!.incomeSources = (incoming.life!.incomeSources ?? []).filter((source) => {
       const existing = names.get(incomeSourceKey(source.name));
       if (!existing) return true;
       mapped.set(source.id, existing);

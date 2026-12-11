@@ -1,3 +1,4 @@
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -388,8 +389,10 @@ export class Finance {
       .join('; ');
   }
   constructor() {
-    const action = this.route.snapshot.queryParamMap.get('action');
-    if (['income', 'expense', 'transfer'].includes(action ?? '')) this.open(action as Mode);
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      const action = params.get('action');
+      if (['income', 'expense', 'transfer'].includes(action ?? '')) this.open(action as Mode);
+    });
   }
   changeMonth(value: string) {
     if (/^\d{4}-(0[1-9]|1[0-2])$/.test(value) && validDate(value + '-01')) this.month.set(value);
@@ -791,8 +794,8 @@ export class Finance {
         };
         const ok = this.life.commit((draft) => {
           normalizeIncomeSources(draft);
-          const oldName = draft.incomeSources!.find((item) => item.id === source.id)?.name;
-          upsert(draft.incomeSources!, source);
+          const oldName = (draft.incomeSources ?? []).find((item) => item.id === source.id)?.name;
+          upsert((draft.incomeSources ??= []), source);
           if (oldName && oldName !== source.name) {
             for (const target of draft.targets ?? [])
               if (target.kind === 'income' && target.source === oldName)
