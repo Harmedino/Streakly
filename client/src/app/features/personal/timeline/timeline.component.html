@@ -1,0 +1,49 @@
+<header class="page-heading module-hero hero-reports">
+  <div>
+    <h1>Life timeline</h1>
+    <p>Look back at what you made, learned and finished.</p>
+  </div>
+  <button class="btn primary" (click)="choose(life.tracker.today()); span.set('day')">Today</button>
+</header>
+<div class="toolbar timeline-tools">
+  <button class="btn" aria-label="Previous timeline period" (click)="move(-1)">←</button>
+  <input
+    type="date"
+    aria-label="Timeline date"
+    [ngModel]="date()"
+    (ngModelChange)="choose($event)"
+  />
+  <button class="btn" aria-label="Next timeline period" (click)="move(1)">→</button>
+  <select aria-label="Timeline period" [ngModel]="span()" (ngModelChange)="span.set($event)">
+    <option value="day">Day</option>
+    <option value="week">Week</option>
+    <option value="month">Month</option>
+    <option value="year">Year</option>
+  </select>
+</div>
+@for (day of days(); track day[0]) {
+  <section class="timeline-day">
+    <h2>
+      {{ pretty(day[0], { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }) }}
+    </h2>
+    @for (event of day[1]; track event.id) {
+      <a
+        class="panel life-event"
+        [routerLink]="event.path.split('?')[0]"
+        [queryParams]="event.kind === 'Note' ? { note: event.id.slice(5) } : null"
+      >
+        <span class="event-kind">{{ event.kind }}</span
+        ><strong>{{ event.title }}</strong>
+        @if (event.detail) {
+          <small>{{ event.detail }}</small>
+        }
+      </a>
+    }
+  </section>
+} @empty {
+  <section class="panel spaced-panel">
+    <h2>A quiet stretch</h2>
+    <p>No entries are recorded for this period.</p>
+    <a class="text-button" routerLink="/inbox">Capture something you want to remember ↗</a>
+  </section>
+}

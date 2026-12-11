@@ -1,0 +1,83 @@
+<header class="page-heading module-hero hero-notes">
+  <div>
+    <h1>Personal inbox</h1>
+    <p>Capture a thought now. Decide where it belongs later.</p>
+  </div>
+  <button class="btn primary" (click)="editing.set(null)">New capture</button>
+</header>
+<div class="toolbar inbox-tools">
+  <div class="tabs">
+    <button
+      [class.active]="!archive()"
+      [attr.aria-pressed]="!archive()"
+      (click)="archive.set(false)"
+    >
+      Inbox
+    </button>
+    <button [class.active]="archive()" [attr.aria-pressed]="archive()" (click)="archive.set(true)">
+      Archive
+    </button>
+  </div>
+  <input
+    aria-label="Search captures"
+    placeholder="Search your captures"
+    [ngModel]="query()"
+    (ngModelChange)="query.set($event)"
+  />
+  <a class="text-button" routerLink="/timeline">Life timeline ↗</a>
+</div>
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+<div class="capture-grid">
+  @for (entry of entries(); track entry.id) {
+    <article class="panel capture-card">
+      <time [attr.datetime]="entry.createdAt">{{
+        pretty(entry.date, { day: 'numeric', month: 'short', year: 'numeric' })
+      }}</time>
+      <p>{{ entry.text }}</p>
+      @if (entry.convertedTo) {
+        <small>Moved to {{ entry.convertedTo }}</small>
+      } @else {
+        <div class="quick-actions">
+          <button class="text-button" (click)="editing.set(entry)">Edit</button>
+          <button class="text-button" (click)="change(entry, 'pin')">
+            {{ entry.pinned ? 'Unpin' : 'Pin' }}
+          </button>
+          <button class="text-button" (click)="change(entry, 'archive')">
+            {{ entry.archived ? 'Restore' : 'Archive' }}
+          </button>
+        </div>
+        @if (!entry.archived) {
+          <label
+            >Move to
+            <select
+              aria-label="Convert capture"
+              [ngModel]="''"
+              (ngModelChange)="$event && change(entry, $event)"
+            >
+              <option value="">Choose destination</option>
+              <option value="task">Today’s tasks</option>
+              <option value="note">Notes</option>
+              <option value="learning">Learning</option>
+              <option value="goal">Goals</option>
+              <option value="journal">Today’s journal</option>
+            </select>
+          </label>
+        }
+      }
+    </article>
+  } @empty {
+    <div class="panel capture-card">
+      <h2>
+        {{ query() ? 'No matching captures' : archive() ? 'Nothing archived yet' : 'A fresh page' }}
+      </h2>
+      @if (!archive() && !query()) {
+        <p>Write something you want to remember. It’ll be here when you need it.</p>
+      }
+    </div>
+  }
+</div>
+@if (editing() !== undefined) {
+  <app-capture-editor [capture]="editing() ?? undefined" (close)="editing.set(undefined)" />
+}

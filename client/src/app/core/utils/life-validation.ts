@@ -474,6 +474,29 @@ export function validateLife(
     ready.length === transfers.size,
     'Transfers must be funded by earlier receipts or transfers.',
   );
+  if (d.captures !== undefined) {
+    check(Array.isArray(d.captures) && d.captures.length <= 20000, 'Invalid inbox entries.');
+    const captureIds = new Set<string>();
+    for (const capture of d.captures) {
+      check(
+        capture &&
+          named(capture.id, 100) &&
+          !captureIds.has(capture.id) &&
+          named(capture.text, 5000) &&
+          past(capture.date) &&
+          [capture.createdAt, capture.updatedAt].every(
+            (stamp) => text(stamp, 50) && Number.isFinite(Date.parse(stamp)),
+          ) &&
+          typeof capture.pinned === 'boolean' &&
+          typeof capture.archived === 'boolean' &&
+          (capture.convertedTo === undefined ||
+            (capture.archived &&
+              ['task', 'note', 'learning', 'goal', 'journal'].includes(capture.convertedTo))),
+        'Review the inbox entry.',
+      );
+      captureIds.add(capture.id);
+    }
+  }
   validateWorkflows(d, today);
   assertFinance(d);
 }

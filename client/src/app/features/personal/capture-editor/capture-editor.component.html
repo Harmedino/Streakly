@@ -1,0 +1,23 @@
+<app-dialog [title]="capture() ? 'Edit capture' : 'Quick capture'" (close)="save(true)">
+  <form (ngSubmit)="save(true)">
+    <label
+      >What’s on your mind?
+      <textarea
+        name="capture"
+        [(ngModel)]="text"
+        (ngModelChange)="changed()"
+        maxlength="5000"
+        placeholder="A thought, an idea, something to remember…"
+        rows="7"
+      ></textarea>
+    </label>
+    <p class="helper" role="status">
+      {{ saving() ? 'Saving…' : state() || 'Your writing goes straight to your inbox.' }}
+    </p>
+    <div class="form-actions">
+      <button type="submit" class="btn primary" [disabled]="saving()">
+        {{ text.trim() ? 'Save and close' : 'Done' }}
+      </button>
+    </div>
+  </form>
+</app-dialog>

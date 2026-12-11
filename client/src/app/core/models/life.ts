@@ -196,6 +196,7 @@ export interface LearningCredit {
   baseNote: string;
 }
 export interface LifeData {
+  captures?: PersonalCapture[];
   incomeSources?: IncomeSource[];
   journeys?: LearningJourney[];
   knowledgeAttempts?: KnowledgeAttempt[];
@@ -279,4 +280,17 @@ export interface KnowledgeAttempt {
   category: string;
   date: string;
   results: KnowledgeResult[];
+}
+
+export type CaptureDestination = 'task' | 'note' | 'learning' | 'goal' | 'journal';
+
+export interface PersonalCapture {
+  id: string;
+  text: string;
+  date: string;
+  createdAt: string;
+  updatedAt: string;
+  pinned: boolean;
+  archived: boolean;
+  convertedTo?: CaptureDestination;
 }
