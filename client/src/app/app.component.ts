@@ -47,6 +47,7 @@ export class App {
     { path: '/activities', label: 'My Streaks', icon: 'flame' },
     { path: '/planner', label: 'Daily Planner', icon: 'check' },
     { path: '/learning', label: 'Learning Journal', icon: 'book' },
+    { path: '/notes', label: 'Notes', icon: 'notebook' },
     { path: '/jobs', label: 'Job Applications', icon: 'briefcase' },
     { path: '/finance', label: 'Finance', icon: 'wallet' },
     { path: '/goals', label: 'Goals', icon: 'target' },

@@ -23,7 +23,7 @@ export class Reports {
   loading = signal(false);
   error = signal('');
   private request = 0;
-  period = signal<'day' | 'week' | 'month'>('day');
+  period = signal<'day' | 'week' | 'month' | 'year'>('day');
   pretty = prettyDate;
   Math = Math;
   cash = (amount: number) => naira(amount, this.tracker.data().preferences.currency);
@@ -59,8 +59,8 @@ export class Reports {
   }
   navigate(direction: number) {
     this.date.set(
-      this.period() === 'month'
-        ? monthShift(this.date(), direction)
+      ['month', 'year'].includes(this.period())
+        ? monthShift(this.date(), direction * (this.period() === 'year' ? 12 : 1))
         : addDays(this.date(), direction * (this.period() === 'week' ? 7 : 1)),
     );
   }

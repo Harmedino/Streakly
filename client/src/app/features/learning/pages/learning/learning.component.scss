@@ -191,3 +191,75 @@
 .reader-actions .quick-actions {
   margin: 0;
 }
+
+.learning-home {
+  display: grid;
+  gap: 1rem;
+  margin-block-end: 1.5rem;
+}
+
+.journey-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 1rem;
+}
+
+.journey-card {
+  overflow: hidden;
+}
+.journey-card.selected {
+  outline: 2px solid var(--journey-color);
+}
+.journey-cover {
+  min-height: 5rem;
+  padding-inline: 1.2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: color-mix(in srgb, var(--journey-color) 16%, transparent);
+  color: var(--journey-color);
+  font-size: 2.25rem;
+}
+.journey-cover app-icon {
+  opacity: 0.65;
+  transform: rotate(-10deg);
+}
+.journey-card-body,
+.review-panel {
+  padding: 1rem;
+}
+.journey-name {
+  font-size: 1.15rem;
+  overflow-wrap: anywhere;
+}
+.revision-links,
+.note-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.note-views,
+.writing-mode {
+  padding: 0.65rem 1rem;
+}
+.note-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 0.5rem;
+}
+.note-fullscreen {
+  position: fixed;
+  z-index: 25;
+  inset: 0;
+  overflow: auto;
+  display: block;
+  background: var(--surface);
+}
+.note-fullscreen .notes-sidebar {
+  display: none;
+}
+.note-fullscreen .note-main {
+  display: block;
+  max-width: 58rem;
+  margin-inline: auto;
+}

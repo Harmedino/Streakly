@@ -22,6 +22,7 @@
     ><button [class.active]="period() === 'month'" (click)="period.set('month')">
       Monthly report
     </button>
+    <button [class.active]="period() === 'year'" (click)="period.set('year')">Yearly report</button>
   </div>
   <div class="quick-actions">
     <button class="icon-button" aria-label="Previous report period" (click)="navigate(-1)">←</button
@@ -39,6 +40,19 @@
   </div>
 }
 @if (bundle(); as r) {
+  @if (r.summary.knowledge.attempts) {
+    <section class="panel spaced-panel">
+      <h2>Knowledge practice</h2>
+      <p>
+        {{ r.summary.knowledge.attempts }} tests · {{ r.summary.knowledge.correct }} of
+        {{ r.summary.knowledge.answers }} answers correct
+      </p>
+      @if (r.summary.knowledge.revise.length) {
+        <p>Revise {{ r.summary.knowledge.revise.join(', ') }}.</p>
+      }
+      <a class="text-button" routerLink="/learning">Open revision queue ↗</a>
+    </section>
+  }
   @if (period() === 'day') {
     <header class="daily-date">
       <span class="eyebrow">{{

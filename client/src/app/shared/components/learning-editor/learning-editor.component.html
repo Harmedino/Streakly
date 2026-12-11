@@ -29,7 +29,19 @@
     <details>
       <summary>More Options</summary>
       <div class="form-grid">
-        <label>Category<input name="category" [(ngModel)]="category" maxlength="60" /></label
+        <label
+          >Category<input
+            name="category"
+            [(ngModel)]="category"
+            maxlength="60"
+            list="learning-categories"
+          />
+          <datalist id="learning-categories">
+            @for (category of categories(); track category) {
+              <option [value]="category"></option>
+            }
+          </datalist>
+        </label>
         ><label
           >Tags<input
             name="tags"

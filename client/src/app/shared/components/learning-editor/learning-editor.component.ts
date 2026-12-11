@@ -19,6 +19,18 @@ export class LearningEditor implements OnInit, OnDestroy {
   saved = output<string>();
   embedded = input(false);
   initialGoal = input('');
+  initialCategory = input('');
+  categories() {
+    const life = this.life.data();
+    return [
+      ...new Set(
+        [
+          ...(life.journeys ?? []).map((journey) => journey.name),
+          ...life.learning.map((note) => note.category),
+        ].filter(Boolean),
+      ),
+    ];
+  }
   goalId = '';
   milestoneId = '';
   title = '';
@@ -60,6 +72,7 @@ export class LearningEditor implements OnInit, OnDestroy {
       this.pinned = !!e.pinned;
     } else {
       this.goalId = this.initialGoal();
+      this.category = this.initialCategory() || 'Learning';
     }
     if (!e && this.life.tracker.api.enabled())
       void this.life.tracker.api
