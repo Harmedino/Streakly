@@ -2,7 +2,7 @@ import { defineConfig } from '@playwright/test';
 import base from './playwright.config';
 export default defineConfig({
   ...base,
-  testMatch: ['backend.spec.ts', 'workflows.spec.ts'],
+  testMatch: ['backend.spec.ts', 'workflows.spec.ts', 'personal-workspace.spec.ts'],
   testIgnore: [],
   timeout: 90000,
   use: {
