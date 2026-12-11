@@ -1,1 +1,31 @@
-// Component presentation uses the shared design tokens.
+.activity-info .habit-week {
+  display: flex;
+  align-items: center;
+  gap: 0.28rem;
+  margin-block-start: 0.4rem;
+}
+.activity-info .habit-week > i {
+  width: 0.47rem;
+  height: 0.47rem;
+  display: block;
+  border-radius: 50%;
+  background: var(--line-strong);
+  margin: 0;
+}
+.activity-info .habit-week > [data-status='completed'] {
+  background: var(--positive);
+}
+.activity-info .habit-week > [data-status='missed'] {
+  background: var(--negative);
+}
+.activity-info .habit-week > [data-status='frozen'],
+.activity-info .habit-week > [data-status='rest'] {
+  background: var(--module-planner);
+}
+.activity-info .habit-week > [data-status='partial'] {
+  background: var(--module-streaks);
+}
+.activity-info .habit-week > [data-status='upcoming'],
+.activity-info .habit-week > [data-status='unscheduled'] {
+  opacity: 0.45;
+}

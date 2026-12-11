@@ -2,7 +2,8 @@ import { DecimalPipe } from '@angular/common';
 import { Component, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Goal } from '../../../../core/models/life';
-import { goalPercent, goalTracking } from '../../../../core/utils/workflows';
+import { dayDistance } from '../../../../core/utils/dates';
+import { GOAL_PERIODS, goalPercent, goalTracking } from '../../../../core/utils/workflows';
 import { Progress } from '../../../../shared/components/progress/progress.component';
 @Component({
   selector: 'app-goal-card',
@@ -17,4 +18,23 @@ export class GoalCard {
   update = output<Goal>();
   percent = goalPercent;
   tracking = goalTracking;
+  period() {
+    return GOAL_PERIODS.find((period) => period.value === this.goal().period)?.label;
+  }
+  remaining() {
+    return this.goal().deadline ? dayDistance(this.today(), this.goal().deadline) : null;
+  }
+  milestonesDone() {
+    return this.goal().milestones.filter((milestone) => milestone.done).length;
+  }
+  icon() {
+    const icons: Record<string, string> = {
+      finance: '◆',
+      career: '↗',
+      learning: '✦',
+      health: '♥',
+      personal: '⚑',
+    };
+    return icons[this.goal().category.toLowerCase()] ?? '◎';
+  }
 }

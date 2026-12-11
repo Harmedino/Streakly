@@ -15,6 +15,17 @@
     <details [open]="!!goal()">
       <summary>More Options</summary>
       <label
+        >Goal period<select
+          name="period"
+          [(ngModel)]="value.period"
+          (ngModelChange)="updatePeriod()"
+        >
+          @for (period of periods; track period.value) {
+            <option [value]="period.value">{{ period.label }}</option>
+          }
+        </select></label
+      >
+      <label
         >Progress tracking method<select
           aria-label="Progress tracking method"
           name="tracking"
@@ -172,6 +183,7 @@
             type="date"
             name="start"
             [(ngModel)]="value.startDate"
+            (ngModelChange)="updatePeriod()"
             required /></label
         ><label
           >Status<select aria-label="Status" name="status" [(ngModel)]="value.status">

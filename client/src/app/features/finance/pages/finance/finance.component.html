@@ -1,4 +1,4 @@
-<div class="page-heading">
+<div class="page-heading module-hero hero-finance">
   <div>
     <span class="eyebrow">PERSONAL FINANCE</span>
     <h1>Your finances<span class="greeting-dot">.</span></h1>
@@ -264,6 +264,78 @@
       <p class="helper">Record your first income, expense or transfer above.</p>
     }
   </section>
+}
+@if (tab() === 'Income') {
+  <div class="section-heading module-heading">
+    <div>
+      <h2>Income sources</h2>
+      <p>Funding balances through {{ pretty(end()) }}</p>
+    </div>
+  </div>
+  <div class="module-grid income-grid">
+    @for (source of sourceCards(); track source.key) {
+      <section class="panel spaced-panel income-source-card">
+        <app-icon name="wallet" [size]="22" />
+        <h3>{{ source.name }}</h3>
+        <strong class="large-value">{{ cash(source.available) }}</strong>
+        <small>Funding remaining</small>
+        <dl class="schedule-list">
+          <div>
+            <dt>Received</dt>
+            <dd>{{ cash(source.received) }}</dd>
+          </div>
+          <div>
+            <dt>Expenses</dt>
+            <dd>{{ cash(source.spent) }}</dd>
+          </div>
+          <div>
+            <dt>Savings</dt>
+            <dd>{{ cash(source.saved) }}</dd>
+          </div>
+        </dl>
+        <div class="quick-actions">
+          <button class="btn primary" (click)="open('income', undefined, '', source.name)">
+            Add money
+          </button>
+          <button class="btn" (click)="open('expense', undefined, '', source.name)">
+            Record expense
+          </button>
+        </div>
+        <details>
+          <summary>Transaction history</summary>
+          @for (payment of source.payments; track payment.id) {
+            <div class="record-row">
+              <div>
+                <strong>{{ cash(payment.amount) }}</strong
+                ><small>{{ pretty(payment.date) }} · {{ payment.category }}</small>
+              </div>
+              <button class="text-button" (click)="open('income', payment)">Edit</button>
+              <button
+                class="text-button destructive"
+                (click)="ask('transactions', payment.id, source.name)"
+              >
+                Delete
+              </button>
+            </div>
+          }
+          @for (row of sourceHistory().get(source.key) ?? []; track row.type + row.id) {
+            <div class="record-row">
+              <div>
+                <strong>{{ row.title }}</strong
+                ><small>{{ pretty(row.date) }} · {{ row.type }}</small>
+              </div>
+              <strong>{{ cash(row.amount) }}</strong>
+            </div>
+          }
+        </details>
+      </section>
+    } @empty {
+      <app-empty
+        title="Record your first income"
+        description="Each source has a balance and an individual payment history."
+      />
+    }
+  </div>
 }
 @if (tab() === 'Income' || tab() === 'Expenses') {
   <div class="life-stats">

@@ -12,13 +12,28 @@
       {{ activity().name }}
     </h3>
     <span
-      >{{ activity().automation ? 'Automatic' : 'Manual' }} · {{ activity().category }}<i>·</i
-      >{{ blocked() ? 'Resting / paused' : schedule(activity()) }}
+      >{{
+        activity().automation?.hybrid
+          ? 'Manual + automatic'
+          : activity().automation
+            ? 'Automatic'
+            : 'Manual'
+      }}
+      · {{ activity().category }}<i>·</i>{{ blocked() ? 'Resting / paused' : schedule(activity()) }}
       @if (activity().quantityTarget > 1) {
         <i>·</i>{{ tracker.entry(activity())?.quantity || 0 }} / {{ activity().quantityTarget }}
         {{ activity().unit }}
       }
     </span>
+    @if (activity().frequency !== 'once') {
+      <span class="habit-week">
+        @for (day of week(); track day.date) {
+          <i [attr.data-status]="day.status" [title]="day.label"
+            ><span class="sr-only">{{ day.label }}</span></i
+          >
+        }
+      </span>
+    }
     @if (activity().quantityTarget > 1) {
       <span
         class="card-progress"
@@ -48,6 +63,7 @@
   ><app-streak [count]="tracker.stats(activity()).current" /><button
     class="icon-button row-note"
     aria-label="Edit progress and note"
+    [disabled]="automaticOnly(activity())"
     (click)="openRecord()"
   >
     <app-icon name="more" /></button
@@ -58,7 +74,7 @@
     type="button"
     class="text-button"
     [attr.aria-label]="'Mark a past day for ' + activity().name"
-    [disabled]="!!activity().automation"
+    [disabled]="automaticOnly(activity())"
     (click)="openHistory()"
   >
     Mark a past day

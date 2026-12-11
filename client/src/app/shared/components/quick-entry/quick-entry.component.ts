@@ -1,6 +1,7 @@
 import { Component, OnInit, inject, input, output } from '@angular/core';
 import { LifeService } from '../../../core/services/life';
-import { money } from '../../../core/utils/finance';
+import { automaticOnly } from '../../../core/utils/automation';
+import { allocateIncome, fundingOptions, incomeSources, money } from '../../../core/utils/finance';
 import { EntryForm, FormField, FormValues } from '../entry-form/entry-form.component';
 @Component({
   selector: 'app-quick-entry',
@@ -58,6 +59,10 @@ export class QuickEntry implements OnInit {
           key: 'source',
           label: mode === 'income' ? 'Income source' : 'Source / merchant',
           required: mode === 'income',
+          suggestions:
+            mode === 'income'
+              ? incomeSources(this.life.data(), today).map((source) => source.name)
+              : undefined,
         },
         {
           key: 'category',
@@ -70,6 +75,17 @@ export class QuickEntry implements OnInit {
         { key: 'accountId', label: 'Payment account', type: 'select', options: accounts },
         { key: 'description', label: 'Notes', type: 'textarea', maxLength: 1000 },
       ];
+    if (mode === 'expense')
+      this.fields.push({
+        key: 'funding',
+        label: 'Income funding',
+        type: 'select',
+        options: fundingOptions(
+          this.life.data(),
+          today,
+          this.life.tracker.data().preferences.currency,
+        ),
+      });
     if (mode === 'learning')
       this.fields = [
         { key: 'topic', label: 'Learning topic', required: true, maxLength: 200 },
@@ -95,6 +111,7 @@ export class QuickEntry implements OnInit {
               .active()
               .filter(
                 (a) =>
+                  !a.automation &&
                   a.frequency !== 'once' &&
                   (a.progressType === 'duration' || a.quantityTarget === 1),
               )
@@ -109,10 +126,13 @@ export class QuickEntry implements OnInit {
           label: 'Streak activity',
           type: 'select',
           required: true,
-          options: this.life.tracker.active().map((a) => ({
-            value: a.id,
-            label: a.name + ' · target ' + a.quantityTarget + ' ' + a.unit,
-          })),
+          options: this.life.tracker
+            .active()
+            .filter((a) => !automaticOnly(a))
+            .map((a) => ({
+              value: a.id,
+              label: a.name + ' · target ' + a.quantityTarget + ' ' + a.unit,
+            })),
         },
         { key: 'date', label: 'Completion date', type: 'date', required: true, max: today },
         {
@@ -128,7 +148,7 @@ export class QuickEntry implements OnInit {
       ];
     const primary: Record<string, string[]> = {
       income: ['amount', 'source'],
-      expense: ['amount', 'category', 'description'],
+      expense: ['amount', 'category', 'description', 'funding'],
       learning: ['description'],
       progress: ['activityId', 'quantity'],
     };
@@ -158,6 +178,17 @@ export class QuickEntry implements OnInit {
           accountId: s('accountId'),
           toAccountId: '',
           description: s('description'),
+          funding:
+            mode === 'expense' && s('funding')
+              ? allocateIncome(
+                  this.life.data(),
+                  s('funding'),
+                  money(s('amount')),
+                  s('date'),
+                  this.life.tracker.today(),
+                  '',
+                )
+              : undefined,
         });
       if (mode === 'learning')
         saved = this.life.saveLearning({

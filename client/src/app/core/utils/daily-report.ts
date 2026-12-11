@@ -127,7 +127,7 @@ export function dailyReport(
       detail: note.minutes ? note.minutes + ' recorded minutes' : undefined,
     });
   for (const job of life.jobs) {
-    if (job.date === date)
+    if (job.status !== 'Wishlist' && job.date === date)
       completed.push({
         id: 'job:' + job.id,
         title: job.company + ' · ' + job.position,
@@ -302,7 +302,7 @@ export function dailyReport(
       streaksMissed: attention.filter((e) => e.kind === 'Streak' && e.status === 'Missed').length,
       streaksPending: attention.filter((e) => e.kind === 'Streak' && e.status === 'Pending').length,
       learning: learning.length,
-      applications: life.jobs.filter((j) => j.date === date).length,
+      applications: life.jobs.filter((j) => j.status !== 'Wishlist' && j.date === date).length,
       expenses: life.transactions.filter((t) => t.kind === 'expense' && t.date === date).length,
       goalsProgressed: new Set(completed.filter((e) => e.goalId).map((e) => e.goalId)).size,
     },
@@ -311,7 +311,7 @@ export function dailyReport(
 export type DailyReport = ReturnType<typeof dailyReport>;
 export function reportBundle(
   data: AppData,
-  period: 'day' | 'week' | 'month',
+  period: 'day' | 'week' | 'month' | 'year',
   date: string,
   today = todayKey(data.preferences.timeZone),
 ) {

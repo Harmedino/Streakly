@@ -50,3 +50,40 @@
 .completed .goal-title {
   color: var(--muted);
 }
+
+.goal-card {
+  border-block-start: 3px solid var(--module-goals);
+}
+.goal-category {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-weight: 650;
+}
+.goal-category i {
+  display: grid;
+  place-items: center;
+  border-radius: 0.6rem;
+  width: 2rem;
+  height: 2rem;
+  font-style: normal;
+  background: color-mix(in srgb, var(--module-goals) 15%, transparent);
+  color: var(--module-goals);
+}
+.goal-ring {
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: conic-gradient(var(--module-goals) var(--goal-progress, 0%), var(--line) 0);
+}
+.goal-ring span {
+  display: grid;
+  place-items: center;
+  width: 2.8rem;
+  height: 2.8rem;
+  border-radius: 50%;
+  background: var(--surface);
+}

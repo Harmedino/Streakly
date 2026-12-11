@@ -1,9 +1,17 @@
-import { Component, inject, input, signal } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Activity } from '../../../core/models/tracker';
 import { TrackerService } from '../../../core/services/tracker';
-import { addDays } from '../../../core/utils/dates';
-import { isFrozen, isPaused, isRest, scheduleLabel } from '../../../core/utils/streaks';
+import { automaticOnly } from '../../../core/utils/automation';
+import { addDays, prettyDate, weekStart } from '../../../core/utils/dates';
+import {
+  calendarStatus,
+  isFrozen,
+  isPaused,
+  isRest,
+  scheduleLabel,
+  STATUS_LABELS,
+} from '../../../core/utils/streaks';
 import { Icon } from '../icon/icon.component';
 import { MarkStreak } from '../mark-streak/mark-streak.component';
 import { RecordForm } from '../record-form/record-form.component';
@@ -29,6 +37,23 @@ export class ActivityCard {
   tracker = inject(TrackerService);
   record = signal(false);
   recordDate = signal(this.tracker.today());
+  automaticOnly = automaticOnly;
+  week = computed(() => {
+    const today = this.tracker.today();
+    const start = weekStart(today);
+    const entries = this.tracker
+      .data()
+      .completions.filter((entry) => entry.activityId === this.activity().id);
+    return Array.from({ length: 7 }, (_, offset) => {
+      const date = addDays(start, offset);
+      const status = calendarStatus(this.activity(), entries, date, today);
+      return {
+        date,
+        status,
+        label: prettyDate(date, { weekday: 'long' }) + ' · ' + STATUS_LABELS[status],
+      };
+    });
+  });
   openRecord(date?: string) {
     this.tracker.refreshToday();
     this.recordDate.set(date ?? this.tracker.today());

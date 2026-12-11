@@ -407,3 +407,19 @@
     letter-spacing: -0.8px;
   }
 }
+
+.income-grid {
+  margin-block-end: 1.5rem;
+}
+.income-source-card {
+  border-block-start: 3px solid #16a77d;
+
+  > small {
+    display: block;
+    color: var(--muted);
+  }
+
+  details {
+    margin-block-start: 1rem;
+  }
+}

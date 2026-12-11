@@ -29,6 +29,8 @@
         >Tracking mode<select aria-label="Tracking mode" name="trackingMode" [(ngModel)]="tracking">
           <option value="">Manual check-in</option>
           <option value="learning">Automatic · learning notes</option>
+          <option value="reading">Automatic · reading log</option>
+          <option value="savings">Automatic · savings contributions</option>
           <option value="jobs">Automatic · job applications</option>
           <option value="expenses">Automatic · expenses recorded</option>
           <option value="journal">Automatic · journal entries</option>
@@ -37,12 +39,35 @@
       >
       @if (tracking) {
         <label
+          ><input type="checkbox" name="hybrid" [(ngModel)]="hybrid" /> Also allow manual
+          check-ins</label
+        >
+        @if (['learning', 'reading', 'expenses', 'savings'].includes(tracking)) {
+          <label
+            >{{ tracking === 'savings' ? 'Savings goal name' : 'Category' }} · optional
+            <input
+              name="ruleCategory"
+              [(ngModel)]="ruleCategory"
+              maxlength="60"
+              [placeholder]="tracking === 'reading' ? 'Reading' : 'All categories'"
+            />
+          </label>
+        }
+        @if (tracking === 'learning' || tracking === 'reading') {
+          <label
+            >Exact note topic · optional<input
+              name="ruleTopic"
+              [(ngModel)]="ruleTopic"
+              maxlength="200"
+          /></label>
+        }
+        <label
           >Minimum recorded
           {{
-            tracking === 'learning'
+            tracking === 'learning' || tracking === 'reading'
               ? 'minutes (0 = any note)'
-              : tracking === 'expenses'
-                ? 'spending amount (0 = any expense)'
+              : monetary(tracking)
+                ? 'amount (0 = any qualifying amount)'
                 : 'activities (0 = any record)'
           }}<input
             type="number"

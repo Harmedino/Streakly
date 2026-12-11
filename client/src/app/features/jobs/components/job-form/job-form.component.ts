@@ -2,7 +2,7 @@ import { Component, OnInit, inject, input, output, signal } from '@angular/core'
 import { FormsModule } from '@angular/forms';
 import { JobApplication } from '../../../../core/models/life';
 import { LifeService } from '../../../../core/services/life';
-import { JOB_STATUSES } from '../../../../core/utils/workflows';
+import { JOB_STATUSES, normalizeJob, validateJob } from '../../../../core/utils/jobs';
 import { Dialog } from '../../../../shared/components/dialog/dialog.component';
 @Component({
   selector: 'app-job-form',
@@ -38,15 +38,14 @@ export class JobForm implements OnInit {
   }
   async save() {
     this.error.set('');
-    if (
-      this.life.saveJob({
-        ...this.value,
-        company: this.value.company.trim(),
-        position: this.value.position.trim(),
-      }) &&
-      (await this.tracker.settled())
-    )
-      this.close.emit();
+    const job = normalizeJob(this.value, this.tracker.today());
+    try {
+      validateJob(job, this.tracker.today());
+    } catch (error) {
+      this.error.set((error as Error).message);
+      return;
+    }
+    if (this.life.saveJob(job) && (await this.tracker.settled())) this.close.emit();
     else
       this.error.set(
         this.life.error() ||

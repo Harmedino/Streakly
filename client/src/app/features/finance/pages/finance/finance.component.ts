@@ -20,6 +20,10 @@ import {
 } from '../../../../core/utils/dates';
 import {
   accountBalance,
+  allocateIncome,
+  fundingOptions,
+  incomeSources,
+  incomeSourceKey,
   csvReport,
   dueRecurring,
   financeTotals,
@@ -141,6 +145,44 @@ export class Finance {
     this.life.data().transactions.filter((t) => t.date >= this.start() && t.date <= this.end()),
   );
   expenses = computed(() => groupMoney(this.monthRecords(), 'expense'));
+  sourceCards = computed(() => incomeSources(this.life.data(), this.end()));
+  sourceHistory = computed(() => {
+    const life = this.life.data();
+    const ids = new Map(
+      life.transactions
+        .filter((t) => t.kind === 'income')
+        .map((t) => [t.id, incomeSourceKey(t.source)]),
+    );
+    const history = new Map<
+      string,
+      { date: string; title: string; amount: number; id: string; type: 'expense' | 'savings' }[]
+    >();
+    const rows = [
+      ...life.transactions
+        .filter((t) => t.kind === 'expense')
+        .map((t) => ({ ...t, title: t.description || t.category, type: 'expense' as const })),
+      ...life.contributions.map((c) => ({
+        ...c,
+        title: life.savingsGoals.find((g) => g.id === c.goalId)?.name || 'Savings',
+        type: 'savings' as const,
+      })),
+    ]
+      .filter((row) => row.date <= this.end())
+      .sort((a, b) => b.date.localeCompare(a.date));
+    for (const row of rows) {
+      const totals = new Map<string, number>();
+      for (const split of row.funding ?? []) {
+        const key = ids.get(split.incomeId);
+        if (key) totals.set(key, (totals.get(key) ?? 0) + split.amount);
+      }
+      for (const [key, amount] of totals) {
+        const items = history.get(key) ?? [];
+        items.push({ date: row.date, title: row.title, amount, id: row.id, type: row.type });
+        history.set(key, items);
+      }
+    }
+    return history;
+  });
   sources = computed(() => groupMoney(this.monthRecords(), 'income', 'source'));
   records = computed(() =>
     this.life
@@ -256,6 +298,7 @@ export class Finance {
     record?:
       Account | Transaction | Budget | SavingsGoal | SavingsContribution | RecurringTransaction,
     goalId = '',
+    source = '',
   ) {
     this.life.error.set('');
     const r = record as unknown as FormValues | undefined;
@@ -308,6 +351,15 @@ export class Finance {
             mode === 'income' ? 'Income source' : 'Source / merchant',
             'text',
             mode === 'income',
+            mode === 'income'
+              ? {
+                  maxLength: 120,
+                  suggestions: incomeSources(this.life.data(), this.tracker.today()).map(
+                    (s) => s.name,
+                  ),
+                  hint: 'Choose an existing source or type a new name.',
+                }
+              : {},
           ),
           field('category', 'Category', 'text', true, {
             maxLength: 60,
@@ -419,10 +471,31 @@ export class Finance {
         }),
       ];
     }
+    if (mode === 'income' && source) values['source'] = source;
+    if (mode === 'expense' || mode === 'contribution') {
+      const today = this.tracker.today();
+      const life = this.life.data();
+      const existing = (record as Transaction | SavingsContribution | undefined)?.funding;
+      const options = [
+        ...(existing?.length ? [{ value: 'keep', label: 'Keep existing funding' }] : []),
+        ...fundingOptions(
+          life,
+          today,
+          this.tracker.data().preferences.currency,
+          String(r?.['id'] ?? ''),
+        ),
+      ];
+      values['funding'] = source
+        ? 'source:' + incomeSourceKey(source)
+        : existing?.length
+          ? 'keep'
+          : '';
+      fields.push(field('funding', 'Income funding', 'select', false, { options }));
+    }
     if (['income', 'expense', 'account', 'savings', 'budget'].includes(mode)) {
       const basics: Record<string, string[]> = {
         income: ['amount', 'source'],
-        expense: ['amount', 'category', 'description'],
+        expense: ['amount', 'category', 'description', 'funding'],
         account: ['name', 'openingBalance'],
         savings: ['name', 'target'],
         budget: ['amount', 'category'],
@@ -463,6 +536,47 @@ export class Finance {
     try {
       let saved = false;
       const mode = e.mode;
+      const life = this.life.data();
+      const funding = (amount: number, previous: Transaction['funding']) => {
+        const choice = str('funding');
+        if (!choice) return undefined;
+        if (choice === 'keep') {
+          const original =
+            e.mode === 'expense'
+              ? life.transactions.find((r) => r.id === e.id)
+              : life.contributions.find((r) => r.id === e.id);
+          if (!original || !previous?.length || original.amount === amount) return previous;
+          const allocated = previous.reduce((total, part) => total + Math.abs(part.amount), 0);
+          if (Math.sign(amount) !== Math.sign(original.amount))
+            throw new Error('Choose new funding when changing the allocation type.');
+          if (e.mode === 'expense' && allocated === original.amount) {
+            const keys = new Set(
+              previous.map(({ incomeId }) =>
+                incomeSourceKey(life.transactions.find((row) => row.id === incomeId)!.source),
+              ),
+            );
+            if (keys.size === 1)
+              return allocateIncome(
+                life,
+                'source:' + [...keys][0],
+                amount,
+                str('date'),
+                this.tracker.today(),
+                e.id,
+              );
+          }
+          if (allocated > Math.abs(amount))
+            throw new Error(
+              'Choose funding for the new amount, or adjust the existing splits first.',
+            );
+          return previous;
+        }
+        if (amount < 0)
+          throw new Error(
+            'To release linked funding, use the allocation editor to select the original payments.',
+          );
+        return allocateIncome(life, choice, amount, str('date'), this.tracker.today(), e.id);
+      };
       if (mode === 'account')
         saved = this.life.saveAccount({
           id: e.id,
@@ -493,7 +607,10 @@ export class Finance {
           date: str('date'),
           amount: money(str('amount')) * (str('direction') === 'withdraw' ? -1 : 1),
           note: str('note'),
-          funding: this.life.data().contributions.find((c) => c.id === e.id)?.funding,
+          funding: funding(
+            money(str('amount')) * (str('direction') === 'withdraw' ? -1 : 1),
+            life.contributions.find((c) => c.id === e.id)?.funding,
+          ),
         });
       if (mode === 'recurring') {
         const old = this.life.data().recurring.find((r) => r.id === e.id);
@@ -517,12 +634,17 @@ export class Finance {
           kind: mode,
           amount: money(str('amount')),
           date: str('date'),
-          source: str('source'),
+          source:
+            mode === 'income'
+              ? (incomeSources(life, this.tracker.today()).find(
+                  (s) => s.key === incomeSourceKey(str('source')),
+                )?.name ?? str('source'))
+              : str('source'),
           category: mode === 'transfer' ? 'Transfer' : str('category'),
           description: str('description'),
           accountId: str('accountId'),
           toAccountId: mode === 'transfer' ? str('toAccountId') : '',
-          ...(old?.funding ? { funding: old.funding } : {}),
+          funding: mode === 'expense' ? funding(money(str('amount')), old?.funding) : undefined,
           ...(old?.recurringId ? { recurringId: old.recurringId, occurrence: old.occurrence } : {}),
         };
         if (mode !== 'transfer' && v['recurring']) {

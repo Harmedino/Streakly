@@ -2,6 +2,7 @@ import { LifeData } from '../models/life';
 import { Activity } from '../models/tracker';
 import { dateKey, validDate } from './dates';
 import { assertFinance } from './finance';
+import { normalizeJob, validateJob } from './jobs';
 import { noteHasContent } from './note-content';
 import { validateWorkflows } from './workflow-validation';
 function check(value: unknown, message: string): asserts value {
@@ -178,6 +179,7 @@ export function validateLife(
         (Array.isArray(e.tags) && e.tags.length <= 30 && e.tags.every((t) => named(t, 40))),
       'Use up to 30 tags of 40 characters each.',
     );
+    check(e.favorite === undefined || typeof e.favorite === 'boolean', 'Invalid note favorite.');
     check(e.pinned === undefined || typeof e.pinned === 'boolean', 'Invalid note pin.');
     for (const stamp of [e.createdAt, e.updatedAt])
       check(
@@ -196,18 +198,11 @@ export function validateLife(
     );
     credits.add(key);
   }
-  for (const j of d.jobs)
-    check(
-      named(j.company) &&
-        named(j.position) &&
-        past(j.date) &&
-        url(j.link) &&
-        ['Applied', 'Assessment', 'Interview', 'Rejected', 'Offer', 'Withdrawn'].includes(
-          j.status,
-        ) &&
-        text(j.notes, 5000),
-      'Invalid job application.',
-    );
+  d.jobs = d.jobs.map((job) => {
+    const normalized = normalizeJob(job, today);
+    validateJob(normalized, today);
+    return normalized;
+  });
   for (const g of d.goals) {
     check(
       named(g.title, 200) &&
@@ -341,6 +336,52 @@ export function validateLife(
       total >= 0 && total <= d.transactions.find((t) => t.id === id)!.amount,
       'Income funding cannot be spent or saved twice. Release or adjust linked allocations first.',
     );
+  if (d.journeys !== undefined) {
+    check(Array.isArray(d.journeys) && d.journeys.length <= 1000, 'Invalid learning journeys.');
+    const ids = new Set<string>();
+    const names = new Set<string>();
+    for (const journey of d.journeys) {
+      check(
+        journey &&
+          named(journey.id, 100) &&
+          !ids.has(journey.id) &&
+          named(journey.name, 60) &&
+          !names.has(journey.name.trim().toLowerCase()) &&
+          text(journey.objective, 2000) &&
+          url(journey.resource) &&
+          /^#[0-9a-f]{6}$/i.test(journey.color) &&
+          named(journey.icon, 12),
+        'Review the learning journey details.',
+      );
+      ids.add(journey.id);
+      names.add(journey.name.trim().toLowerCase());
+    }
+  }
+  if (d.knowledgeAttempts !== undefined) {
+    check(
+      Array.isArray(d.knowledgeAttempts) && d.knowledgeAttempts.length <= 10000,
+      'Invalid knowledge history.',
+    );
+    const ids = new Set<string>();
+    for (const attempt of d.knowledgeAttempts) {
+      check(
+        attempt &&
+          named(attempt.id, 100) &&
+          !ids.has(attempt.id) &&
+          text(attempt.category, 60) &&
+          past(attempt.date) &&
+          Array.isArray(attempt.results) &&
+          attempt.results.length > 0 &&
+          attempt.results.length <= 20 &&
+          attempt.results.every(
+            (r) =>
+              r && named(r.noteId, 100) && named(r.topic, 200) && typeof r.correct === 'boolean',
+          ),
+        'Invalid knowledge test results.',
+      );
+      ids.add(attempt.id);
+    }
+  }
   validateWorkflows(d, today);
   assertFinance(d);
 }

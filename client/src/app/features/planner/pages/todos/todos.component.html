@@ -1,11 +1,52 @@
-<div class="page-heading">
+<div class="page-heading module-hero hero-planner">
   <div>
     <span class="eyebrow">PLAN WITH INTENTION</span>
     <h1>Daily planner<span class="greeting-dot">.</span></h1>
-    <p>A clear head. A considered day. One task at a time.</p>
+    <p>
+      {{ pretty(tracker.today(), { weekday: 'long', month: 'long', day: 'numeric' }) }} · Your
+      schedule and priorities
+    </p>
   </div>
   <span class="pill">{{ remaining() }} {{ remaining() === 1 ? 'task' : 'tasks' }} to go</span>
 </div>
+<div class="module-tabs" aria-label="Planner views">
+  <button [class.active]="view() === 'tasks'" (click)="chooseView('tasks')">Tasks</button>
+  <button [class.active]="view() === 'today'" (click)="chooseView('today')">My Day</button>
+  <button [class.active]="view() === 'week'" (click)="chooseView('week')">Week</button>
+  <button [class.active]="view() === 'calendar'" (click)="chooseView('calendar')">Calendar</button>
+  <button [class.active]="view() === 'timeline'" (click)="chooseView('timeline')">Timeline</button>
+</div>
+@if (view() === 'today') {
+  <section class="panel planner-brief">
+    <div>
+      <h2>Hello, {{ tracker.data().preferences.name || 'friend' }}</h2>
+      <p>
+        {{ todayTasks().filter(isDoneTask).length }} of {{ todayTasks().length }} scheduled tasks
+        complete
+      </p>
+      <app-progress [value]="dailyProgress()" />
+    </div>
+    <div>
+      <h3>Habits and next actions</h3>
+      @for (item of myDayItems(); track item.id) {
+        <a [routerLink]="item.path"
+          >{{ item.title }} <small>{{ item.kind }} · {{ item.status }}</small></a
+        >
+      } @empty {
+        <p class="helper">Your habits, learning, follow-ups and goal activity appear here.</p>
+      }
+    </div>
+    <div>
+      <h3>Prepare for tomorrow</h3>
+      @for (task of timeline(); track task.id) {
+        @if (!task.done && (task.scheduledDate || task.dueDate) === tomorrowDate()) {
+          <p>{{ task.title }}</p>
+        }
+      }
+      <a class="text-button" routerLink="/reports">Open today’s report ↗</a>
+    </div>
+  </section>
+}
 <div class="planner-workspace">
   <aside class="planner-capture">
     <section class="panel todo-composer">
@@ -25,6 +66,13 @@
         /></label>
         <details [open]="!!goalId">
           <summary>More Options</summary>
+          <label
+            >Repeat<select name="repeat" [(ngModel)]="repeat">
+              <option value="">Never</option>
+              <option value="daily">Daily</option>
+              <option value="weekly">Weekly</option>
+            </select></label
+          >
           <label class="task-date"
             >Due date <span class="optional">optional</span
             ><input
@@ -92,6 +140,43 @@
     </section>
   </aside>
   <div class="planner-agenda">
+    @if (view() === 'week' || view() === 'calendar') {
+      <div class="planner-calendar" tabindex="0" aria-label="Task calendar">
+        @for (day of week(); track day.date) {
+          <section class="panel planner-day" [class.is-today]="day.date === tracker.today()">
+            <button class="text-button" (click)="scheduledDate = day.date">
+              {{ pretty(day.date, { weekday: 'short', day: 'numeric' }) }}
+            </button>
+            @for (task of day.tasks; track task.id) {
+              <button
+                class="text-button"
+                [class.calendar-done]="task.done"
+                (click)="chooseView('tasks'); filter.set('all'); edit(task)"
+              >
+                {{ task.title }}
+              </button>
+            }
+          </section>
+        }
+      </div>
+    } @else if (view() === 'timeline') {
+      <section class="panel planner-timeline">
+        <h2>Scheduled work</h2>
+        @for (task of timeline(); track task.id) {
+          <div>
+            <time>{{ pretty(task.scheduledDate || task.dueDate) }}</time>
+            <button
+              class="text-button"
+              (click)="chooseView('tasks'); filter.set('all'); edit(task)"
+            >
+              {{ task.title }}
+            </button>
+          </div>
+        } @empty {
+          <p class="helper">Schedule a task to place it on your timeline.</p>
+        }
+      </section>
+    }
     <div class="planner-scope">
       <label
         >Show tasks<select
@@ -102,6 +187,7 @@
           <option value="all">All dates</option>
           <option value="today">Today</option>
           <option value="overdue">Missed / overdue</option>
+          <option value="unscheduled">Unscheduled</option>
           <option value="upcoming">Upcoming</option>
         </select></label
       >
@@ -165,6 +251,13 @@
                   <option value="low">Low</option>
                   <option value="medium">Medium</option>
                   <option value="high">High</option>
+                </select></label
+              >
+              <label
+                >Repeat<select name="editRepeat" [(ngModel)]="editRepeat">
+                  <option value="">Never</option>
+                  <option value="daily">Daily</option>
+                  <option value="weekly">Weekly</option>
                 </select></label
               >
               <label
