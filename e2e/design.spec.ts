@@ -253,7 +253,15 @@ for (const width of [1440, 768, 390, 320])
           });
       }
       await page.goto('/finance');
-      for (const tab of ['Income', 'Expenses', 'Budgets', 'Savings', 'Accounts', 'Reports']) {
+      for (const tab of [
+        'Income Sources',
+        'Transactions',
+        'Expenses',
+        'Budgets & Targets',
+        'Savings',
+        'Accounts',
+        'Analytics',
+      ]) {
         await page.getByRole('button', { name: tab, exact: true }).click();
         expect(
           await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
