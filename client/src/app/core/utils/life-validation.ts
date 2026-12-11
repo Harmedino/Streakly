@@ -260,6 +260,17 @@ export function validateLife(
         (j.mood === null || (Number.isInteger(j.mood) && j.mood >= 1 && j.mood <= 5)),
       'Invalid or duplicate journal day.',
     );
+    check(
+      (j.title === undefined || text(j.title, 120)) &&
+        (j.tags === undefined ||
+          (Array.isArray(j.tags) &&
+            j.tags.length <= 20 &&
+            j.tags.every((tag) => named(tag, 40)))) &&
+        (j.favorite === undefined || typeof j.favorite === 'boolean') &&
+        (j.format === undefined || j.format === 'html') &&
+        (j.voiceId === undefined || (text(j.voiceId, 24) && /^[0-9a-f]{24}$/i.test(j.voiceId))),
+      'Review the journal title, tags or voice recording.',
+    );
     journals.add(j.date);
   }
   check(
@@ -503,6 +514,69 @@ export function validateLife(
       entry.cover === undefined || WORKSPACE_COVERS.some((cover) => cover.value === entry.cover),
       'Choose a valid cover illustration.',
     );
+  const vocabularyIds = new Set<string>();
+  const uniqueWords = new Set<string>();
+  check(
+    d.vocabulary === undefined || (Array.isArray(d.vocabulary) && d.vocabulary.length <= 5000),
+    'Invalid vocabulary library.',
+  );
+  for (const word of d.vocabulary ?? []) {
+    check(
+      word &&
+        named(word.id, 100) &&
+        !vocabularyIds.has(word.id) &&
+        named(word.word, 120) &&
+        named(word.language, 35) &&
+        /^[a-z]{2,8}(-[a-z0-9]{2,8})*$/i.test(word.language) &&
+        named(word.meaning, 500) &&
+        past(word.createdOn) &&
+        [word.pronunciation, word.transliteration].every(
+          (value) => value === undefined || text(value, 200),
+        ) &&
+        [word.example, word.notes].every((value) => value === undefined || text(value, 1000)) &&
+        (word.difficulty === undefined || ['easy', 'medium', 'hard'].includes(word.difficulty)) &&
+        (word.journeyId === undefined ||
+          (text(word.journeyId, 100) &&
+            (!word.journeyId || d.journeys?.some((journey) => journey.id === word.journeyId)))),
+      'Review the vocabulary word, language and meaning.',
+    );
+    const key =
+      word.language.toLowerCase() + ':' + word.word.normalize('NFKC').trim().toLowerCase();
+    check(!uniqueWords.has(key), 'This word already exists in this language.');
+    uniqueWords.add(key);
+    vocabularyIds.add(word.id);
+  }
+  const practiceIds = new Set<string>();
+  check(
+    d.vocabularyPractice === undefined ||
+      (Array.isArray(d.vocabularyPractice) && d.vocabularyPractice.length <= 20000),
+    'Invalid vocabulary practice.',
+  );
+  for (const item of d.vocabularyPractice ?? []) {
+    check(
+      item &&
+        named(item.id, 100) &&
+        !practiceIds.has(item.id) &&
+        vocabularyIds.has(item.wordId) &&
+        past(item.date) &&
+        typeof item.correct === 'boolean' &&
+        Number.isInteger(item.seconds) &&
+        item.seconds >= 0 &&
+        item.seconds <= 1800 &&
+        [
+          'flashcards',
+          'meaning',
+          'spelling',
+          'listening',
+          'speaking',
+          'translation',
+          'sentence',
+          'revision',
+        ].includes(item.mode),
+      'Review the vocabulary practice result.',
+    );
+    practiceIds.add(item.id);
+  }
   validateWorkflows(d, today);
   assertFinance(d);
 }

@@ -3,6 +3,7 @@ import { addDays, datesBetween, monthStart, todayKey } from './dates';
 import { financeTotals, groupMoney } from './finance';
 import { lifeReport, previousRange, reportRange } from './life-reports';
 import { completeOn, dueOn, missedOn, periods } from './streaks';
+import { zonedTaskStart } from './task-time';
 import { goalPercent } from './workflows';
 export interface ReportItem {
   id: string;
@@ -62,7 +63,12 @@ export function dailyReport(
         kind: 'Task',
         date: day,
         path: '/planner',
-        status: day < date ? 'Overdue' : pending,
+        status:
+          day < date
+            ? 'Overdue'
+            : date === today && zonedTaskStart(task, data.preferences.timeZone) > Date.now()
+              ? 'Upcoming'
+              : pending,
         taskId: task.id,
         detail: day < date ? 'Scheduled ' + day : undefined,
       });
@@ -294,6 +300,7 @@ export function dailyReport(
     },
     overview: {
       tasksCompleted: completed.filter((e) => e.kind === 'Task').length,
+      tasksUpcoming: attention.filter((e) => e.kind === 'Task' && e.status === 'Upcoming').length,
       tasksPending: attention.filter((e) => e.kind === 'Task' && e.status === 'Pending').length,
       tasksMissed: attention.filter(
         (e) => e.kind === 'Task' && ['Missed', 'Overdue'].includes(e.status),

@@ -34,6 +34,7 @@
       label="Note content"
       placeholder="What did you learn? Start writing…"
     />
+    <app-voice-recorder (transcript)="addTranscript($event)" />
     <details>
       <summary>More Options</summary>
       <div class="form-grid">

@@ -129,6 +129,14 @@ export class ApiService {
   }
   async logout() {
     try {
+      const registration = await navigator.serviceWorker?.getRegistration().catch(() => undefined);
+      const subscription = await registration?.pushManager?.getSubscription().catch(() => null);
+      if (subscription) {
+        await this.request('/push/subscriptions', 'DELETE', {
+          endpoint: subscription.endpoint,
+        }).catch(() => {});
+        await subscription.unsubscribe().catch(() => {});
+      }
       await this.request('/auth/logout', 'POST', {});
       this.user.set(null);
       this.expired.set(false);

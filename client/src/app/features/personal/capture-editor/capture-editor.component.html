@@ -11,6 +11,7 @@
         rows="7"
       ></textarea>
     </label>
+    <app-voice-recorder (transcript)="text = text ? text + '\n' + $event : $event; changed()" />
     <p class="helper" role="status">
       {{ saving() ? 'Saving…' : state() || 'Your writing goes straight to your inbox.' }}
     </p>

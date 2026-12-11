@@ -125,14 +125,33 @@
     <section id="reminders" class="panel settings-section">
       <span class="eyebrow">A LITTLE NUDGE</span>
       <h2>Your reminders</h2>
-      <p class="muted">
-        Set a time inside each activity. Reminders run while Streakly is open. There is no push
-        service, so alerts are not reliable when the app is closed.
+      <p>
+        The open app can play a reminder sound. Background notifications use Web Push when
+        configured and allowed. On iPhone, install Streakly to your Home Screen before enabling
+        push. Your device controls lock-screen sound, mute and Do Not Disturb.
       </p>
-      <p class="helper">
-        Notification permission: {{ reminders.permission() }}. If notifications are blocked or
-        unavailable, reminders appear inside the app.
-      </p>
+      <p class="helper">Browser permission {{ reminders.permission() }}.</p>
+      <label
+        >Reminder sound<select
+          aria-label="Reminder sound"
+          [ngModel]="tracker.data().preferences.reminderSound ?? 'chime'"
+          (ngModelChange)="reminders.setSound($event)"
+        >
+          <option value="chime">Chime</option>
+          <option value="pulse">Pulse</option>
+          <option value="silent">Silent</option>
+        </select></label
+      >
+      <div class="quick-actions">
+        <button class="btn" (click)="reminders.audioPreview()">Test sound</button>
+        <button class="btn" (click)="reminders.testNotification()">Test notification</button>
+        <button class="btn" (click)="reminders.enablePush()">
+          Enable background notifications
+        </button>
+      </div>
+      @if (reminders.pushState()) {
+        <p class="helper" role="status">{{ reminders.pushState() }}</p>
+      }
       @if (tracker.data().preferences.remindersEnabled) {
         <button class="btn" (click)="reminders.disable()">Disable reminders</button>
       } @else {

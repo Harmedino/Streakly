@@ -115,6 +115,12 @@ export interface FollowUp {
   completedAt?: string;
 }
 export interface JobApplication {
+  arrangement?: 'remote' | 'hybrid' | 'on-site';
+  employment?: string;
+  platform?: string;
+  description?: string;
+  contact?: string;
+  tags?: string[];
   id: string;
   company: string;
   position: string;
@@ -168,6 +174,11 @@ export interface Goal {
   completedAt?: string;
 }
 export interface JournalEntry {
+  title?: string;
+  tags?: string[];
+  favorite?: boolean;
+  format?: 'html';
+  voiceId?: string;
   cover?: WorkspaceCover;
   id: string;
   date: string;
@@ -200,6 +211,8 @@ export interface LearningCredit {
   baseNote: string;
 }
 export interface LifeData {
+  vocabulary?: VocabularyWord[];
+  vocabularyPractice?: VocabularyPractice[];
   captures?: PersonalCapture[];
   incomeSources?: IncomeSource[];
   journeys?: LearningJourney[];
@@ -298,4 +311,37 @@ export interface PersonalCapture {
   pinned: boolean;
   archived: boolean;
   convertedTo?: CaptureDestination;
+}
+
+export type VocabularyMode =
+  | 'flashcards'
+  | 'meaning'
+  | 'spelling'
+  | 'listening'
+  | 'speaking'
+  | 'translation'
+  | 'sentence'
+  | 'revision';
+
+export interface VocabularyWord {
+  id: string;
+  word: string;
+  language: string;
+  meaning: string;
+  pronunciation?: string;
+  transliteration?: string;
+  example?: string;
+  notes?: string;
+  difficulty?: 'easy' | 'medium' | 'hard';
+  journeyId?: string;
+  createdOn: string;
+}
+
+export interface VocabularyPractice {
+  id: string;
+  wordId: string;
+  date: string;
+  mode: VocabularyMode;
+  correct: boolean;
+  seconds: number;
 }

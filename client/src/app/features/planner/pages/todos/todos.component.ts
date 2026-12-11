@@ -1,8 +1,12 @@
+import { VoiceRecorder } from '../../../../shared/components/voice-recorder/voice-recorder.component';
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { Todo } from '../../../../core/models/tracker';
+import { Todo, TodoSchedule } from '../../../../core/models/tracker';
+import { ReminderService } from '../../../../core/services/reminders';
+import { taskClock, zonedTaskStart } from '../../../../core/utils/task-time';
 import { TrackerService } from '../../../../core/services/tracker';
 import {
   addDays,
@@ -18,12 +22,31 @@ import { Icon } from '../../../../shared/components/icon/icon.component';
 import { EmptyState, Progress } from '../../../../shared/components/ui/index';
 @Component({
   selector: 'app-todos',
-  imports: [FormsModule, RouterLink, Icon, EmptyState, Progress, ConfirmDialog],
+  imports: [
+    VoiceRecorder,
+    NgTemplateOutlet,
+    FormsModule,
+    RouterLink,
+    Icon,
+    EmptyState,
+    Progress,
+    ConfirmDialog,
+  ],
   templateUrl: './todos.component.html',
   styleUrl: './todos.component.scss',
 })
 export class Todos {
   tracker = inject(TrackerService);
+  reminders = inject(ReminderService);
+  details: TodoSchedule & { customLead?: number } = {};
+  editDetails: TodoSchedule & { customLead?: number } = {};
+  reminderChoices = [
+    { value: 0, label: 'At start' },
+    ...[5, 10, 15, 30, 60].map((value) => ({ value, label: value + ' minutes before' })),
+  ];
+  clock(task: Todo) {
+    return taskClock(task, this.tracker.data().preferences.timeZone);
+  }
   route = inject(ActivatedRoute);
   goalId = this.route.snapshot.queryParamMap.get('goal') ?? '';
   milestoneId = this.route.snapshot.queryParamMap.get('milestone') ?? '';
@@ -38,9 +61,14 @@ export class Todos {
   editRepeat: Todo['repeat'] = '';
   priority: 'low' | 'medium' | 'high' = 'medium';
   scope = signal('all');
-  view = signal<'tasks' | 'today' | 'week' | 'calendar' | 'timeline'>('tasks');
+  view = signal<'tasks' | 'today' | 'tomorrow' | 'week' | 'calendar' | 'timeline'>('tasks');
   day = computed(() =>
     dailyReport(this.tracker.data(), this.tracker.today(), this.tracker.today()),
+  );
+  tomorrowTasks = computed(() =>
+    this.tasks().filter(
+      (task) => !task.done && (task.scheduledDate || task.dueDate) === this.tomorrowDate(),
+    ),
   );
   tomorrowDate = computed(() => addDays(this.tracker.today(), 1));
   priorities = computed(() =>
@@ -62,14 +90,32 @@ export class Todos {
     }
     return days;
   });
+  timelineDate = signal(this.tracker.today());
   timeline = computed(() =>
     this.tasks()
-      .filter((t) => t.scheduledDate || t.dueDate)
-      .sort((a, b) => (a.scheduledDate || a.dueDate).localeCompare(b.scheduledDate || b.dueDate)),
+      .filter((task) => {
+        const date = task.scheduledDate || task.dueDate;
+        return (
+          date === this.timelineDate() ||
+          (date === addDays(this.timelineDate(), -1) &&
+            !!task.schedule?.time &&
+            Number(task.schedule.time.slice(0, 2)) * 60 +
+              Number(task.schedule.time.slice(3)) +
+              (task.schedule.duration ?? 0) >
+              1440)
+        );
+      })
+      .sort(
+        (a, b) =>
+          (zonedTaskStart(a, this.tracker.data().preferences.timeZone) || Infinity) -
+          (zonedTaskStart(b, this.tracker.data().preferences.timeZone) || Infinity),
+      ),
   );
-  chooseView(view: 'tasks' | 'today' | 'week' | 'calendar' | 'timeline') {
+  chooseView(view: 'tasks' | 'today' | 'tomorrow' | 'week' | 'calendar' | 'timeline') {
     this.view.set(view);
-    this.scope.set(view === 'today' ? 'today' : 'all');
+    this.scope.set(view === 'today' || view === 'tomorrow' ? view : 'all');
+    if (view === 'tomorrow' || view === 'today')
+      this.scheduledDate = view === 'tomorrow' ? this.tomorrowDate() : this.tracker.today();
   }
   editScheduledDate = '';
   editPriority: 'low' | 'medium' | 'high' = 'medium';
@@ -106,6 +152,8 @@ export class Todos {
           (this.filter() === 'all' || (this.filter() === 'done') === t.done) &&
           (this.scope() === 'all' ||
             (this.scope() === 'today' && (t.scheduledDate || t.dueDate) === this.tracker.today()) ||
+            (this.scope() === 'tomorrow' &&
+              (t.scheduledDate || t.dueDate) === this.tomorrowDate()) ||
             (this.scope() === 'unscheduled' && !t.scheduledDate && !t.dueDate) ||
             (this.scope() === 'upcoming' &&
               (t.scheduledDate || t.dueDate) > this.tracker.today()) ||
@@ -150,20 +198,34 @@ export class Todos {
         this.milestoneId,
         this.syncMilestone,
         this.repeat,
+        this.clean(this.details),
       ) &&
       (await this.tracker.settled())
     ) {
       this.title = '';
       this.dueDate = '';
       this.repeat = '';
+      this.details = {};
       this.filter.set('pending');
-    }
+    } else
+      this.error =
+        this.tracker.api.error() || this.tracker.storage.error() || 'Check the task details.';
   }
   edit(todo: Todo) {
     this.editing.set(structuredClone(todo));
     this.editTitle = todo.title;
     this.editDueDate = todo.dueDate;
     this.editRepeat = todo.repeat ?? '';
+    this.editDetails = { ...todo.schedule };
+    if (
+      todo.schedule?.remindBefore !== undefined &&
+      !this.reminderChoices.some((option) => option.value === todo.schedule?.remindBefore)
+    )
+      this.editDetails = {
+        ...todo.schedule,
+        remindBefore: -1,
+        customLead: todo.schedule.remindBefore,
+      };
     this.editScheduledDate = todo.scheduledDate ?? '';
     this.editPriority = todo.priority ?? 'medium';
     this.editGoalId = todo.goalId ?? '';
@@ -187,6 +249,7 @@ export class Todos {
         this.editMilestoneId,
         this.editSyncMilestone,
         this.editRepeat,
+        this.clean(this.editDetails),
       ) &&
       (await this.tracker.settled())
     )
@@ -196,6 +259,26 @@ export class Todos {
         this.tracker.api.error() ||
         this.tracker.storage.error() ||
         'This task changed. Cancel and reopen it to use the latest version.';
+  }
+  addVoiceTask(text: string) {
+    const [title, ...body] = text.split(/\r?\n/);
+    if (!this.title) this.title = title.trim().slice(0, 200);
+    this.details.description = [this.details.description, body.length ? body.join('\n') : text]
+      .filter(Boolean)
+      .join('\n')
+      .slice(0, 2000);
+  }
+  clean(details: TodoSchedule & { customLead?: number }): TodoSchedule {
+    return {
+      time: details.time || undefined,
+      duration: details.duration ?? undefined,
+      category: details.category?.trim() || undefined,
+      description: details.description?.trim() || undefined,
+      remindBefore:
+        details.remindBefore === -1
+          ? (details.customLead ?? -1)
+          : (details.remindBefore ?? undefined),
+    };
   }
   goals() {
     return this.tracker.data().life!.goals;

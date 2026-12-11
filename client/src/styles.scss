@@ -2398,3 +2398,119 @@ summary {
 @include consumer-experience.theme;
 
 @include mobile-workspace.theme;
+
+.planner-alarm {
+  position: fixed;
+  z-index: 55;
+  inset: auto 1rem calc(4.5rem + env(safe-area-inset-bottom)) auto;
+  max-width: min(27rem, calc(100% - 2rem));
+  padding: 1rem;
+  border-block-start: 5px solid var(--module-planner);
+  box-shadow: var(--shadow-dialog);
+}
+
+.detail-back {
+  min-height: 44px;
+  margin-block-end: 0.85rem;
+  font-size: 0.95rem;
+}
+
+@media (max-width: 700px) {
+  .detail-back {
+    position: sticky;
+    top: 4.2rem;
+    z-index: 5;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+}
+
+.streak-card-extra {
+  display: none;
+}
+.streak-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17.5rem), 1fr));
+  gap: 1rem;
+}
+.streak-gallery > app-activity-card {
+  display: block;
+  min-width: 0;
+  border-radius: 1.35rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: 0 14px 26px #27294d14;
+}
+.streak-gallery .activity-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 0.65rem;
+  min-width: 0;
+  border-radius: 1.35rem 1.35rem 0 0;
+  border-block-start: 4px solid var(--activity-color);
+  background: linear-gradient(
+    150deg,
+    color-mix(in srgb, var(--activity-color) 20%, var(--surface)),
+    var(--surface) 76%
+  );
+  padding: 1rem;
+}
+.streak-gallery .activity-row app-mark-streak {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+.streak-gallery .activity-row .activity-emoji {
+  font-size: 1.6rem;
+  width: 3rem;
+  height: 3rem;
+}
+.streak-gallery .activity-info h3 {
+  font-size: 1.16rem;
+  font-weight: 740;
+  overflow-wrap: anywhere;
+}
+.streak-gallery .activity-info .streak-card-extra {
+  display: block;
+  margin-block-start: 0.4rem;
+}
+.streak-gallery .activity-organization {
+  padding-inline: 0.8rem;
+}
+.streak-gallery.compact-list {
+  grid-template-columns: 1fr;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .streak-gallery > app-activity-card {
+    animation: streakly-appear 0.4s both;
+  }
+  .streak-gallery > app-activity-card:nth-child(2) {
+    animation-delay: 65ms;
+  }
+  .streak-gallery > app-activity-card:nth-child(3) {
+    animation-delay: 120ms;
+  }
+}
+
+:root {
+  --text-base: 15px;
+  --text-sm: 14px;
+  --text-xs: 13px;
+}
+body {
+  font-size: 15px;
+}
+.page-heading h1 {
+  font-size: clamp(1.65rem, 3.1vw, 2rem);
+}
+.section-heading h2 {
+  font-size: clamp(1.25rem, 2.4vw, 1.5rem);
+}
+@media (pointer: coarse) {
+  .btn,
+  .icon-button,
+  .mark-streak-button,
+  .mobile-dock a,
+  .mobile-dock button {
+    min-height: 44px;
+  }
+}

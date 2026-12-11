@@ -9,9 +9,25 @@
   </div>
   <span class="pill">{{ remaining() }} {{ remaining() === 1 ? 'task' : 'tasks' }} to go</span>
 </div>
+@if (reminders.next(); as next) {
+  <section class="panel next-planner">
+    <app-icon name="calendar" [size]="32" />
+    <div>
+      <span>Next scheduled activity</span>
+      <h2>{{ next.task.title }}</h2>
+      <p>{{ pretty(next.task.scheduledDate!) }} · {{ clock(next.task) }}</p>
+    </div>
+    <strong class="countdown">{{
+      reminders.remaining() < 60
+        ? reminders.remaining() + ' min'
+        : (reminders.remaining() / 60).toFixed(1) + ' hr'
+    }}</strong>
+  </section>
+}
 <div class="module-tabs" aria-label="Planner views">
   <button [class.active]="view() === 'tasks'" (click)="chooseView('tasks')">Tasks</button>
   <button [class.active]="view() === 'today'" (click)="chooseView('today')">My Day</button>
+  <button [class.active]="view() === 'tomorrow'" (click)="chooseView('tomorrow')">Tomorrow</button>
   <button [class.active]="view() === 'week'" (click)="chooseView('week')">Week</button>
   <button [class.active]="view() === 'calendar'" (click)="chooseView('calendar')">Calendar</button>
   <button [class.active]="view() === 'timeline'" (click)="chooseView('timeline')">Timeline</button>
@@ -46,7 +62,7 @@
     </div>
     <div>
       <h3>Prepare for tomorrow</h3>
-      @for (task of timeline(); track task.id) {
+      @for (task of tomorrowTasks(); track task.id) {
         @if (!task.done && (task.scheduledDate || task.dueDate) === tomorrowDate()) {
           <p>{{ task.title }}</p>
         }
@@ -73,8 +89,12 @@
             maxlength="200"
             placeholder="e.g. Book that appointment…"
         /></label>
+        <app-voice-recorder (transcript)="addVoiceTask($event)" />
         <details [open]="!!goalId">
           <summary>More Options</summary>
+          <ng-container
+            *ngTemplateOutlet="schedule; context: { $implicit: details, prefix: 'create' }"
+          />
           <label
             >Repeat<select aria-label="Repeat" name="repeat" [(ngModel)]="repeat">
               <option value="">Never</option>
@@ -170,10 +190,18 @@
       </div>
     } @else if (view() === 'timeline') {
       <section class="panel planner-timeline">
-        <h2>Scheduled work</h2>
+        <div class="section-heading">
+          <h2>Daily timeline</h2>
+          <input
+            type="date"
+            aria-label="Timeline day"
+            [ngModel]="timelineDate()"
+            (ngModelChange)="timelineDate.set($event)"
+          />
+        </div>
         @for (task of timeline(); track task.id) {
           <div>
-            <time>{{ pretty(task.scheduledDate || task.dueDate) }}</time>
+            <time>{{ clock(task) || pretty(task.scheduledDate || task.dueDate) }}</time>
             <button
               class="text-button"
               (click)="chooseView('tasks'); filter.set('all'); edit(task)"
@@ -269,6 +297,9 @@
                   <option value="weekly">Weekly</option>
                 </select></label
               >
+              <ng-container
+                *ngTemplateOutlet="schedule; context: { $implicit: editDetails, prefix: 'edit' }"
+              />
               <label
                 >Related goal<select
                   aria-label="Related goal"
@@ -324,6 +355,18 @@
             </button>
             <div class="todo-text">
               <h3>{{ task.title }}</h3>
+              @if (clock(task)) {
+                <strong class="task-clock">{{ clock(task) }}</strong>
+              }
+              @if (task.schedule?.category) {
+                <span class="status-pill task-category">{{ task.schedule?.category }}</span>
+              }
+              @if (task.schedule?.remindBefore !== undefined) {
+                <small>Reminder set</small>
+              }
+              @if (task.schedule?.description) {
+                <p class="task-description">{{ task.schedule?.description }}</p>
+              }
               @if (task.goalId) {
                 <a class="text-button" [routerLink]="['/goals', task.goalId]"
                   >{{ goalTitle(task.goalId) }} ↗</a
@@ -413,3 +456,51 @@
     (confirm)="clear()"
   />
 }
+
+<ng-template #schedule let-model let-prefix="prefix">
+  <div class="form-grid">
+    <label>Start time<input type="time" [name]="prefix + 'Time'" [(ngModel)]="model.time" /></label>
+    <label
+      >Duration (minutes)<input
+        type="number"
+        [name]="prefix + 'Duration'"
+        [(ngModel)]="model.duration"
+        min="1"
+        max="1440"
+    /></label>
+    <label
+      >Category<input [name]="prefix + 'Category'" [(ngModel)]="model.category" maxlength="60"
+    /></label>
+    <label
+      >Reminder<select
+        [attr.aria-label]="'Task reminder'"
+        [name]="prefix + 'Reminder'"
+        [(ngModel)]="model.remindBefore"
+      >
+        <option [ngValue]="undefined">No reminder</option>
+        @for (option of reminderChoices; track option.value) {
+          <option [ngValue]="option.value">{{ option.label }}</option>
+        }
+        <option [ngValue]="-1">Custom lead time</option>
+      </select></label
+    >
+    @if (model.remindBefore === -1 || model.customLead !== undefined) {
+      <label
+        >Custom reminder (minutes before)<input
+          type="number"
+          [name]="prefix + 'Custom'"
+          [(ngModel)]="model.customLead"
+          min="0"
+          max="1440"
+      /></label>
+    }
+  </div>
+  <label
+    >Description<textarea
+      [name]="prefix + 'Description'"
+      [(ngModel)]="model.description"
+      maxlength="2000"
+      rows="2"
+    ></textarea>
+  </label>
+</ng-template>

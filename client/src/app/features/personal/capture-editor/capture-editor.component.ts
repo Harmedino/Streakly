@@ -1,3 +1,4 @@
+import { VoiceRecorder } from '../../../shared/components/voice-recorder/voice-recorder.component';
 import { Component, OnDestroy, OnInit, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { PersonalCapture } from '../../../core/models/life';
@@ -6,7 +7,7 @@ import { Dialog } from '../../../shared/components/dialog/index';
 
 @Component({
   selector: 'app-capture-editor',
-  imports: [FormsModule, Dialog],
+  imports: [VoiceRecorder, FormsModule, Dialog],
   templateUrl: './capture-editor.component.html',
   styleUrl: './capture-editor.component.scss',
 })

@@ -1,6 +1,6 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { emptyLife } from '../models/life';
-import { Activity, AppData, Todo, emptyData } from '../models/tracker';
+import { Activity, AppData, Todo, TodoSchedule, emptyData } from '../models/tracker';
 import { automaticOnly, reconcileAutomation } from '../utils/automation';
 import { addDays, todayKey, validDate } from '../utils/dates';
 import { syncLearning } from '../utils/learning';
@@ -427,6 +427,7 @@ export class TrackerService {
     milestoneId = '',
     syncMilestone = false,
     repeat: Todo['repeat'] = '',
+    schedule?: TodoSchedule,
   ): boolean {
     title = title.trim();
     if (
@@ -449,6 +450,7 @@ export class TrackerService {
         milestoneId,
         syncMilestone,
         repeat,
+        ...(schedule ? { schedule } : {}),
         done: false,
         createdAt: now,
         updatedAt: now,
@@ -467,6 +469,7 @@ export class TrackerService {
     milestoneId = original.milestoneId ?? '',
     syncMilestone = original.syncMilestone ?? false,
     repeat = original.repeat,
+    schedule = original.schedule,
   ): boolean {
     title = title.trim();
     if (
@@ -492,6 +495,7 @@ export class TrackerService {
       todo.milestoneId = milestoneId;
       todo.syncMilestone = syncMilestone;
       todo.repeat = repeat;
+      todo.schedule = schedule;
       todo.updatedAt = new Date().toISOString();
     });
   }
@@ -548,6 +552,8 @@ export class TrackerService {
       life.learning = [];
       life.knowledgeAttempts = [];
       life.journeys = [];
+      life.vocabulary = [];
+      life.vocabularyPractice = [];
       syncLearning(d, pairs);
       for (const g of life.goals) g.learningCategory = '';
     } else if (section === 'jobs') life.jobs = [];
