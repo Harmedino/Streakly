@@ -35,6 +35,30 @@ export class Learning {
   search = signal('');
   category = signal(this.route.snapshot.queryParamMap.get('category') ?? '');
   sort = signal('newest');
+  folder = signal('');
+  folders = computed(() =>
+    [
+      ...new Set(
+        this.life
+          .data()
+          .learning.map((note) => note.folder)
+          .filter(Boolean),
+      ),
+    ].sort(),
+  );
+  noteColor(note: LearningEntry) {
+    const name = note.folder || note.category;
+    const journey = this.journeys().find(
+      (item) => item.name.toLowerCase() === note.category.toLowerCase(),
+    );
+    const configured = journey?.id ? journey.color : '';
+    const colors = ['#6d4aff', '#3978ed', '#168067', '#bd6024', '#c32b7e'];
+    const index = [...name].reduce(
+      (total, letter) => (total + letter.codePointAt(0)!) % colors.length,
+      0,
+    );
+    return configured || colors[index];
+  }
   date = signal('');
   selectedId = signal(this.route.snapshot.queryParamMap.get('note') ?? '');
   editing = signal(this.route.snapshot.queryParamMap.has('goal'));
@@ -189,6 +213,7 @@ export class Learning {
           (!this.category() ||
             n.category.toLowerCase() === this.category().toLowerCase() ||
             n.tags?.includes(this.category())) &&
+          (!this.folder() || n.folder === this.folder()) &&
           (!this.favorites() || n.favorite) &&
           (!this.date() || n.date === this.date()) &&
           (n.topic + ' ' + this.plain(n.description) + ' ' + (n.tags ?? []).join(' '))

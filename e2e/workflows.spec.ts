@@ -553,3 +553,28 @@ test('source funding, filtered automatic streaks and revision survive a MongoDB 
     page.getByRole('heading', { name: 'Knowledge practice', exact: true }),
   ).toBeVisible();
 });
+
+test('notes organize into persisted folders on desktop and mobile', async ({ page }) => {
+  await signup(page);
+  await page.goto('/notes');
+  await expect(page.getByRole('heading', { name: 'Notes.' })).toBeVisible();
+  await page.getByRole('button', { name: 'New note', exact: true }).click();
+  await page.getByLabel('Note title', { exact: true }).fill('Trip checklist');
+  await page.getByRole('textbox', { name: 'Note content', exact: true }).fill('Pack the charger.');
+  await page.getByText('More Options', { exact: true }).click();
+  await page.getByLabel('Folder', { exact: true }).fill('Travel');
+  await page.getByRole('button', { name: 'Save note', exact: true }).click();
+  await expect(page.locator('.note-reader')).toContainText('Trip checklist');
+  for (const width of [1440, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.reload();
+    await page.getByRole('combobox', { name: 'Note folder', exact: true }).selectOption('Travel');
+    await expect(page.locator('.note-list-item')).toContainText('Trip checklist');
+    const dimensions = await page.evaluate(() => ({
+      document: document.documentElement.scrollWidth,
+      viewport: document.documentElement.clientWidth,
+    }));
+    expect(dimensions.document).toBeLessThanOrEqual(dimensions.viewport + 1);
+    await page.screenshot({ path: '/tmp/streakly-connected/notes-folder-' + width + '.png' });
+  }
+});

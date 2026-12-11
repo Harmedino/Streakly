@@ -27,6 +27,7 @@ export class LearningEditor implements OnInit, OnDestroy {
   embedded = input(false);
   initialGoal = input('');
   initialCategory = input('');
+  initialFolder = input('');
   categories() {
     const life = this.life.data();
     return [
@@ -43,6 +44,17 @@ export class LearningEditor implements OnInit, OnDestroy {
   title = '';
   content = '';
   category = 'Learning';
+  folder = '';
+  folders() {
+    return [
+      ...new Set(
+        this.life
+          .data()
+          .learning.map((note) => note.folder)
+          .filter(Boolean),
+      ),
+    ].sort();
+  }
   tags = '';
   date = this.life.tracker.today();
   minutes = 0;
@@ -74,6 +86,7 @@ export class LearningEditor implements OnInit, OnDestroy {
       this.goalId = e.goalId ?? '';
       this.milestoneId = e.milestoneId ?? '';
       this.category = e.category;
+      this.folder = e.folder ?? '';
       this.tags = e.tags?.join(', ') ?? '';
       this.date = e.date;
       this.minutes = e.minutes;
@@ -84,6 +97,7 @@ export class LearningEditor implements OnInit, OnDestroy {
     } else {
       this.goalId = this.initialGoal();
       this.category = this.initialCategory() || 'Learning';
+      this.folder = this.initialFolder();
     }
     if (e) {
       this.draftUrl += '?note=' + encodeURIComponent(e.id);
@@ -158,6 +172,7 @@ export class LearningEditor implements OnInit, OnDestroy {
       description: this.content,
       notes: '',
       category: this.category.trim() || 'Learning',
+      folder: this.folder.trim() || undefined,
       minutes: Number(this.minutes) || 0,
       date: this.date,
       resources: this.resources.trim(),

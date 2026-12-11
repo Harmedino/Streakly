@@ -70,6 +70,7 @@ export interface LearningEntry {
   tags?: string[];
   pinned?: boolean;
   favorite?: boolean;
+  folder?: string;
   createdAt?: string;
   updatedAt?: string;
   id: string;

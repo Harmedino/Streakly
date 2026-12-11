@@ -180,6 +180,10 @@ export function validateLife(
       'Use up to 30 tags of 40 characters each.',
     );
     check(e.favorite === undefined || typeof e.favorite === 'boolean', 'Invalid note favorite.');
+    check(
+      e.folder === undefined || text(e.folder, 60),
+      'The note folder must be at most 60 characters.',
+    );
     check(e.pinned === undefined || typeof e.pinned === 'boolean', 'Invalid note pin.');
     for (const stamp of [e.createdAt, e.updatedAt])
       check(

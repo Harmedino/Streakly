@@ -263,3 +263,11 @@
   max-width: 58rem;
   margin-inline: auto;
 }
+
+.note-list-item {
+  border-inline-start: 3px solid
+    color-mix(in srgb, var(--note-color, var(--accent)) 55%, transparent);
+}
+.note-list-item.selected {
+  border-inline-start-color: var(--note-color, var(--accent));
+}

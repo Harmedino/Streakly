@@ -315,7 +315,10 @@ export class Finance {
     if (base || mode === 'transfer' || mode === 'recurring') {
       values['amount'] = r ? Number(r['amount']) / 100 : '';
       values['date'] ??= this.tracker.today();
-      values['category'] ??= mode === 'income' ? 'Salary' : 'Food';
+      values['category'] ??=
+        mode === 'income' || (mode === 'recurring' && this.tab() === 'Income')
+          ? 'Other Income'
+          : 'Food';
       values['accountId'] ??= '';
       values['toAccountId'] ??= '';
       fields = [

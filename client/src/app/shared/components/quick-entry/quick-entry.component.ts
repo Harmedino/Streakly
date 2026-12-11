@@ -30,7 +30,7 @@ export class QuickEntry implements OnInit {
     }[mode];
     this.initial = {
       date: today,
-      category: mode === 'income' ? 'Salary' : mode === 'expense' ? 'Food' : 'Learning',
+      category: mode === 'income' ? 'Other Income' : mode === 'expense' ? 'Food' : 'Learning',
       accountId: '',
       activityId: '',
       quantity: 1,

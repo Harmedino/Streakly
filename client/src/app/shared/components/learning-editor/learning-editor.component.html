@@ -51,6 +51,19 @@
           </datalist>
         </label>
         ><label
+          >Folder<input
+            name="folder"
+            [(ngModel)]="folder"
+            list="note-folders"
+            maxlength="60"
+            placeholder="Choose or create a folder"
+          />
+          <datalist id="note-folders">
+            @for (name of folders(); track name) {
+              <option [value]="name"></option>
+            }
+          </datalist> </label
+        ><label
           >Tags<input
             name="tags"
             [(ngModel)]="tags"

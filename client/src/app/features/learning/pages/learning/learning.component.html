@@ -175,6 +175,20 @@
           <option value="oldest">Oldest</option>
         </select>
       </div>
+      @if (folders().length || folder()) {
+        <label
+          >Folder<select
+            aria-label="Note folder"
+            [ngModel]="folder()"
+            (ngModelChange)="folder.set($event)"
+          >
+            <option value="">All folders</option>
+            @for (name of folders(); track name) {
+              <option [value]="name">{{ name }}</option>
+            }
+          </select></label
+        >
+      }
       <label class="date-filter"
         >Browse by date<input type="date" [ngModel]="date()" (ngModelChange)="date.set($event)"
       /></label>
@@ -196,10 +210,17 @@
     </div>
     <div class="notes-list" [class.note-grid]="grid()">
       @for (n of list(); track n.id) {
-        <button class="note-list-item" [class.selected]="selectedId() === n.id" (click)="open(n)">
+        <button
+          class="note-list-item"
+          [style.--note-color]="noteColor(n)"
+          [class.selected]="selectedId() === n.id"
+          (click)="open(n)"
+        >
           <strong>{{ n.pinned ? '☆ ' : '' }}{{ n.topic || 'Untitled note' }}</strong
           ><span>{{ plain(n.description).slice(0, 110) || 'Open note' }}</span
-          ><small>{{ n.date }}{{ n.category ? ' · ' + n.category : '' }}</small>
+          ><small
+            >{{ n.date }}{{ n.folder || n.category ? ' · ' + (n.folder || n.category) : '' }}</small
+          >
         </button>
       } @empty {
         <div class="notes-list-empty">
@@ -225,6 +246,7 @@
         [entry]="creating() ? null : (selected() ?? null)"
         [initialGoal]="initialGoal"
         [initialCategory]="category()"
+        [initialFolder]="folder()"
         (saved)="saved($event)"
         (close)="fullscreen.set(false); close()"
       />
