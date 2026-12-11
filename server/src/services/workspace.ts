@@ -168,7 +168,7 @@ export async function commit(
       'This workspace exceeds 8 MB. Export and split large notes before retrying.',
     );
   if (reason) await Backup.create({ userId: owner, data: current.data, reason });
-  const clearJournalDrafts = reason === 'before-reset-journal';
+  const clearJournalDrafts = reason === 'before-reset-journal' || reason === 'before-reset-all';
   const clearDraft = reason === 'before-reset-all' || reason === 'before-reset-learning';
   const retainedNotes = new Set(next.life!.learning.map((entry) => entry.id));
   const removedDrafts = ((current.data as AppData).life?.learning ?? [])
@@ -180,7 +180,7 @@ export async function commit(
       $set: {
         data: next,
         ...(clearJournalDrafts ? { journalDrafts: {} } : {}),
-        ...(clearDraft ? { draft: null, noteDrafts: {}, journalDrafts: {} } : {}),
+        ...(clearDraft ? { draft: null, noteDrafts: {} } : {}),
       },
       $inc: { revision: 1, ...(clearDraft || clearJournalDrafts ? { draftEpoch: 1 } : {}) },
       ...(!clearDraft && removedDrafts.length ? { $unset: Object.fromEntries(removedDrafts) } : {}),

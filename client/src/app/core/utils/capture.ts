@@ -38,7 +38,13 @@ export function convertCapture(data: AppData, id: string, kind: CaptureDestinati
   } else if (kind === 'journal') {
     const journal = life.journal.find((entry) => entry.date === today);
     if (journal) {
-      journal.content = [journal.content, item.text].filter(Boolean).join('\n\n');
+      if (journal.format === 'html') {
+        const text = item.text
+          .replaceAll('&', '&amp;')
+          .replaceAll('<', '&lt;')
+          .replaceAll('>', '&gt;');
+        journal.content = (journal.content ?? '') + '<p>' + text.replace(/\r?\n/g, '<br>') + '</p>';
+      } else journal.content = [journal.content, item.text].filter(Boolean).join('\n\n');
       journal.updatedAt = now;
     } else {
       life.journal.push({

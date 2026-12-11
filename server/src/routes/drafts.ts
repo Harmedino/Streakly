@@ -123,6 +123,11 @@ const journalDrafts = z
     content: z.string().max(50000),
     format: z.literal('html').optional(),
     version: z.string().max(50),
+    voiceId: z
+      .string()
+      .regex(/^[a-f0-9]{24}$/)
+      .nullable()
+      .optional(),
   })
   .strict();
 
@@ -136,7 +141,7 @@ drafts.get('/journal/:date', async (req: AuthRequest, res) => {
   res.json({ ok: true, data: { epoch: workspace.draftEpoch ?? 0, ...saved } });
 });
 drafts.put('/journal/:date', async (req: AuthRequest, res) => {
-  const { epoch, date, content, version, format } = journalDrafts.parse(req.body);
+  const { epoch, date, content, version, format, voiceId } = journalDrafts.parse(req.body);
   if (req.params.date !== date) throw resetError();
   const workspace = await load(req.owner!);
   const current = (workspace.data as AppData).life?.journal.find((entry) => entry.date === date);
@@ -160,6 +165,7 @@ drafts.put('/journal/:date', async (req: AuthRequest, res) => {
           content: format === 'html' ? cleanRichText(content) : content,
           version,
           ...(format ? { format } : {}),
+          ...(voiceId !== undefined ? { voiceId } : {}),
         },
       },
     },

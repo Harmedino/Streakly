@@ -74,13 +74,20 @@ export class JournalForm implements OnInit, OnDestroy {
     if (!this.tracker.api.enabled()) return;
     this.path = '/drafts/journal/' + this.value.date;
     void this.tracker.api
-      .request<{ epoch: number; content?: string; format?: 'html'; version?: string }>(this.path)
+      .request<{
+        epoch: number;
+        content?: string;
+        format?: 'html';
+        version?: string;
+        voiceId?: string | null;
+      }>(this.path)
       .then((saved) => {
         if (this.disposed) return;
         this.epoch = saved.epoch;
         if (!this.dirty && saved.content !== undefined && saved.version === this.version) {
           this.value.content = saved.content;
           this.value.format = saved.format;
+          if (saved.voiceId !== undefined) this.value.voiceId = saved.voiceId ?? undefined;
           this.draftStatus.set('Journal draft recovered.');
         } else if (this.dirty) this.draft();
       })
@@ -97,6 +104,7 @@ export class JournalForm implements OnInit, OnDestroy {
         content: this.value.content ?? '',
         format: this.value.format,
         version: this.version,
+        voiceId: this.value.voiceId ?? null,
       };
       this.pending = this.pending.then(async () => {
         try {
@@ -135,6 +143,12 @@ export class JournalForm implements OnInit, OnDestroy {
         ? (this.value.content ?? '') + markdown(text)
         : [this.value.content, text].filter(Boolean).join('\n\n');
     this.draft();
+  }
+  removeRecording(id: string) {
+    if (this.value.voiceId === id) {
+      this.value.voiceId = undefined;
+      this.draft();
+    }
   }
   hasText() {
     return (

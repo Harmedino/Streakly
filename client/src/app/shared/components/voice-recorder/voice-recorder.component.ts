@@ -1,4 +1,4 @@
-import { Component, OnDestroy, inject, output, signal } from '@angular/core';
+import { Component, OnDestroy, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../../core/services/api';
 import { Recognizer, recognitionEngine } from '../../../core/utils/speech';
@@ -19,6 +19,7 @@ interface SavedRecording {
 })
 export class VoiceRecorder implements OnDestroy {
   private readonly api = inject(ApiService);
+  readonly expanded = input(false);
   readonly transcript = output<string>();
   readonly recordingSaved = output<string>();
   readonly recordingRemoved = output<string>();

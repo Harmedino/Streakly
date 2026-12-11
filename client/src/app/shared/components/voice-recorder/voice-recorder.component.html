@@ -1,4 +1,4 @@
-<details class="voice-panel">
+<details class="voice-panel" [open]="expanded()">
   <summary><app-icon name="microphone" [size]="24" /> Voice and dictation</summary>
   <div class="voice-body">
     <div class="recorder-display" [class.recording]="active() && !paused()">

@@ -8,9 +8,10 @@
     /></label>
     @if (voiceFirst()) {
       <app-voice-recorder
+        [expanded]="true"
         (transcript)="addTranscript($event)"
-        (recordingSaved)="value.voiceId = $event"
-        (recordingRemoved)="value.voiceId === $event && (value.voiceId = undefined)"
+        (recordingSaved)="value.voiceId = $event; draft()"
+        (recordingRemoved)="removeRecording($event)"
       />
     }
     @if (value.format === 'html') {
@@ -38,8 +39,8 @@
     @if (!voiceFirst()) {
       <app-voice-recorder
         (transcript)="addTranscript($event)"
-        (recordingSaved)="value.voiceId = $event"
-        (recordingRemoved)="value.voiceId === $event && (value.voiceId = undefined)"
+        (recordingSaved)="value.voiceId = $event; draft()"
+        (recordingRemoved)="removeRecording($event)"
       />
     }
     <details>
