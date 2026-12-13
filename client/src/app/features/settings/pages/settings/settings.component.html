@@ -298,3 +298,7 @@
     (confirm)="import()"
   />
 }
+
+@if (tracker.api.enabled()) {
+  <app-browser-migration />
+}

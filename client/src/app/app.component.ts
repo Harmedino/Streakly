@@ -23,7 +23,7 @@ import { Dialog } from './shared/components/dialog/index';
 import { PwaService } from './core/services/pwa';
 import { ReminderService } from './core/services/reminders';
 import { TrackerService } from './core/services/tracker';
-import { AccountAccess, BrowserMigration } from './shared/components/account-access/index';
+import { AccountAccess } from './shared/components/account-access/index';
 import { ActivityForm } from './shared/components/activity-form/activity-form.component';
 import { Icon } from './shared/components/icon/icon.component';
 import { Onboarding } from './shared/components/onboarding/onboarding.component';
@@ -31,7 +31,6 @@ import { Onboarding } from './shared/components/onboarding/onboarding.component'
   selector: 'app-root',
   imports: [
     AccountAccess,
-    BrowserMigration,
     RouterLink,
     RouterLinkActive,
     RouterOutlet,

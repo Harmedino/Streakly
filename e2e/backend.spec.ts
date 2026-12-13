@@ -48,12 +48,16 @@ test('server-backed migration, simple notes, automatic streaks, persistence and 
     if (!localStorage.getItem('streakly.data.v1')) localStorage.setItem('streakly.data.v1', raw);
   }, raw);
   await signup(page);
+  await expect(page.locator('app-browser-migration')).toHaveCount(0);
+  await page.goto('/settings');
   await page.getByRole('button', { name: 'Preview browser records' }).click();
   await expect(page.locator('.migration-counts')).toContainText('1 learning');
   const backup = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download original backup' }).click();
   await backup;
   await page.getByRole('button', { name: 'Confirm import to my account' }).click();
+  await expect(page.locator('.migration-panel')).toHaveCount(0);
+  await page.goto('/');
   await expect(page.locator('main h1')).toContainText('Legacy Alex');
   expect(await page.evaluate(() => localStorage.getItem('streakly.data.v1'))).toBe(raw);
   await page.getByRole('button', { name: 'New activity', exact: true }).click();

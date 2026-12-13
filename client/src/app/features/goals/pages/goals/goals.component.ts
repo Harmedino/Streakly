@@ -78,6 +78,93 @@ export class Goals {
   );
   notes = computed(() => this.life.data().learning.filter((n) => n.goalId === this.id()));
   tasks = computed(() => (this.tracker.data().todos ?? []).filter((t) => t.goalId === this.id()));
+  importing = signal(false);
+  importError = signal('');
+  preview = signal<{
+    owner: string;
+    revision: number;
+    result: ReturnType<typeof import('../../../../core/utils/goals2027').mapGoals2027>;
+    additions: Goal[];
+  } | null>(null);
+
+  async readPlan(input: HTMLInputElement) {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file || this.importing()) return;
+    this.importError.set('');
+    this.importing.set(true);
+    try {
+      if (file.size > 1024 * 1024) throw Error('Choose a JSON file smaller than 1 MB.');
+      const raw: unknown = JSON.parse(await file.text());
+      const { mapGoals2027, planParents } = await import('../../../../core/utils/goals2027');
+      const api = this.tracker.api;
+      const user = api.user();
+      const current = api.snapshot();
+      if (!user || !current || api.expired() || api.busy())
+        throw Error('Sign in and wait for pending saves before importing.');
+      const result = mapGoals2027(raw, current, planParents, false, true);
+      this.preview.set({
+        owner: user.id,
+        revision: current.revision ?? 0,
+        result,
+        additions: result.data.life!.goals.slice(current.life!.goals.length),
+      });
+    } catch (e) {
+      this.importError.set(
+        e instanceof SyntaxError
+          ? 'Invalid JSON. Choose your original 2027 goals file.'
+          : e instanceof Error
+            ? e.message
+            : 'Cannot open this plan.',
+      );
+    } finally {
+      this.importing.set(false);
+    }
+  }
+
+  async savePlan() {
+    const p = this.preview();
+    const api = this.tracker.api;
+    if (!p || this.importing() || api.busy()) return;
+    this.importing.set(true);
+    this.importError.set('');
+    try {
+      const session = await api.request<{ user: { id: string }; csrf: string } | null>(
+        '/auth/session',
+      );
+      if (
+        !session ||
+        session.user.id !== p.owner ||
+        session.csrf !== api.csrf ||
+        api.user()?.id !== p.owner ||
+        api.snapshot()?.revision !== p.revision
+      )
+        throw Error('Account or workspace changed. Refresh and select the file again.');
+      const { counts, data } = p.result;
+      if (!counts.created && !counts.tasksAdded) return;
+      if (!api.write(data, p.revision, true) || !(await api.settled()))
+        throw Error(api.error() || 'Could not save. Refresh and try again.');
+      this.preview.set(null);
+      this.tracker.notify(
+        'Imported ' +
+          counts.created +
+          ' goals, ' +
+          counts.milestonesAdded +
+          ' milestones and ' +
+          counts.tasksAdded +
+          ' tasks. Skipped ' +
+          counts.skipped +
+          ' existing goals.',
+      );
+    } catch (e) {
+      this.importError.set(
+        e instanceof Error ? e.message : 'Import failed. Refresh before retrying.',
+      );
+    } finally {
+      this.importing.set(false);
+    }
+  }
+
   constructor() {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
       if (params.get('action') === 'goal') this.editing.set(null);
@@ -109,8 +196,10 @@ export class Goals {
   async addMilestone(g: Goal) {
     if (!this.milestoneTitle.trim()) return;
     const next = structuredClone(g);
-    next.tracking = 'milestones';
-    next.source = 'manual';
+    if (goalTracking(g) !== 'numeric' || !g.milestones.length) {
+      next.tracking = 'milestones';
+      next.source = 'manual';
+    }
     next.milestones.push({
       id: crypto.randomUUID(),
       title: this.milestoneTitle.trim(),

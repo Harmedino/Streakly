@@ -47,9 +47,15 @@
             }
           </div>
         }
-        @if (tracking(g) === 'milestones') {
+        @if (tracking(g) === 'milestones' || g.milestones.length) {
           <h2 class="section-title">Milestones</h2>
-          <p class="helper">Each completed step contributes equally to your progress.</p>
+          <p class="helper">
+            {{
+              tracking(g) === 'numeric'
+                ? 'Track these steps separately. Update the numeric total to change goal progress.'
+                : 'Each completed step contributes equally to your progress.'
+            }}
+          </p>
           @for (m of g.milestones; track m.id; let i = $index) {
             <div class="milestone-row">
               @if (milestoneEdit === m.id) {
@@ -186,8 +192,31 @@
       <h1>Your goals<span class="greeting-dot">.</span></h1>
       <p>A clear next step for every ambition.</p>
     </div>
-    <button class="btn primary" (click)="editing.set(null)">Add goal</button>
+    <div class="goal-actions">
+      @if (tracker.api.user()) {
+        <input
+          hidden
+          #planFile
+          type="file"
+          accept=".json,application/json"
+          (change)="readPlan(planFile)"
+        />
+        <button
+          class="btn"
+          type="button"
+          [disabled]="importing() || tracker.api.busy()"
+          (click)="planFile.click()"
+        >
+          Import JSON
+        </button>
+      }
+      <button class="btn primary" (click)="editing.set(null)">Add goal</button>
+    </div>
   </div>
+  @if (importError() && !preview()) {
+    <p class="error" role="alert">{{ importError() }}</p>
+  }
+
   <div class="toolbar">
     <input
       class="goal-search"
@@ -263,4 +292,51 @@
     (cancel)="deleting.set(null)"
     (confirm)="remove()"
   />
+}
+
+@if (preview(); as p) {
+  <app-dialog title="Import 2027 goals" (close)="!importing() && preview.set(null)">
+    @let c = p.result.counts;
+    <p>Account · {{ tracker.api.user()?.email }}</p>
+    <p>
+      {{ c.created }} new goals · {{ c.milestonesAdded }} milestones · {{ c.tasksAdded }} planner
+      tasks
+    </p>
+    <p>
+      {{ c.skipped }} existing goals skipped. Existing goals and their milestones stay unchanged.
+    </p>
+    @if (c.created || c.tasksAdded) {
+      <div class="plan-list">
+        @for (g of p.additions; track g.id) {
+          <details>
+            <summary>{{ g.category }} · {{ g.title }}</summary>
+            <p>{{ g.description }}</p>
+            @for (m of g.milestones; track m.id) {
+              <p>{{ m.title }} · {{ m.deadline }}</p>
+            }
+          </details>
+        }
+      </div>
+      <p class="helper">Fridays stay free. Streakly saves a backup before importing.</p>
+    } @else {
+      <p>Everything in this plan already matches an existing goal or task.</p>
+    }
+    @if (importError()) {
+      <p role="alert" class="error">{{ importError() }}</p>
+    }
+    <div class="form-actions">
+      <button class="btn" [disabled]="importing()" (click)="preview.set(null); importError.set('')">
+        Close
+      </button>
+      @if (c.created || c.tasksAdded) {
+        <button
+          class="btn primary"
+          [disabled]="importing() || tracker.api.busy()"
+          (click)="savePlan()"
+        >
+          {{ importing() ? 'Importing…' : 'Import plan' }}
+        </button>
+      }
+    </div>
+  </app-dialog>
 }
