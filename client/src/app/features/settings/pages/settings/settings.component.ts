@@ -1,3 +1,4 @@
+import { BrowserMigration } from '../../../../shared/components/browser-migration/browser-migration.component';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AppData } from '../../../../core/models/tracker';
@@ -11,7 +12,7 @@ import { Icon } from '../../../../shared/components/icon/icon.component';
 import { downloadFile } from '../../../../shared/download';
 @Component({
   selector: 'app-settings',
-  imports: [FormsModule, Icon, ConfirmDialog],
+  imports: [FormsModule, Icon, ConfirmDialog, BrowserMigration],
   styleUrl: './settings.component.scss',
   templateUrl: './settings.component.html',
 })

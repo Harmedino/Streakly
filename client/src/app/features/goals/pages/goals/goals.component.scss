@@ -149,3 +149,24 @@
 .milestone-row {
   padding-block: 12px;
 }
+
+.goal-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.plan-list {
+  max-height: 35vh;
+  overflow: auto;
+}
+.plan-list details {
+  padding: 8px 0;
+  overflow-wrap: anywhere;
+}
+.plan-list summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.plan-list p {
+  white-space: pre-line;
+}

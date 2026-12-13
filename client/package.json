@@ -24,7 +24,8 @@
     "@tiptap/extension-task-list": "^3.34.0",
     "@tiptap/starter-kit": "^3.34.0",
     "rxjs": "~7.8.0",
-    "tslib": "^2.3.0"
+    "tslib": "^2.3.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@angular/build": "^21.2.29",
