@@ -50,13 +50,17 @@ test('server-backed migration, simple notes, automatic streaks, persistence and 
   await signup(page);
   await expect(page.locator('app-browser-migration')).toHaveCount(0);
   await page.goto('/settings');
+  const recovery = page.locator('app-browser-migration details');
+  await expect(recovery).toHaveJSProperty('open', false);
+  await expect(page.getByText('Preview browser records')).toBeHidden();
+  await recovery.locator('summary').click();
   await page.getByRole('button', { name: 'Preview browser records' }).click();
   await expect(page.locator('.migration-counts')).toContainText('1 learning');
   const backup = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download original backup' }).click();
   await backup;
   await page.getByRole('button', { name: 'Confirm import to my account' }).click();
-  await expect(page.locator('.migration-panel')).toHaveCount(0);
+  await expect(recovery).toHaveCount(0);
   await page.goto('/');
   await expect(page.locator('main h1')).toContainText('Legacy Alex');
   expect(await page.evaluate(() => localStorage.getItem('streakly.data.v1'))).toBe(raw);

@@ -207,6 +207,9 @@
           accept="application/json,.json"
           (change)="readFile($event)"
       /></label>
+      @if (tracker.api.enabled()) {
+        <app-browser-migration />
+      }
       @if (error()) {
         <p class="error" role="alert">{{ error() }}</p>
       }
@@ -297,8 +300,4 @@
     (cancel)="pending.set(null)"
     (confirm)="import()"
   />
-}
-
-@if (tracker.api.enabled()) {
-  <app-browser-migration />
 }

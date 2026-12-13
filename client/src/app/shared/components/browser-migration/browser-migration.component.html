@@ -1,12 +1,6 @@
-@if (raw && !api.migrated() && !dismissed()) {
-  <section class="panel spaced-panel migration-panel">
-    <div class="section-heading">
-      <div>
-        <span class="eyebrow">KEEP YOUR HISTORY</span>
-        <h2>Bring your browser records with you</h2>
-      </div>
-      <button class="text-button" (click)="dismissed.set(true)" [disabled]="busy()">Later</button>
-    </div>
+@if (raw && !api.migrated()) {
+  <details>
+    <summary class="text-button">Recover browser records</summary>
     <p class="helper">
       This browser has an older workspace. Preview it, download a backup, then confirm its import.
       Browser storage will not be cleared.
@@ -39,5 +33,5 @@
       <button class="btn" (click)="backup()">Download original backup</button
       ><button class="btn" (click)="review()" [disabled]="busy()">Preview browser records</button>
     </div>
-  </section>
+  </details>
 }
