@@ -27,6 +27,11 @@ export class Reports {
   pretty = prettyDate;
   Math = Math;
   cash = (amount: number) => naira(amount, this.tracker.data().preferences.currency);
+  publications = computed(() =>
+    (this.tracker.data().life?.productions ?? []).filter(
+      (p) => p.publishDate >= this.range().start && p.publishDate <= this.range().end,
+    ),
+  );
   range = computed(() => this.bundle()!.range);
   end = computed(() => this.bundle()!.end);
   summary = computed(() => this.bundle()!.summary);

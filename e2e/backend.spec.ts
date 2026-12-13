@@ -50,13 +50,17 @@ test('server-backed migration, simple notes, automatic streaks, persistence and 
   await signup(page);
   await expect(page.locator('app-browser-migration')).toHaveCount(0);
   await page.goto('/settings');
+  const recovery = page.locator('app-browser-migration details');
+  await expect(recovery).toHaveJSProperty('open', false);
+  await expect(page.getByText('Preview browser records')).toBeHidden();
+  await recovery.locator('summary').click();
   await page.getByRole('button', { name: 'Preview browser records' }).click();
   await expect(page.locator('.migration-counts')).toContainText('1 learning');
   const backup = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download original backup' }).click();
   await backup;
   await page.getByRole('button', { name: 'Confirm import to my account' }).click();
-  await expect(page.locator('.migration-panel')).toHaveCount(0);
+  await expect(recovery).toHaveCount(0);
   await page.goto('/');
   await expect(page.locator('main h1')).toContainText('Legacy Alex');
   expect(await page.evaluate(() => localStorage.getItem('streakly.data.v1'))).toBe(raw);
@@ -263,4 +267,21 @@ test.describe('server-hosted service worker', () => {
     await page.getByRole('button', { name: 'Retry connection', exact: true }).click();
     await expect(page.locator('main h1')).toBeVisible();
   });
+});
+
+test('preview and import the included plan once, then skip duplicate uploads', async ({ page }) => {
+  await signup(page);
+  await page.goto('/goals');
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  await page.getByRole('link', { name: 'Import JSON' }).click();
+  await page.getByText('2027 plan · six categories').click();
+  await button('Preview 2027 plan').click();
+  await expect(page.getByText('18 new · 0 changes')).toBeVisible();
+  await button('Import selected').click();
+  await button('Save import').click();
+  await expect(page.getByText(/Import saved/)).toBeVisible();
+  await page.reload();
+  await page.locator('input[type=file]').setInputFiles('client/public/streakly_2027_goals.json');
+  await expect(button('Import selected')).toBeDisabled();
+  await expect(page.getByText(/0 new · 0 updated · .* skipped · 0 failed/)).toBeVisible();
 });

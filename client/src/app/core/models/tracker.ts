@@ -39,6 +39,7 @@ export interface Activity {
   order?: number;
 }
 export interface Completion {
+  plannerTaskId?: string;
   activityId: string;
   date: string;
   quantity: number;
@@ -46,6 +47,9 @@ export interface Completion {
   completedAt?: string;
 }
 export interface TodoSchedule {
+  activityId?: string;
+  study?: boolean;
+  timezone?: string;
   time?: string;
   duration?: number;
   category?: string;
@@ -53,6 +57,8 @@ export interface TodoSchedule {
   remindBefore?: number;
 }
 export interface Todo {
+  seriesId?: string;
+  reminderOnly?: boolean;
   schedule?: TodoSchedule;
   id: string;
   title: string;
@@ -80,6 +86,7 @@ export interface Todo {
   }[];
 }
 export interface AppData {
+  series?: import('../utils/series').Series[];
   version: 1 | 2 | 3;
   life?: LifeData;
   autoCredits?: {

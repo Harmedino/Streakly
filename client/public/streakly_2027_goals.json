@@ -1,0 +1,541 @@
+{
+  "schemaVersion": 1,
+  "year": 2027,
+  "project": "Streakly",
+  "timezone": "Africa/Lagos",
+  "constraints": {
+    "fridayRest": true
+  },
+  "quarterlyGoals": [
+    {
+      "externalId": "2027-engineering-q1",
+      "category": "engineering",
+      "quarter": "Q1",
+      "title": "Learn Go, advanced SQL and PostgreSQL; practise concurrency and data structures",
+      "target": "Build one tested Go backend",
+      "startDate": "2027-01-01",
+      "dueDate": "2027-03-31",
+      "status": "not_started",
+      "progress": 0
+    },
+    {
+      "externalId": "2027-engineering-q2",
+      "category": "engineering",
+      "quarter": "Q2",
+      "title": "Learn Docker, Redis, AWS, microservices and message queues",
+      "target": "Deploy a production-style Go application",
+      "startDate": "2027-04-01",
+      "dueDate": "2027-06-30",
+      "status": "not_started",
+      "progress": 0
+    },
+    {
+      "externalId": "2027-engineering-q3",
+      "category": "engineering",
+      "quarter": "Q3",
+      "title": "Learn Rust, ownership, borrowing, memory management, networking and multithreading",
+      "target": "Build one substantial Rust project",
+      "startDate": "2027-07-01",
+      "dueDate": "2027-09-30",
+      "status": "not_started",
+      "progress": 0
+    },
+    {
+      "externalId": "2027-engineering-q4",
+      "category": "engineering",
+      "quarter": "Q4",
+      "title": "Advanced projects, distributed systems and system design",
+      "target": "Complete portfolio and system design interview practice",
+      "startDate": "2027-10-01",
+      "dueDate": "2027-12-31",
+      "status": "not_started",
+      "progress": 0
+    },
+    {
+      "externalId": "2027-cybersecurity-q1",
+      "category": "cybersecurity",
+      "quarter": "Q1",
+      "title": "Learn Linux, TCP/IP, DNS, HTTP and networking",
+      "target": "Complete introductory authorised labs",
+      "startDate": "2027-01-01",
+      "dueDate": "2027-03-31",
+      "status": "not_started",
+      "progress": 0
+    },
+    {
+      "externalId": "2027-cybersecurity-q2",
+      "category": "cybersecurity",
+      "quarter": "Q2",
+      "title": "Learn OWASP Top 10, Burp Suite and web security",
+      "target": "Complete web security labs",
+      "startDate": "2027-04-01",
+      "dueDate": "2027-06-30",
+      "status": "not_started",
+      "progress": 0
+    },
+    {
+      "externalId": "2027-cybersecurity-q3",
+      "category": "cybersecurity",
+      "quarter": "Q3",
+      "title": "Learn ethical hacking, penetration testing and API security",
+      "target": "Practise only in authorised environments",
+      "startDate": "2027-07-01",
+      "dueDate": "2027-09-30",
+      "status": "not_started",
+      "progress": 0
+    },
+    {
+      "externalId": "2027-cybersecurity-q4",
+      "category": "cybersecurity",
+      "quarter": "Q4",
+      "title": "Learn secure development and vulnerability assessment",
+      "target": "Complete a security review of a personal project",
+      "startDate": "2027-10-01",
+      "dueDate": "2027-12-31",
+      "status": "not_started",
+      "progress": 0
+    },
+    {
+      "externalId": "2027-russian-q1",
+      "category": "russian",
+      "quarter": "Q1",
+      "title": "Practise alphabet, pronunciation, vocabulary and basic sentences",
+      "target": "Learn 300–500 words",
+      "startDate": "2027-01-01",
+      "dueDate": "2027-03-31",
+      "status": "not_started",
+      "progress": 0
+    },
+    {
+      "externalId": "2027-russian-q2",
+      "category": "russian",
+      "quarter": "Q2",
+      "title": "Practise grammar, listening and everyday conversations",
+      "target": "Hold a five-minute conversation",
+      "startDate": "2027-04-01",
+      "dueDate": "2027-06-30",
+      "status": "not_started",
+      "progress": 0
+    },
+    {
+      "externalId": "2027-russian-q3",
+      "category": "russian",
+      "quarter": "Q3",
+      "title": "Practise sentence construction and conversation",
+      "target": "Hold a 10–15 minute assisted conversation",
+      "startDate": "2027-07-01",
+      "dueDate": "2027-09-30",
+      "status": "not_started",
+      "progress": 0
+    },
+    {
+      "externalId": "2027-russian-q4",
+      "category": "russian",
+      "quarter": "Q4",
+      "title": "Improve listening and speaking confidence",
+      "target": "Hold a 15-minute conversation and review vocabulary",
+      "startDate": "2027-10-01",
+      "dueDate": "2027-12-31",
+      "status": "not_started",
+      "progress": 0
+    },
+    {
+      "externalId": "2027-content_creation-q1",
+      "category": "content_creation",
+      "quarter": "Q1",
+      "title": "Learn storytelling, hooks, scriptwriting, recording and video editing",
+      "target": "Produce four practice videos",
+      "startDate": "2027-01-01",
+      "dueDate": "2027-03-31",
+      "status": "not_started",
+      "progress": 0
+    },
+    {
+      "externalId": "2027-content_creation-q2",
+      "category": "content_creation",
+      "quarter": "Q2",
+      "title": "Learn AI UGC, character and product references, video prompts and publishing",
+      "target": "Publish or complete eight videos",
+      "startDate": "2027-04-01",
+      "dueDate": "2027-06-30",
+      "status": "not_started",
+      "progress": 0
+    },
+    {
+      "externalId": "2027-content_creation-q3",
+      "category": "content_creation",
+      "quarter": "Q3",
+      "title": "Learn audience research, branding and content analytics",
+      "target": "Review analytics monthly and experiment with formats",
+      "startDate": "2027-07-01",
+      "dueDate": "2027-09-30",
+      "status": "not_started",
+      "progress": 0
+    },
+    {
+      "externalId": "2027-content_creation-q4",
+      "category": "content_creation",
+      "quarter": "Q4",
+      "title": "Learn monetisation, pitching and portfolio presentation",
+      "target": "Create a content portfolio and test one monetisation route",
+      "startDate": "2027-10-01",
+      "dueDate": "2027-12-31",
+      "status": "not_started",
+      "progress": 0
+    },
+    {
+      "externalId": "2027-career-q1",
+      "category": "career",
+      "quarter": "Q1",
+      "title": "Update CV, LinkedIn and GitHub; apply using existing Angular, React, TypeScript and Node.js skills",
+      "target": "Submit targeted applications and practise interviews",
+      "startDate": "2027-01-01",
+      "dueDate": "2027-03-31",
+      "status": "not_started",
+      "progress": 0
+    },
+    {
+      "externalId": "2027-career-q2",
+      "category": "career",
+      "quarter": "Q2",
+      "title": "Continue applications, interviews and salary negotiation",
+      "target": "Aim to secure a flexible remote role by June",
+      "startDate": "2027-04-01",
+      "dueDate": "2027-06-30",
+      "status": "not_started",
+      "progress": 0
+    },
+    {
+      "externalId": "2027-career-q3",
+      "category": "career",
+      "quarter": "Q3",
+      "title": "Continue international job search if needed and contribute to open source",
+      "target": "Review application results and improve portfolio",
+      "startDate": "2027-07-01",
+      "dueDate": "2027-09-30",
+      "status": "not_started",
+      "progress": 0
+    },
+    {
+      "externalId": "2027-career-q4",
+      "category": "career",
+      "quarter": "Q4",
+      "title": "Practise system design interviews and review career progress",
+      "target": "Review compensation, flexibility and 2028 career goals",
+      "startDate": "2027-10-01",
+      "dueDate": "2027-12-31",
+      "status": "not_started",
+      "progress": 0
+    },
+    {
+      "externalId": "2027-finance-q1",
+      "category": "finance",
+      "quarter": "Q1",
+      "title": "Set a realistic savings target and track income and expenses",
+      "target": "Review monthly budget",
+      "startDate": "2027-01-01",
+      "dueDate": "2027-03-31",
+      "status": "not_started",
+      "progress": 0
+    },
+    {
+      "externalId": "2027-finance-q2",
+      "category": "finance",
+      "quarter": "Q2",
+      "title": "Build emergency savings",
+      "target": "Review savings progress",
+      "startDate": "2027-04-01",
+      "dueDate": "2027-06-30",
+      "status": "not_started",
+      "progress": 0
+    },
+    {
+      "externalId": "2027-finance-q3",
+      "category": "finance",
+      "quarter": "Q3",
+      "title": "Maintain savings and explore additional income",
+      "target": "Review income and expenses",
+      "startDate": "2027-07-01",
+      "dueDate": "2027-09-30",
+      "status": "not_started",
+      "progress": 0
+    },
+    {
+      "externalId": "2027-finance-q4",
+      "category": "finance",
+      "quarter": "Q4",
+      "title": "Review annual finances",
+      "target": "Set 2028 financial goals",
+      "startDate": "2027-10-01",
+      "dueDate": "2027-12-31",
+      "status": "not_started",
+      "progress": 0
+    }
+  ],
+  "annualGoals": [
+    {
+      "externalId": "2027-annual-01",
+      "category": "career",
+      "title": "Secure a better-paying flexible remote job",
+      "targetValue": 1,
+      "unit": "job",
+      "currentValue": 0,
+      "status": "not_started",
+      "startDate": "2027-01-01",
+      "dueDate": "2027-12-31"
+    },
+    {
+      "externalId": "2027-annual-02",
+      "category": "engineering",
+      "title": "Become proficient in Go",
+      "targetValue": 1,
+      "unit": "goal",
+      "currentValue": 0,
+      "status": "not_started",
+      "startDate": "2027-01-01",
+      "dueDate": "2027-12-31"
+    },
+    {
+      "externalId": "2027-annual-03",
+      "category": "engineering",
+      "title": "Learn Rust fundamentals",
+      "targetValue": 1,
+      "unit": "goal",
+      "currentValue": 0,
+      "status": "not_started",
+      "startDate": "2027-01-01",
+      "dueDate": "2027-12-31"
+    },
+    {
+      "externalId": "2027-annual-04",
+      "category": "engineering",
+      "title": "Master advanced SQL and PostgreSQL",
+      "targetValue": 1,
+      "unit": "goal",
+      "currentValue": 0,
+      "status": "not_started",
+      "startDate": "2027-01-01",
+      "dueDate": "2027-12-31"
+    },
+    {
+      "externalId": "2027-annual-05",
+      "category": "engineering",
+      "title": "Learn Docker and AWS",
+      "targetValue": 1,
+      "unit": "goal",
+      "currentValue": 0,
+      "status": "not_started",
+      "startDate": "2027-01-01",
+      "dueDate": "2027-12-31"
+    },
+    {
+      "externalId": "2027-annual-06",
+      "category": "engineering",
+      "title": "Understand system design",
+      "targetValue": 1,
+      "unit": "goal",
+      "currentValue": 0,
+      "status": "not_started",
+      "startDate": "2027-01-01",
+      "dueDate": "2027-12-31"
+    },
+    {
+      "externalId": "2027-annual-07",
+      "category": "engineering",
+      "title": "Build advanced portfolio projects",
+      "targetValue": 3,
+      "unit": "projects",
+      "currentValue": 0,
+      "status": "not_started",
+      "startDate": "2027-01-01",
+      "dueDate": "2027-12-31"
+    },
+    {
+      "externalId": "2027-annual-08",
+      "category": "engineering",
+      "title": "Make meaningful open-source contributions",
+      "targetValue": 10,
+      "unit": "contributions",
+      "currentValue": 0,
+      "status": "not_started",
+      "startDate": "2027-01-01",
+      "dueDate": "2027-12-31"
+    },
+    {
+      "externalId": "2027-annual-09",
+      "category": "cybersecurity",
+      "title": "Develop practical cybersecurity skills",
+      "targetValue": 1,
+      "unit": "goal",
+      "currentValue": 0,
+      "status": "not_started",
+      "startDate": "2027-01-01",
+      "dueDate": "2027-12-31"
+    },
+    {
+      "externalId": "2027-annual-10",
+      "category": "cybersecurity",
+      "title": "Complete authorised cybersecurity labs",
+      "targetValue": 50,
+      "unit": "labs",
+      "currentValue": 0,
+      "status": "not_started",
+      "startDate": "2027-01-01",
+      "dueDate": "2027-12-31"
+    },
+    {
+      "externalId": "2027-annual-11",
+      "category": "russian",
+      "title": "Learn Russian vocabulary",
+      "targetValue": 1500,
+      "unit": "words",
+      "currentValue": 0,
+      "status": "not_started",
+      "startDate": "2027-01-01",
+      "dueDate": "2027-12-31"
+    },
+    {
+      "externalId": "2027-annual-12",
+      "category": "russian",
+      "title": "Hold a Russian conversation",
+      "targetValue": 15,
+      "unit": "minutes",
+      "currentValue": 0,
+      "status": "not_started",
+      "startDate": "2027-01-01",
+      "dueDate": "2027-12-31"
+    },
+    {
+      "externalId": "2027-annual-13",
+      "category": "career",
+      "title": "Submit targeted job applications while searching",
+      "targetValue": 250,
+      "unit": "applications",
+      "currentValue": 0,
+      "status": "not_started",
+      "startDate": "2027-01-01",
+      "dueDate": "2027-12-31"
+    },
+    {
+      "externalId": "2027-annual-14",
+      "category": "finance",
+      "title": "Build an emergency savings fund",
+      "targetValue": null,
+      "unit": null,
+      "currentValue": 0,
+      "status": "not_started",
+      "startDate": "2027-01-01",
+      "dueDate": "2027-12-31"
+    },
+    {
+      "externalId": "2027-annual-15",
+      "category": "content_creation",
+      "title": "Learn content creation fundamentals and AI UGC",
+      "targetValue": 1,
+      "unit": "goal",
+      "currentValue": 0,
+      "status": "not_started",
+      "startDate": "2027-01-01",
+      "dueDate": "2027-12-31"
+    },
+    {
+      "externalId": "2027-annual-16",
+      "category": "content_creation",
+      "title": "Produce or publish original videos",
+      "targetValue": 24,
+      "unit": "videos",
+      "currentValue": 0,
+      "status": "not_started",
+      "startDate": "2027-01-01",
+      "dueDate": "2027-12-31"
+    },
+    {
+      "externalId": "2027-annual-17",
+      "category": "content_creation",
+      "title": "Build a content portfolio",
+      "targetValue": 1,
+      "unit": "portfolio",
+      "currentValue": 0,
+      "status": "not_started",
+      "startDate": "2027-01-01",
+      "dueDate": "2027-12-31"
+    },
+    {
+      "externalId": "2027-annual-18",
+      "category": "content_creation",
+      "title": "Test a monetisation route",
+      "targetValue": 1,
+      "unit": "experiment",
+      "currentValue": 0,
+      "status": "not_started",
+      "startDate": "2027-01-01",
+      "dueDate": "2027-12-31"
+    }
+  ],
+  "weeklySchedule": [
+    {
+      "day": "Monday",
+      "category": "engineering",
+      "durationMinutes": 60
+    },
+    {
+      "day": "Tuesday",
+      "category": "cybersecurity",
+      "durationMinutes": 60
+    },
+    {
+      "day": "Wednesday",
+      "category": "engineering",
+      "durationMinutes": 60
+    },
+    {
+      "day": "Thursday",
+      "category": "career",
+      "durationMinutes": 60
+    },
+    {
+      "day": "Saturday",
+      "category": "engineering",
+      "durationMinutes": 120
+    },
+    {
+      "day": "Saturday",
+      "category": "cybersecurity",
+      "durationMinutes": 60
+    },
+    {
+      "day": "Sunday",
+      "category": "content_creation",
+      "durationMinutes": 120
+    },
+    {
+      "day": "Sunday",
+      "category": "career",
+      "durationMinutes": 60
+    },
+    {
+      "day": "Every day",
+      "category": "russian",
+      "durationMinutes": 15
+    }
+  ],
+  "recurringTargets": [
+    {
+      "category": "career",
+      "title": "Targeted applications while actively searching",
+      "minimum": 5,
+      "maximum": 10,
+      "period": "week"
+    },
+    {
+      "category": "finance",
+      "title": "Review income, expenses and savings",
+      "period": "month"
+    },
+    {
+      "category": "content_creation",
+      "title": "Review content performance after publishing",
+      "period": "month"
+    }
+  ]
+}

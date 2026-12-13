@@ -1,7 +1,8 @@
+import { reminderTasks } from '../utils/series';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Todo } from '../models/tracker';
 import { zonedTaskStart, tomorrowForTask } from '../utils/task-time';
-import { dateKey } from '../utils/dates';
+import { todayKey } from '../utils/dates';
 import { dueOn } from '../utils/streaks';
 import { TrackerService } from './tracker';
 @Injectable({ providedIn: 'root' })
@@ -22,7 +23,7 @@ export class ReminderService {
   }, 15000);
   readonly next = computed(
     () =>
-      (this.tracker.data().todos ?? [])
+      reminderTasks(this.tracker.data())
         .filter((task) => !task.done)
         .map((task) => ({
           task,
@@ -150,7 +151,7 @@ export class ReminderService {
   async check(now = new Date()) {
     if (!this.tracker.data().preferences.remindersEnabled) return;
     const timestamp = now.getTime();
-    for (const task of this.tracker.data().todos ?? []) {
+    for (const task of reminderTasks(this.tracker.data())) {
       if (this.ringing() || task.done || task.schedule?.remindBefore === undefined) continue;
       const start = zonedTaskStart(task, this.tracker.data().preferences.timeZone);
       const listed = start - task.schedule.remindBefore * 60000;
@@ -173,9 +174,14 @@ export class ReminderService {
       if (!(await registration?.pushManager?.getSubscription()?.catch(() => null)))
         await this.deliver('Planner reminder', task.title, 'planner:' + task.id + ':' + start);
     }
-    const today = dateKey(now),
-      time =
-        String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+    const zone = this.tracker.data().preferences.timeZone;
+    const today = todayKey(zone, now),
+      time = new Intl.DateTimeFormat('en-GB', {
+        timeZone: zone,
+        hourCycle: 'h23',
+        hour: '2-digit',
+        minute: '2-digit',
+      }).format(now);
     for (const a of this.tracker.active()) {
       const key = a.id + ':' + today;
       if (

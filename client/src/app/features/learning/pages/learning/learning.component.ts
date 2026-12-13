@@ -1,5 +1,5 @@
 import { WORKSPACE_COVERS, coverImage } from '../../../../core/utils/covers';
-import { Component, computed, inject, signal } from '@angular/core';
+import { DestroyRef, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -31,6 +31,76 @@ import { Markdown } from '../../../../shared/components/markdown/markdown.compon
 })
 export class Learning {
   life = inject(LifeService);
+  revisionTime = '18:00';
+  scheduleReview(note: LearningEntry) {
+    const date = this.tracker.today();
+    const title = ('Revise ' + (note.topic || note.category)).slice(0, 200);
+    if (
+      this.tracker
+        .data()
+        .todos?.some((t) => !t.done && t.title === title && t.scheduledDate === date)
+    ) {
+      this.tracker.notify('Revision already scheduled.');
+      return;
+    }
+    this.tracker.addTodo(title, date, date, 'medium', note.goalId || '', '', false, '', {
+      time: this.revisionTime,
+      category: note.category,
+      study: true,
+      remindBefore: 0,
+    });
+  }
+  focusTopic = '';
+  focusGoal = '';
+  focusActivity = '';
+  elapsed = signal(0);
+  started = signal(0);
+  private accumulated = 0;
+  private timer?: ReturnType<typeof setInterval>;
+  private cleanup = inject(DestroyRef).onDestroy(() => clearInterval(this.timer));
+  tick() {
+    this.elapsed.set(Math.floor((this.accumulated + Date.now() - this.started()) / 1000));
+  }
+  toggleFocus() {
+    if (this.started()) {
+      this.accumulated += Date.now() - this.started();
+      this.elapsed.set(Math.floor(this.accumulated / 1000));
+      this.started.set(0);
+      clearInterval(this.timer);
+    } else {
+      this.started.set(Date.now());
+      this.timer = setInterval(() => this.tick(), 500);
+    }
+  }
+  clock = computed(
+    () => Math.floor(this.elapsed() / 60) + ':' + String(this.elapsed() % 60).padStart(2, '0'),
+  );
+  async logFocus() {
+    if (this.started()) this.toggleFocus();
+    const minutes = Math.floor(this.elapsed() / 60);
+    if (
+      minutes &&
+      this.life.saveLearning({
+        id: crypto.randomUUID(),
+        date: this.tracker.today(),
+        topic: this.focusTopic.trim() || this.category() || 'Focus session',
+        category: this.category() || 'Learning',
+        activityId: this.focusActivity,
+        goalId: this.focusGoal || undefined,
+        minutes,
+        notes: '',
+        description: 'Timed study session',
+        resources: '',
+        next: '',
+      }) &&
+      (await this.tracker.settled())
+    ) {
+      this.accumulated = 0;
+      this.elapsed.set(0);
+      this.focusTopic = '';
+    }
+  }
+
   tracker = this.life.tracker;
   route = inject(ActivatedRoute);
   covers = WORKSPACE_COVERS;
@@ -107,6 +177,7 @@ export class Learning {
         .map((name) => ({
           id: '',
           cover: undefined,
+          startDate: undefined,
           name,
           color: '#6d4aff',
           icon: '📚',

@@ -36,6 +36,37 @@
   </button>
 </div>
 @if (tab() === 'Reports') {
+  <section class="panel spaced-panel">
+    <div class="section-heading">
+      <h2>Year in review</h2>
+      <label
+        >Year<input
+          type="number"
+          min="1900"
+          max="2200"
+          [ngModel]="year()"
+          (ngModelChange)="$event >= 1900 && $event <= 2200 && changeMonth($event + '-01')"
+      /></label>
+    </div>
+    <p>
+      Income {{ cash(annual().total.income) }} · Expenses {{ cash(annual().total.expenses) }} · Net
+      {{ cash(annual().total.net) }}
+    </p>
+    @for (m of annual().rows; track m.month) {
+      <details>
+        <summary>{{ pretty(m.month + '-01', { month: 'long' }) }} · {{ cash(m.net) }}</summary>
+        <p>Received {{ cash(m.income) }} · Spent {{ cash(m.expenses) }}</p>
+      </details>
+      <div
+        style="height: 7px; background: #189b80; border-radius: 5px"
+        [style.width.%]="(100 * m.income) / annual().max"
+      ></div>
+      <div
+        style="height: 7px; background: #dc7146; border-radius: 5px; margin: 3px 0 8px"
+        [style.width.%]="(100 * m.expenses) / annual().max"
+      ></div>
+    }
+  </section>
   <div class="toolbar analytics-filter">
     <label
       >Analytics scope
@@ -57,16 +88,22 @@
   <section class="finance-bento" aria-label="Finance summary">
     <article class="balance-stage">
       <div class="balance-stage-top">
-        <span>Available income balance</span><app-icon name="wallet" [size]="26" />
+        <span>Available balance today</span><app-icon name="wallet" [size]="26" />
       </div>
       <strong
         class="balance-figure"
-        [appMoneyCount]="totals().spendable"
+        [appMoneyCount]="position().available"
         [currency]="tracker.data().preferences.currency"
       ></strong>
-      <p>Income received less expenses and allocated savings</p>
+      <p>
+        {{
+          life.data().accounts.length
+            ? 'Across payment accounts, excluding savings and unassigned transactions'
+            : 'Recorded income less expenses and allocated savings'
+        }}
+      </p>
       <div class="balance-stage-foot">
-        <span>Through {{ pretty(end()) }}</span
+        <span>As of {{ pretty(tracker.today()) }}</span
         ><a href="#finance-monthly">Monthly activity ↓</a>
       </div>
     </article>
@@ -106,6 +143,41 @@
       ><small>Spendable physical accounts</small>
     </div>
   </div>
+  <section class="panel spaced-panel">
+    <div class="section-heading">
+      <h2>Cash outlook</h2>
+      <button class="btn" (click)="tab.set('Expenses'); open('recurring')">Add bill</button>
+    </div>
+    <div class="life-stats">
+      <div>
+        <span>All account funds</span><strong>{{ cash(position().balance) }}</strong>
+      </div>
+      <div>
+        <span>Held in savings</span><strong>{{ cash(position().held) }}</strong>
+      </div>
+      <div>
+        <span>Overdue + next 30 days</span><strong>{{ cash(position().pending) }}</strong>
+      </div>
+      <div>
+        <span>Spendable after bills</span><strong>{{ cash(position().afterBills) }}</strong>
+      </div>
+    </div>
+    <details>
+      <summary>Payment reminders ({{ position().bills.length }})</summary>
+      @for (b of position().bills; track b.rule.id + b.date) {
+        <div class="record-row">
+          <span
+            >{{ b.rule.description || b.rule.category }} · {{ b.date }}
+            {{ b.date < tracker.today() ? '· Overdue' : '' }}</span
+          ><strong>{{ cash(b.rule.amount) }}</strong>
+        </div>
+      } @empty {
+        <p>No upcoming payments.</p>
+      }
+      <p>Review due payments in Expenses. Only posted payments change your balance.</p>
+      <button class="btn" (click)="tab.set('Expenses')">Manage bills</button>
+    </details>
+  </section>
   @if (totals().unfundedExpenses) {
     <p class="notice">
       {{ cash(totals().unfundedExpenses) }} of expenses have no income funding assigned. The overall
@@ -626,6 +698,14 @@
     <button class="btn primary" (click)="open('savings')">Add savings goal</button>
   </div>
   <div class="module-grid">
+    @for (plan of life.data().savingsPlans; track plan.id) {
+      <section class="panel spaced-panel">
+        <span class="eyebrow">PLANNED · NO DEPOSIT</span>
+        <h2>{{ plan.name }}</h2>
+        <p>{{ plan.deadline }}</p>
+        <button class="btn" (click)="setAmount(plan)">Set target amount</button>
+      </section>
+    }
     @for (g of life.data().savingsGoals; track g.id) {
       <section class="panel spaced-panel savings-card">
         <span class="eyebrow"><app-icon name="target" [size]="15" />SAVINGS GOAL</span>

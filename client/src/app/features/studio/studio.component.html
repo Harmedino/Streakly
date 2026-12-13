@@ -1,0 +1,97 @@
+<header class="page-heading module-hero hero-learning">
+  <div>
+    <span class="eyebrow">IDEAS & PROJECTS</span>
+    <h1>Content studio<span class="greeting-dot">.</span></h1>
+    <p>Plan a shoot, refine prompts and review published work.</p>
+  </div>
+  <button class="btn primary" (click)="edit()">+ New idea</button>
+</header>
+<div class="section-heading">
+  <label
+    >Production stage<select [(ngModel)]="filter">
+      <option value="">All stages</option>
+      @for (stage of stages; track stage) {
+        <option>{{ stage }}</option>
+      }
+    </select></label
+  ><a class="btn" routerLink="/finance">Open finance</a>
+</div>
+<div class="module-grid">
+  @for (item of life.data().productions; track item.id) {
+    @if (!filter || filter === item.stage) {
+      <article class="panel">
+        <span class="eyebrow"
+          >{{ item.project ? 'Project' : item.category }} · {{ item.stage }}</span
+        >
+        <h2>{{ item.title }}</h2>
+        <p>{{ item.platform }} {{ item.publishDate }}</p>
+        <p>{{ item.views }} views · {{ item.engagements }} engagements</p>
+        @if (item.transactionIds.length) {
+          <p>Earned {{ total(item, 'income') }} · Spent {{ total(item, 'expense') }}</p>
+        }
+        <div class="quick-actions">
+          <button class="btn" (click)="edit(item)">Edit</button
+          ><button class="text-button destructive" (click)="removing.set(item)">Delete</button>
+        </div>
+      </article>
+    }
+  } @empty {
+    <article class="panel">
+      <h2>What will you make next?</h2>
+      <p>Start with a title. Add research, a script and AI UGC prompts as you go.</p>
+    </article>
+  }
+</div>
+@if (draft(); as d) {
+  <app-dialog title="Production brief" (close)="draft.set(null)">
+    <div class="brief">
+      <label>Title<input [(ngModel)]="d.title" maxlength="200" /></label>
+      <label><input type="checkbox" [(ngModel)]="d.project" /> Project</label>
+      <label>Category<input [(ngModel)]="d.category" /></label>
+      <label
+        >Stage<select [(ngModel)]="d.stage">
+          @for (stage of stages; track stage) {
+            <option>{{ stage }}</option>
+          }
+        </select></label
+      >
+      @for (f of fields; track f[0]) {
+        <details>
+          <summary>{{ f[1] }}</summary>
+          <textarea [attr.aria-label]="f[1]" rows="5" [(ngModel)]="d[f[0]]"></textarea>
+        </details>
+      }
+      <label>Publish on<input type="date" [(ngModel)]="d.publishDate" /></label
+      ><label>Platform<input [(ngModel)]="d.platform" /></label>
+      <label>Views<input type="number" min="0" [(ngModel)]="d.views" /></label
+      ><label>Engagements<input type="number" min="0" [(ngModel)]="d.engagements" /></label>
+      <details>
+        <summary>Link posted income and expenses</summary>
+        <p>Select records from Finance. Hold Ctrl or Command to select several.</p>
+        <select aria-label="Transactions" multiple [(ngModel)]="d.transactionIds">
+          @for (t of life.data().transactions; track t.id) {
+            @if (t.kind !== 'transfer') {
+              <option [value]="t.id">
+                {{ t.date }} · {{ t.kind }} · {{ money(t.amount) }} ·
+                {{ t.description || t.category }}
+              </option>
+            }
+          }
+        </select>
+      </details>
+      @if (life.error()) {
+        <p role="alert">{{ life.error() }}</p>
+      }
+      <button class="btn primary" [disabled]="!d.title.trim()" (click)="save(d)">Save brief</button>
+    </div></app-dialog
+  >
+}
+@if (removing(); as item) {
+  <app-confirm
+    title="Delete this brief?"
+    message="Linked finance transactions will stay in your ledger."
+    label="Delete"
+    (confirm)="remove(item)"
+    (cancel)="removing.set(null)"
+  />
+}

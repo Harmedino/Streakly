@@ -53,6 +53,7 @@ export class App {
     { path: '/inbox', label: 'Personal Inbox', icon: 'notebook' },
     { path: '/timeline', label: 'Life Timeline', icon: 'calendar' },
     { path: '/notes', label: 'Notes', icon: 'notebook' },
+    { path: '/studio', label: 'Content studio', icon: 'notebook' },
     { path: '/jobs', label: 'Job Applications', icon: 'briefcase' },
     { path: '/finance', label: 'Finance', icon: 'wallet' },
     { path: '/goals', label: 'Goals', icon: 'target' },

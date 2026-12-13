@@ -120,7 +120,10 @@ export class LifeService {
     });
   }
   saveSavings(g: SavingsGoal) {
-    return this.commit((l) => upsert(l.savingsGoals, g));
+    return this.commit((l) => {
+      upsert(l.savingsGoals, g);
+      l.savingsPlans = l.savingsPlans?.filter((x) => x.id !== g.id);
+    });
   }
   contribute(c: SavingsContribution) {
     return this.commit(

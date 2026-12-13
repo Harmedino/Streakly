@@ -23,7 +23,6 @@ export class BrowserMigration {
   preview = signal<{ alreadyMigrated: boolean; counts: Record<string, number> } | null>(null);
   error = signal('');
   busy = signal(false);
-  dismissed = signal(false);
   backedUp = false;
   data: AppData | null = null;
   counts = () => Object.entries(this.preview()?.counts ?? {}).filter(([, n]) => n > 0);
@@ -62,7 +61,6 @@ export class BrowserMigration {
         }),
       );
       this.api.migrated.set(true);
-      this.dismissed.set(true);
       this.tracker.notify('Browser history imported. The server is now your source of truth.');
     } catch (e) {
       this.error.set(

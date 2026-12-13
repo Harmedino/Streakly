@@ -211,6 +211,8 @@ export interface LearningCredit {
   baseNote: string;
 }
 export interface LifeData {
+  productions?: Production[];
+  savingsPlans?: { id: string; name: string; deadline: string }[];
   vocabulary?: VocabularyWord[];
   vocabularyPractice?: VocabularyPractice[];
   captures?: PersonalCapture[];
@@ -237,6 +239,8 @@ export const INCOME_CATEGORIES = [
   'Salary',
   'Freelancing',
   'Side Hustle',
+  'Content creation',
+  'AI UGC',
   'Business',
   'Gifts',
   'Bonuses',
@@ -244,6 +248,11 @@ export const INCOME_CATEGORIES = [
 ];
 export const EXPENSE_CATEGORIES = [
   'Food',
+  'Groceries',
+  'Household',
+  'Internet',
+  'Content creation',
+  'AI UGC',
   'Transportation',
   'Data and Airtime',
   'Rent',
@@ -278,6 +287,7 @@ export function emptyLife(): LifeData {
 }
 
 export interface LearningJourney {
+  startDate?: string;
   cover?: WorkspaceCover;
   id: string;
   name: string;
@@ -344,4 +354,32 @@ export interface VocabularyPractice {
   mode: VocabularyMode;
   correct: boolean;
   seconds: number;
+}
+
+export const stages = [
+  'Idea',
+  'Research',
+  'Script',
+  'Generation',
+  'Editing',
+  'Scheduled',
+  'Published',
+] as const;
+export interface Production {
+  id: string;
+  title: string;
+  category: string;
+  stage: (typeof stages)[number];
+  project: boolean;
+  research: string;
+  script: string;
+  characterPrompt: string;
+  productPrompt: string;
+  videoPrompt: string;
+  editing: string;
+  publishDate: string;
+  platform: string;
+  views: number;
+  engagements: number;
+  transactionIds: string[];
 }

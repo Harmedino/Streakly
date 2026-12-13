@@ -22,6 +22,7 @@ import {
   weekStart,
 } from '../../../../core/utils/dates';
 import {
+  cashPosition,
   accountBalance,
   allocateIncome,
   fundingOptions,
@@ -163,6 +164,16 @@ export class Finance {
   pretty = prettyDate;
   Math = Math;
   sum = sum;
+  position = computed(() => cashPosition(this.life.data(), this.tracker.today()));
+  year = computed(() => this.month().slice(0, 4));
+  annual = computed(() => {
+    const rows = monthlyTrend(this.life.data(), this.year() + '-12', 12);
+    return {
+      rows,
+      total: financeTotals(this.life.data(), this.year() + '-01-01', this.year() + '-12-31'),
+      max: Math.max(1, ...rows.flatMap((r) => [r.income, r.expenses])),
+    };
+  });
   start = computed(() => this.month() + '-01');
   end = computed(() => {
     const end = monthEnd(this.start());
@@ -431,6 +442,9 @@ export class Finance {
       'text/csv;charset=utf-8',
     );
   }
+  setAmount(plan: { id: string; name: string; deadline: string }) {
+    this.open('savings', { ...plan, target: 0 });
+  }
   open(
     mode: Mode,
     record?:
@@ -463,7 +477,8 @@ export class Finance {
         mode === 'income' || (mode === 'recurring' && this.tab() !== 'Expenses')
           ? 'Other Income'
           : 'Food';
-      values['accountId'] ??= '';
+      values['accountId'] ??=
+        this.life.data().accounts.length === 1 ? this.life.data().accounts[0].id : '';
       values['toAccountId'] ??= '';
       fields = [
         field('amount', 'Amount (' + this.unit() + ')', 'number', true, {
@@ -513,8 +528,17 @@ export class Finance {
             hint:
               'Use an existing category or type your own. ' +
               (mode === 'income'
-                ? this.life.data().incomeCategories
-                : this.life.data().expenseCategories
+                ? [...new Set([...this.life.data().incomeCategories, 'Content creation', 'AI UGC'])]
+                : [
+                    ...new Set([
+                      ...this.life.data().expenseCategories,
+                      'Groceries',
+                      'Household',
+                      'Internet',
+                      'Content creation',
+                      'AI UGC',
+                    ]),
+                  ]
               ).join(' · '),
           }),
         );
@@ -741,9 +765,9 @@ export class Finance {
       );
     if (['income', 'expense', 'account', 'savings', 'budget'].includes(mode)) {
       const basics: Record<string, string[]> = {
-        income: ['amount', 'source', 'sourceId', 'date', 'description'],
-        expense: ['amount', 'category', 'description', 'funding', 'date'],
-        account: ['name', 'openingBalance'],
+        income: ['accountId', 'amount', 'source', 'sourceId', 'date', 'description'],
+        expense: ['accountId', 'amount', 'category', 'description', 'funding', 'date'],
+        account: ['type', 'name', 'openingBalance'],
         savings: ['name', 'target'],
         budget: ['amount', 'category'],
       };

@@ -283,6 +283,15 @@
       {{ pretty(range().start) }} – {{ pretty(range().end) }} · actual records through
       {{ pretty(end()) }}. Comparisons use the previous full {{ period() }}.
     </p>
+    @if (publications().length) {
+      <details class="panel spaced-panel">
+        <summary>Content schedule · {{ publications().length }} planned releases</summary>
+        @for (p of publications(); track p.id) {
+          <p>{{ p.publishDate }} · {{ p.title }} · {{ p.stage }} · {{ p.views }} views</p>
+        }
+        <a routerLink="/studio">Open studio</a>
+      </details>
+    }
     <div class="life-stats report-growth">
       <div>
         <span>Streak consistency</span><strong>{{ summary().consistency }}%</strong

@@ -189,3 +189,32 @@ describe('Recurring records and CSV', () => {
     expect(csv).toContain('"He said ""hello"",\nthen left"');
   });
 });
+
+import { cashPosition } from './finance';
+it('forecasts unpaid monthly bills without changing account funds or counting targets', () => {
+  const l = emptyLife();
+  l.accounts = [account('bank', '100')];
+  l.savingsGoals = [{ id: 'reserve', name: 'Emergency', deadline: '', target: 500000 }];
+  l.budgets = [{ id: 'food', month: '2027-01', amount: 9000, category: 'Food' }];
+  l.recurring = [
+    {
+      id: 'bill',
+      category: 'Internet',
+      source: '',
+      description: '',
+      accountId: 'bank',
+      amount: 1200,
+      kind: 'expense',
+      startDate: '2027-01-15',
+      posted: [],
+      active: true,
+    },
+  ];
+  expect(cashPosition(l, '2027-01-01')).toMatchObject({
+    balance: 10000,
+    available: 10000,
+    pending: 1200,
+    afterBills: 8800,
+  });
+  expect(l.transactions).toHaveLength(0);
+});

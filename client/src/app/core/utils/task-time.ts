@@ -5,6 +5,7 @@ export const validClock = (value: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(va
 
 export function zonedTaskStart(task: Todo, zone?: string): number {
   if (!task.scheduledDate || !task.schedule?.time || !validClock(task.schedule.time)) return NaN;
+  zone = task.schedule.timezone || zone;
   const stamp = task.scheduledDate + 'T' + task.schedule.time;
   if (!zone) return new Date(stamp).getTime();
   const target = Date.parse(stamp + 'Z');
@@ -40,6 +41,7 @@ export function zonedTaskStart(task: Todo, zone?: string): number {
   return NaN;
 }
 export function taskClock(task: Todo, zone?: string) {
+  zone = task.schedule?.timezone || zone;
   const start = zonedTaskStart(task, zone);
   if (!Number.isFinite(start)) return '';
   const format = new Intl.DateTimeFormat('en-GB', {

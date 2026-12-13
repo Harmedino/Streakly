@@ -29,6 +29,7 @@ const workspaceSchema = new Schema(
     userId: { type: Schema.Types.ObjectId, required: true, unique: true },
     revision: { type: Number, default: 0, required: true },
     data: { type: Schema.Types.Mixed, required: true },
+    imports: { type: [Schema.Types.Mixed], default: [] },
     migrationHashes: { type: [String], default: [] },
     draftEpoch: { type: Number, default: 0 },
     draft: { type: Schema.Types.Mixed, default: null },

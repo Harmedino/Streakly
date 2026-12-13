@@ -24,6 +24,28 @@
     }}</strong>
   </section>
 }
+@if (tracker.data().series?.length) {
+  <details class="panel spaced-panel">
+    <summary>Recurring schedules · {{ tracker.data().series?.length }}</summary>
+    <p>
+      Pause hides upcoming occurrences until you resume. Saved completions and edits stay visible.
+    </p>
+    @for (rule of tracker.data().series; track rule.id) {
+      <div class="section-heading">
+        <div>
+          <strong>{{ rule.title }}</strong>
+          <p>
+            {{ rule.frequency }} · {{ rule.startDate }}
+            {{ rule.endDate ? '– ' + rule.endDate : '' }} {{ rule.schedule.time }}
+          </p>
+        </div>
+        <button class="btn" (click)="pauseSeries(rule.id)">
+          {{ rule.pausedFrom ? 'Resume' : 'Pause' }}
+        </button>
+      </div>
+    }
+  </details>
+}
 <div class="module-tabs" aria-label="Planner views">
   <button [class.active]="view() === 'tasks'" (click)="chooseView('tasks')">Tasks</button>
   <button [class.active]="view() === 'today'" (click)="chooseView('today')">My Day</button>
@@ -100,10 +122,40 @@
               <option value="">Never</option>
               <option value="daily">Daily</option>
               <option value="weekly">Weekly</option>
+              <option value="monthly">Monthly</option>
+              <option value="custom">Custom</option>
             </select></label
           >
+          @if (repeat === 'custom') {
+            <label
+              >Every (days)<input
+                type="number"
+                name="interval"
+                min="1"
+                max="365"
+                [(ngModel)]="interval"
+            /></label>
+          }
+          @if (repeat === 'weekly' || repeat === 'custom') {
+            <fieldset>
+              <legend>Limit to weekdays (optional)</legend>
+              <div class="quick-actions">
+                @for (day of days; track day; let i = $index) {
+                  <button
+                    type="button"
+                    class="btn"
+                    [class.primary]="weekdays.includes(i)"
+                    [attr.aria-pressed]="weekdays.includes(i)"
+                    (click)="toggleDay(i)"
+                  >
+                    {{ day }}
+                  </button>
+                }
+              </div>
+            </fieldset>
+          }
           <label class="task-date"
-            >Due date <span class="optional">optional</span
+            >{{ repeat ? 'Repeat through' : 'Due date' }} <span class="optional">optional</span
             ><input
               type="date"
               name="dueDate"
@@ -201,6 +253,13 @@
         </div>
         @for (task of timeline(); track task.id) {
           <div>
+            <button
+              class="text-button"
+              [attr.aria-pressed]="task.done"
+              (click)="tracker.toggleTodo(task.id)"
+            >
+              {{ task.done ? 'Completed' : 'Complete' }}
+            </button>
             <time>{{ clock(task) || pretty(task.scheduledDate || task.dueDate) }}</time>
             <button
               class="text-button"
@@ -471,6 +530,20 @@
     <label
       >Category<input [name]="prefix + 'Category'" [(ngModel)]="model.category" maxlength="60"
     /></label>
+    <label
+      >Linked streak<select [name]="prefix + 'Activity'" [(ngModel)]="model.activityId">
+        <option [ngValue]="undefined">No streak</option>
+        @for (a of tracker.active(); track a.id) {
+          @if (!a.automation && a.quantityTarget === 1 && a.frequency !== 'once') {
+            <option [value]="a.id">{{ a.name }}</option>
+          }
+        }
+      </select></label
+    >
+    <label class="checkbox-label"
+      ><input type="checkbox" [name]="prefix + 'Study'" [(ngModel)]="model.study" />Log a study
+      check-in</label
+    >
     <label
       >Reminder<select
         [attr.aria-label]="'Task reminder'"

@@ -1,3 +1,4 @@
+import { reminderTasks } from '../../../client/src/app/core/utils/series';
 import mongoose, { Schema } from 'mongoose';
 import webPush from 'web-push';
 import type { AppData } from '../../../client/src/app/core/models/tracker';
@@ -40,7 +41,7 @@ export async function startPlannerPush() {
         const data = workspace?.data as AppData | undefined;
         if (!data?.preferences.remindersEnabled || !data.preferences.timeZone) continue;
         const now = Date.now();
-        for (const task of data.todos ?? []) {
+        for (const task of reminderTasks(data)) {
           if (task.done || task.schedule?.remindBefore === undefined) continue;
           const start = zonedTaskStart(task, data.preferences.timeZone);
           const due = start - task.schedule.remindBefore * 60000;

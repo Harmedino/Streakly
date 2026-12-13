@@ -1,3 +1,4 @@
+import { planned } from '../../../../core/utils/series';
 import { Component, HostListener, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -6,7 +7,7 @@ import { LifeService, goalProgress } from '../../../../core/services/life';
 import { TrackerService } from '../../../../core/services/tracker';
 import { ReportItem, dailyReport } from '../../../../core/utils/daily-report';
 import { addDays, monthStart, prettyDate, weekStart } from '../../../../core/utils/dates';
-import { financeTotals, incomeSources, naira } from '../../../../core/utils/finance';
+import { cashPosition, financeTotals, incomeSources, naira } from '../../../../core/utils/finance';
 import { dailyCounts, rangeScore } from '../../../../core/utils/insights';
 import { nextRevision } from '../../../../core/utils/knowledge';
 import { goalTracking } from '../../../../core/utils/workflows';
@@ -80,10 +81,43 @@ export class Dashboard {
     );
   });
   attention = computed(() => this.day().attention.filter((item) => item.kind !== 'Streak'));
+  position = computed(() => cashPosition(this.life.data(), this.tracker.today()));
   todayTasks = computed(() =>
-    (this.tracker.data().todos ?? []).filter(
-      (t) => (t.scheduledDate || t.dueDate) === this.tracker.today(),
-    ),
+    planned(
+      this.tracker.data(),
+      addDays(this.tracker.today(), -7),
+      addDays(this.tracker.today(), 42),
+    ).filter((t) => (t.scheduledDate || t.dueDate) === this.tracker.today()),
+  );
+  upcoming = computed(() => {
+    const today = this.tracker.today(),
+      through = addDays(today, 7),
+      l = this.life.data();
+    return [
+      ...l.goals
+        .filter((g) => g.status !== 'completed')
+        .map((g) => ({ date: g.deadline, title: g.title, url: '/goals' })),
+      ...(l.productions ?? [])
+        .filter((x) => x.stage !== 'Published')
+        .map((x) => ({ date: x.publishDate, title: 'Publish ' + x.title, url: '/studio' })),
+      ...this.position().bills.map((b) => ({
+        date: b.date,
+        title: b.rule.category + ' · ' + this.cash(b.rule.amount),
+        url: '/finance',
+      })),
+      ...l.jobs.flatMap((j) =>
+        (j.followUps ?? [])
+          .filter((f) => !f.done)
+          .map((f) => ({ date: f.date, title: 'Follow up · ' + j.company, url: '/jobs/' + j.id })),
+      ),
+    ]
+      .filter((x) => x.date && x.date <= through)
+      .sort((a, b) => a.date.localeCompare(b.date));
+  });
+  studyTarget = computed(() =>
+    this.todayTasks()
+      .filter((t) => t.schedule?.study)
+      .reduce((a, t) => a + (t.schedule?.duration ?? 0), 0),
   );
   focusTotal = computed(() => this.tracker.scheduled().length + this.todayTasks().length);
   focusDone = computed(() => this.tracker.done() + this.todayTasks().filter((t) => t.done).length);
@@ -222,7 +256,11 @@ export class Dashboard {
               .reduce((n, c) => n + c.amount, 0) < g.target,
         )
         .map((g) => ({ id: g.id, title: g.name, date: g.deadline, path: '/finance' })),
-      ...(this.tracker.data().todos ?? [])
+      ...planned(
+        this.tracker.data(),
+        addDays(this.tracker.today(), -7),
+        addDays(this.tracker.today(), 42),
+      )
         .filter((t) => !t.done && (t.dueDate || t.scheduledDate))
         .map((t) => ({
           id: t.id,

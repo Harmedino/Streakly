@@ -1,5 +1,5 @@
 import { Account, IncomeSource, LifeData, RecurringTransaction, Transaction } from '../models/life';
-import { dateKey, monthEnd, monthShift, parseDate } from './dates';
+import { addDays, dateKey, monthEnd, monthShift, parseDate } from './dates';
 export function money(value: string | number): number {
   const text = String(value).trim();
   if (!/^\d+(\.\d{1,2})?$/.test(text))
@@ -90,7 +90,7 @@ export function financeTotals(life: LifeData, start: string, end: string) {
     ),
     income,
     expenses,
-    net: income - expenses,
+    net: sum([income, -expenses]),
     balance,
     savings,
     available,
@@ -134,6 +134,25 @@ export function dueRecurring(rule: RecurringTransaction, through = dateKey()): s
   }
   return dates;
 }
+export function cashPosition(life: LifeData, today: string) {
+  const totals = financeTotals(life, today, today);
+  const through = addDays(today, 30);
+  const bills = life.recurring
+    .filter((r) => r.kind === 'expense')
+    .flatMap((rule) => dueRecurring(rule, through).map((date) => ({ rule, date })))
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const pending = sum(bills.map((b) => b.rule.amount));
+  const available = life.accounts.length ? totals.available : totals.spendable;
+  return {
+    available,
+    pending,
+    bills,
+    afterBills: sum([available, -pending]),
+    held: totals.savings,
+    balance: totals.balance,
+  };
+}
+
 export function assertFinance(life: LifeData): void {
   const accounts = new Map(life.accounts.map((a) => [a.id, a]));
   for (const t of life.transactions) {
