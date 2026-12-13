@@ -78,24 +78,31 @@ export class Goals {
   );
   notes = computed(() => this.life.data().learning.filter((n) => n.goalId === this.id()));
   tasks = computed(() => (this.tracker.data().todos ?? []).filter((t) => t.goalId === this.id()));
+  choosingPlan = signal(false);
   importing = signal(false);
   importError = signal('');
   preview = signal<{
     owner: string;
     revision: number;
     result: ReturnType<typeof import('../../../../core/utils/goals2027').mapGoals2027>;
-    additions: Goal[];
+    groups: { category: string; goals: Goal[] }[];
   } | null>(null);
 
-  async readPlan(input: HTMLInputElement) {
-    const file = input.files?.[0];
-    input.value = '';
-    if (!file || this.importing()) return;
+  async readPlan(input?: HTMLInputElement) {
+    const file = input?.files?.[0];
+    if (input) input.value = '';
+    if ((input && !file) || this.importing()) return;
     this.importError.set('');
     this.importing.set(true);
     try {
-      if (file.size > 1024 * 1024) throw Error('Choose a JSON file smaller than 1 MB.');
-      const raw: unknown = JSON.parse(await file.text());
+      if (file && file.size > 1024 * 1024) throw Error('Choose a JSON file smaller than 1 MB.');
+      let raw: unknown;
+      if (file) raw = JSON.parse(await file.text());
+      else {
+        const response = await fetch('/streakly_2027_goals.json');
+        if (!response.ok) throw Error('Could not load the included plan.');
+        raw = await response.json();
+      }
       const { mapGoals2027, planParents } = await import('../../../../core/utils/goals2027');
       const api = this.tracker.api;
       const user = api.user();
@@ -103,11 +110,17 @@ export class Goals {
       if (!user || !current || api.expired() || api.busy())
         throw Error('Sign in and wait for pending saves before importing.');
       const result = mapGoals2027(raw, current, planParents, false, true);
+      const additions = result.data.life!.goals.slice(current.life!.goals.length);
+      const groups = [...new Set(additions.map((g) => g.category))].map((category) => ({
+        category: category.replaceAll('_', ' '),
+        goals: additions.filter((g) => g.category === category),
+      }));
+      this.choosingPlan.set(false);
       this.preview.set({
         owner: user.id,
         revision: current.revision ?? 0,
         result,
-        additions: result.data.life!.goals.slice(current.life!.goals.length),
+        groups,
       });
     } catch (e) {
       this.importError.set(

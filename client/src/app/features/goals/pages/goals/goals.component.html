@@ -194,18 +194,11 @@
     </div>
     <div class="goal-actions">
       @if (tracker.api.user()) {
-        <input
-          hidden
-          #planFile
-          type="file"
-          accept=".json,application/json"
-          (change)="readPlan(planFile)"
-        />
         <button
           class="btn"
           type="button"
           [disabled]="importing() || tracker.api.busy()"
-          (click)="planFile.click()"
+          (click)="importError.set(''); choosingPlan.set(true)"
         >
           Import JSON
         </button>
@@ -213,7 +206,7 @@
       <button class="btn primary" (click)="editing.set(null)">Add goal</button>
     </div>
   </div>
-  @if (importError() && !preview()) {
+  @if (importError() && !preview() && !choosingPlan()) {
     <p class="error" role="alert">{{ importError() }}</p>
   }
 
@@ -294,6 +287,43 @@
   />
 }
 
+@if (choosingPlan()) {
+  <app-dialog title="Import JSON" (close)="!importing() && choosingPlan.set(false)">
+    <p>Choose your own Streakly 2027 JSON file or preview the complete plan included here.</p>
+    <input
+      hidden
+      #planFile
+      type="file"
+      accept=".json,application/json"
+      (change)="readPlan(planFile)"
+    />
+
+    <button
+      type="button"
+      class="btn full-width"
+      [disabled]="importing()"
+      (click)="planFile.click()"
+    >
+      Upload JSON file
+    </button>
+    <h3>Complete 2027 plan</h3>
+    <p>18 annual goals · 24 quarterly milestones · 6 categories</p>
+    <p>
+      Engineering, cybersecurity, Russian, career, finance and content creation including AI UGC.
+    </p>
+    <a class="text-button" href="/streakly_2027_goals.json" download="streakly_2027_goals.json"
+      >Download JSON</a
+    >
+    @if (importError()) {
+      <p class="error" role="alert">{{ importError() }}</p>
+    }
+    <div class="form-actions">
+      <button class="btn primary" [disabled]="importing()" (click)="readPlan()">
+        Preview all goals
+      </button>
+    </div>
+  </app-dialog>
+}
 @if (preview(); as p) {
   <app-dialog title="Import 2027 goals" (close)="!importing() && preview.set(null)">
     @let c = p.result.counts;
@@ -307,14 +337,22 @@
     </p>
     @if (c.created || c.tasksAdded) {
       <div class="plan-list">
-        @for (g of p.additions; track g.id) {
-          <details>
-            <summary>{{ g.category }} · {{ g.title }}</summary>
-            <p>{{ g.description }}</p>
-            @for (m of g.milestones; track m.id) {
-              <p>{{ m.title }} · {{ m.deadline }}</p>
-            }
-          </details>
+        @for (group of p.groups; track $index) {
+          <h3 style="text-transform: capitalize">
+            {{ group.category }} ({{ group.goals.length }})
+          </h3>
+          @for (g of group.goals; track g.id) {
+            <details>
+              <summary>{{ g.title }}</summary>
+              @if (g.target) {
+                <p>Annual target · {{ g.target }} {{ g.unit }}</p>
+              }
+              <p>{{ g.description }}</p>
+              @for (m of g.milestones; track m.id) {
+                <p>{{ m.title }} · {{ m.deadline }}</p>
+              }
+            </details>
+          }
         }
       </div>
       <p class="helper">Fridays stay free. Streakly saves a backup before importing.</p>
@@ -334,7 +372,7 @@
           [disabled]="importing() || tracker.api.busy()"
           (click)="savePlan()"
         >
-          {{ importing() ? 'Importing…' : 'Import plan' }}
+          {{ importing() ? 'Importing…' : 'Import all' }}
         </button>
       }
     </div>

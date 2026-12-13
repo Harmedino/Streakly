@@ -268,3 +268,24 @@ test.describe('server-hosted service worker', () => {
     await expect(page.locator('main h1')).toBeVisible();
   });
 });
+
+test('preview and import the included plan once, then skip duplicate uploads', async ({ page }) => {
+  await signup(page);
+  await page.goto('/goals');
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  await button('Import JSON').click();
+  const download = page.waitForEvent('download');
+  await page.getByText('Download JSON').click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe('streakly_2027_goals.json');
+  await button('Preview all goals').click();
+  await expect(page.locator('.plan-list h3')).toHaveCount(6);
+  await expect(page.locator('.plan-list details')).toHaveCount(18);
+  await button('Import all').click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await page.reload();
+  await button('Import JSON').click();
+  await page.locator('input[type=file]').setInputFiles((await file.path())!);
+  await expect(page.getByText(/18 existing goals skipped/)).toBeVisible();
+  await expect(button('Import all')).toHaveCount(0);
+});
