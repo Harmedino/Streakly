@@ -217,8 +217,24 @@ export function reconcileWorkflows(data: AppData, previous?: AppData, now = new 
       entry.completedAt = stamp;
     else if (old?.completedAt) entry.completedAt = old.completedAt;
   }
+  for (const task of [...(data.todos ?? []), ...(data.series ?? [])]) {
+    const id = task.schedule?.activityId;
+    if (
+      id &&
+      previous?.activities.some((a) => a.id === id) &&
+      !data.activities.some((a) => a.id === id)
+    )
+      delete task.schedule!.activityId;
+  }
+  for (const brief of life.productions ?? []) {
+    brief.transactionIds = brief.transactionIds.filter(
+      (id) =>
+        !previous?.life?.transactions.some((t) => t.id === id) ||
+        life.transactions.some((t) => t.id === id),
+    );
+  }
   // Detaching a deleted goal or milestone preserves the note/task itself.
-  for (const record of [...(data.todos ?? []), ...life.learning]) {
+  for (const record of [...(data.todos ?? []), ...(data.series ?? []), ...life.learning]) {
     const oldGoal = previous?.life?.goals.find((g) => g.id === record.goalId);
     if (oldGoal && !life.goals.some((g) => g.id === record.goalId)) {
       record.goalId = '';

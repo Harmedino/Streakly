@@ -1,3 +1,4 @@
+import { planned } from './series';
 import { AppData, Todo } from '../models/tracker';
 import { addDays, datesBetween, monthStart, todayKey } from './dates';
 import { financeTotals, groupMoney } from './finance';
@@ -44,7 +45,7 @@ export function dailyReport(
     next = addDays(date, 1);
   const pending = date > today ? 'Upcoming' : dayEnded ? 'Missed' : 'Pending';
   const taskDone = (t: Todo, when: string) => !!t.done && !!t.completedOn && t.completedOn <= when;
-  for (const task of data.todos ?? []) {
+  for (const task of planned(data, date, next)) {
     const day = taskDay(task, date);
     if (task.done && task.completedOn === date)
       completed.push({
@@ -343,7 +344,7 @@ export function reportBundle(
     }))
     .filter((a) => a.count)
     .sort((a, b) => b.count - a.count);
-  const tasks = data.todos ?? [];
+  const tasks = planned(data, range.start, end);
   const during = (d: string) => d >= range.start && d <= end;
   return {
     period,

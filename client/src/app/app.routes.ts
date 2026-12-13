@@ -53,6 +53,11 @@ export const routes: Routes = [
     title: 'Your finances · Streakly',
   },
   {
+    path: 'studio',
+    loadComponent: () => import('./features/studio/studio.component').then((m) => m.Studio),
+    title: 'Content studio · Streakly',
+  },
+  {
     path: 'learning',
     loadComponent: () =>
       import('./features/learning/pages/learning/learning.component').then((m) => m.Learning),
@@ -124,6 +129,11 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/personal/timeline/timeline.component').then((module) => module.Timeline),
     title: 'Life timeline · Streakly',
+  },
+  {
+    path: 'transfer',
+    loadComponent: () => import('./features/transfer/transfer.component').then((m) => m.Transfer),
+    title: 'Import & export · Streakly',
   },
   { path: '**', redirectTo: '' },
 ];

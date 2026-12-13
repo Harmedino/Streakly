@@ -1,0 +1,193 @@
+<header class="page-heading module-hero hero-settings">
+  <div>
+    <span class="eyebrow">YOUR WORKSPACE</span>
+    <h1>Import &amp; export<span class="greeting-dot">.</span></h1>
+    <p>Bring a plan into Streakly, or keep a copy of your records.</p>
+  </div>
+</header>
+@if (api.user(); as user) {
+  <nav class="module-tabs">
+    @for (t of tabs; track t) {
+      <button [class.active]="tab() === t" [disabled]="busy()" (click)="choose(t)">{{ t }}</button>
+    }
+  </nav>
+  @if (tab() === 'Import') {
+    <section class="transfer-grid">
+      <div class="panel tile">
+        <input
+          type="file"
+          #filePicker
+          accept=".json,application/json"
+          hidden
+          (change)="pick(filePicker)"
+        />
+        <button
+          class="drop"
+          [disabled]="busy()"
+          [class.over]="drag()"
+          (dragover)="$event.preventDefault(); drag.set(true)"
+          (dragleave)="drag.set(false)"
+          (drop)="drop($event)"
+          (click)="filePicker.click()"
+        >
+          <app-icon name="upload" [size]="34" /><strong>Choose a JSON file</strong
+          ><span>or drop it here · up to 8 MB</span>
+        </button>
+        <details>
+          <summary>Paste JSON instead</summary>
+          <textarea
+            aria-label="Paste JSON"
+            [(ngModel)]="paste"
+            rows="6"
+            placeholder="Paste your plan here"
+          ></textarea
+          ><button class="btn" [disabled]="busy() || !paste.trim()" (click)="read('paste')">
+            Preview JSON
+          </button>
+        </details>
+      </div>
+      <aside class="panel tile guide">
+        <span class="eyebrow">START WITH A TEMPLATE</span>
+        <h2>Plan your next chapter</h2>
+        <p>Give the template and field guide to ChatGPT. Ask for JSON with stable external IDs.</p>
+        <div class="quick-actions">
+          <a class="btn" download href="/streakly-template.json">JSON template</a
+          ><a class="btn" href="/import-fields.txt" target="_blank" rel="noopener">Field guide ↗</a>
+        </div>
+        <details>
+          <summary>2027 plan · six categories</summary>
+          <p>
+            Career and relocation begin 1 January. Intensive study starts 15 February. Existing
+            progress is retained.
+          </p>
+          <a href="/streakly_2027_goals.json" download>Download original JSON</a>
+          <button class="btn" [disabled]="busy()" (click)="read('sample')">
+            Preview 2027 plan
+          </button>
+        </details>
+      </aside>
+    </section>
+    @if (result(); as report) {
+      <section class="panel tile review">
+        <span class="eyebrow">{{ saved() ? 'IMPORT RESULT' : 'REVIEW BEFORE SAVING' }}</span>
+        <h2>{{ name }}</h2>
+        <p>
+          {{ user.email }} · {{ report.counts.created }} new · {{ report.counts.updated }} updated ·
+          {{ report.counts.skipped }} skipped · {{ report.counts.failed }} failed
+        </p>
+        @if (!saved()) {
+          <div class="cards">
+            @for (card of cards(); track card.name) {
+              <label [class.off]="!selection().includes(card.name)"
+                ><input
+                  type="checkbox"
+                  [disabled]="busy()"
+                  [checked]="selection().includes(card.name)"
+                  (change)="toggle(card.name)"
+                /><strong>{{ card.name }}</strong
+                ><span>{{ card.added }} new · {{ card.updated }} changes</span
+                ><small>{{ card.skipped }} skipped · {{ card.failed }} failed</small></label
+              >
+            }
+          </div>
+          @if (selection().includes('Finance')) {
+            <p class="notice">
+              Actual transactions affect balances. Check amounts, accounts and dates below. Exclude
+              Finance to leave the ledger alone.
+            </p>
+          }
+        }
+        <details [open]="report.counts.failed > 0">
+          <summary>Record details ({{ report.details.length }})</summary>
+          <div class="records">
+            @for (r of report.details; track $index) {
+              <p [class.error]="r.status === 'failed'">
+                <b>{{ r.module }} · {{ r.status }}</b> {{ r.label }} {{ r.message }}
+              </p>
+            }
+          </div>
+        </details>
+        @if (!saved()) {
+          <button
+            class="btn primary"
+            [disabled]="
+              busy() || report.counts.failed > 0 || !(report.counts.created + report.counts.updated)
+            "
+            (click)="confirmation.set('save')"
+          >
+            Import selected
+          </button>
+        }
+      </section>
+    }
+  }
+  @if (tab() === 'Export') {
+    <section class="panel tile guide">
+      <h2>Take your data with you</h2>
+      <p>
+        Download the saved workspace or one module. The JSON can be imported back into Streakly.
+        Linked records may need their related modules.
+      </p>
+      <label
+        >What to include<select [(ngModel)]="module">
+          <option value="">All workspace records</option>
+          @for (m of sections; track m) {
+            <option>{{ m }}</option>
+          }
+        </select></label
+      >
+      <button class="btn primary" [disabled]="busy()" (click)="download()">Download JSON</button>
+    </section>
+  }
+  @if (tab() === 'History') {
+    @for (entry of history(); track entry.id) {
+      <section class="panel tile review">
+        <span class="eyebrow"
+          >{{ entry.at.slice(0, 10) }} · {{ entry.undone ? 'Rolled back' : 'Imported' }}</span
+        >
+        <h2>{{ entry.name }}</h2>
+        <p>
+          {{ entry.counts.created }} created · {{ entry.counts.updated }} updated ·
+          {{ entry.counts.skipped }} skipped
+        </p>
+        @if (!entry.undone) {
+          <button class="btn" [disabled]="busy()" (click)="confirmation.set(entry)">
+            Roll back import
+          </button>
+        }
+      </section>
+    } @empty {
+      <p>No imports recorded yet.</p>
+    }
+  }
+  @if (phase()) {
+    <div class="panel tile" role="status">
+      {{ phase() }}… <progress aria-label="Transfer in progress"></progress>
+    </div>
+  }
+  @if (notice()) {
+    <p class="notice" role="status">{{ notice() }}</p>
+  }
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+  @if (confirmation(); as action) {
+    <app-confirm
+      [title]="action === 'save' ? 'Import selected records?' : 'Roll back this import?'"
+      [message]="
+        action === 'save'
+          ? 'Save ' +
+            selection().join(', ') +
+            ' to ' +
+            user.email +
+            '? A backup will be saved first.'
+          : 'Remove additions and reverse updates from this import only. If affected records have changed, rollback stops.'
+      "
+      [label]="action === 'save' ? 'Save import' : 'Roll back'"
+      (confirm)="confirm()"
+      (cancel)="confirmation.set(null)"
+    />
+  }
+} @else {
+  <p class="notice">Sign in to your Streakly account to transfer records.</p>
+}

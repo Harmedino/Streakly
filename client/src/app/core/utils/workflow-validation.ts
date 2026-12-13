@@ -129,7 +129,26 @@ export function validateWorkflows(life: LifeData, today: string) {
     );
 }
 export function validateTaskLinks(data: AppData) {
-  for (const t of data.todos ?? []) {
+  for (const task of [...(data.todos ?? []), ...(data.series ?? [])]) {
+    const link = task.schedule?.activityId;
+    check(!link || data.activities.some((a) => a.id === link), 'Choose an existing linked streak.');
+    check(
+      task.schedule?.study === undefined || typeof task.schedule.study === 'boolean',
+      'Invalid study option.',
+    );
+    check(
+      task.reminderOnly === undefined || typeof task.reminderOnly === 'boolean',
+      'Invalid reminder.',
+    );
+  }
+  for (const t of [
+    ...(data.todos ?? []),
+    ...(data.series ?? []).map((rule) => ({
+      ...rule,
+      completedAt: undefined,
+      scheduleHistory: [],
+    })),
+  ]) {
     unique(t.scheduleHistory ?? [], 'task schedule events');
     for (const e of t.scheduleHistory ?? [])
       check(

@@ -1,3 +1,5 @@
+import { signal } from '@angular/core';
+import { recognitionEngine, Recognizer } from '../../../core/utils/speech';
 import { Component, OnInit, inject, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../../core/services/api';
@@ -38,6 +40,43 @@ export class EntryForm implements OnInit {
   more = false;
   hasOptions() {
     return this.fields().some((f) => f.advanced);
+  }
+  hasAmount = (f: FormField) => f.key === 'amount';
+  speech = recognitionEngine();
+  recording = signal(false);
+  private mic?: Recognizer;
+  ngOnDestroy() {
+    this.mic?.abort();
+  }
+  dictate() {
+    if (this.recording()) {
+      this.mic?.stop();
+      return;
+    }
+    if (!this.speech) return;
+    const mic = (this.mic = new this.speech());
+    mic.lang = navigator.language;
+    mic.interimResults = false;
+    mic.onresult = (e) => {
+      this.values = {
+        ...this.values,
+        description: [this.values['description'], e.results[e.resultIndex][0].transcript]
+          .filter(Boolean)
+          .join(' '),
+      };
+      this.recording.set(false);
+    };
+    mic.onerror = () => {
+      this.localError = 'Dictation unavailable. Type the note instead.';
+      this.recording.set(false);
+    };
+    mic.onend = () => this.recording.set(false);
+    try {
+      mic.start();
+      this.recording.set(true);
+    } catch {
+      this.localError = 'Cannot start dictation.';
+    }
   }
   localError = '';
   ngOnInit() {

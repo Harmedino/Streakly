@@ -1,0 +1,32 @@
+article,
+.brief {
+  padding: 1.4rem;
+  display: grid;
+  gap: 1rem;
+  overflow-wrap: anywhere;
+}
+article {
+  border-top: 5px solid #7354e5;
+  transition: transform 0.2s;
+}
+article:nth-child(even) {
+  border-color: #16a77d;
+}
+article:hover {
+  transform: translateY(-2px);
+}
+summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+details {
+  padding: 1rem;
+  background: #8370ef12;
+  border-radius: 1rem;
+}
+textarea,
+select[multiple] {
+  width: 100%;
+  min-height: 8rem;
+  margin-top: 0.8rem;
+}

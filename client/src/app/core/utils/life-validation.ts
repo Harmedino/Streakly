@@ -1,4 +1,4 @@
-import { LifeData } from '../models/life';
+import { LifeData, stages } from '../models/life';
 import { Activity } from '../models/tracker';
 import { WORKSPACE_COVERS } from './covers';
 import { dateKey, validDate } from './dates';
@@ -31,6 +31,42 @@ export function validateLife(
   const past = (v: unknown) => validDate(v) && v <= today;
   check(raw && typeof raw === 'object', 'Invalid life-management data.');
   const d = raw as LifeData;
+  for (const list of [d.productions, d.savingsPlans]) {
+    if (list !== undefined)
+      check(
+        Array.isArray(list) &&
+          list.length <= 5000 &&
+          list.every((row) => row && named(row.id, 100)) &&
+          new Set(list.map((r) => r.id)).size === list.length,
+        'Invalid content or savings plan IDs.',
+      );
+  }
+  for (const plan of d.savingsPlans ?? [])
+    check(
+      named(plan.name) && (!plan.deadline || validDate(plan.deadline)),
+      'Invalid savings plan.',
+    );
+  for (const item of d.productions ?? [])
+    check(
+      named(item.title, 200) &&
+        named(item.category, 60) &&
+        stages.includes(item.stage) &&
+        typeof item.project === 'boolean' &&
+        text(item.platform, 100) &&
+        [item.views, item.engagements].every((v) => Number.isSafeInteger(v) && v >= 0) &&
+        [
+          item.research,
+          item.script,
+          item.characterPrompt,
+          item.productPrompt,
+          item.videoPrompt,
+          item.editing,
+        ].every((v) => text(v, 30000)) &&
+        (item.publishDate === '' || validDate(item.publishDate)) &&
+        Array.isArray(item.transactionIds) &&
+        item.transactionIds.every((id) => text(id, 100)),
+      'Check the content title, production stage, dates and performance counts.',
+    );
   for (const key of [
     'accounts',
     'transactions',
@@ -415,6 +451,7 @@ export function validateLife(
     for (const journey of d.journeys) {
       check(
         journey &&
+          (journey.startDate === undefined || validDate(journey.startDate)) &&
           named(journey.id, 100) &&
           !ids.has(journey.id) &&
           named(journey.name, 60) &&

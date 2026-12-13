@@ -1,3 +1,4 @@
+import { findTask, removeTasks } from '../utils/series';
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { emptyLife } from '../models/life';
 import { Activity, AppData, Todo, TodoSchedule, emptyData } from '../models/tracker';
@@ -9,6 +10,7 @@ import {
   completeOn,
   dueOn,
   isFrozen,
+  isScheduled,
   isPaused,
   isRest,
   orderedActivities,
@@ -480,13 +482,13 @@ export class TrackerService {
       !['low', 'medium', 'high'].includes(priority)
     )
       return false;
-    const latest = this.data().todos?.find((t) => t.id === original.id);
+    const latest = findTask(this.data(), original.id);
     if (!latest || JSON.stringify(latest) !== JSON.stringify(original)) {
       this.notify('This task changed in another tab. Reopen it before editing.');
       return false;
     }
     return this.update((d) => {
-      const todo = d.todos!.find((t) => t.id === original.id)!;
+      const todo = findTask(d, original.id, true)!;
       todo.title = title;
       todo.dueDate = dueDate;
       todo.scheduledDate = scheduledDate;
@@ -500,23 +502,107 @@ export class TrackerService {
     });
   }
   toggleTodo(id: string): boolean {
-    if (!this.data().todos?.some((t) => t.id === id)) return false;
+    if (!findTask(this.data(), id)) return false;
     return this.update((d) => {
-      const todo = d.todos!.find((t) => t.id === id)!;
+      const todo = findTask(d, id, true)!;
       todo.done = !todo.done;
+      const link = todo.schedule?.activityId;
+      if (link && !todo.schedule?.study) {
+        const activity = d.activities.find((a) => a.id === link);
+        const date =
+          todo.scheduledDate && todo.scheduledDate <= this.today()
+            ? todo.scheduledDate
+            : this.today();
+        if (todo.done) {
+          if (
+            !activity ||
+            activity.archived ||
+            activity.automation ||
+            activity.quantityTarget !== 1 ||
+            !isScheduled(activity, date) ||
+            isFrozen(activity, date)
+          )
+            throw Error('Choose a scheduled, active yes/no streak or unlink this task.');
+          if (!d.completions.some((c) => c.activityId === link && c.date === date))
+            d.completions.push({
+              activityId: link,
+              date,
+              quantity: 1,
+              note: '',
+              plannerTaskId: id,
+            });
+        } else {
+          const credit = d.completions.find((c) => c.plannerTaskId === id && c.activityId === link);
+          if (credit && !credit.note && credit.quantity === 1) {
+            const other = d.todos?.find(
+              (t) =>
+                t.done &&
+                t.schedule?.activityId === link &&
+                !t.schedule.study &&
+                (t.scheduledDate || t.completedOn) === credit.date,
+            );
+            if (other) credit.plannerTaskId = other.id;
+            else d.completions = d.completions.filter((c) => c !== credit);
+          }
+        }
+      } else if (todo.schedule?.study) {
+        const notes = d.life!.learning;
+        const noteId = 'task:' + todo.id;
+        const date =
+          todo.scheduledDate && todo.scheduledDate <= this.today()
+            ? todo.scheduledDate
+            : this.today();
+        const activity = d.activities.find((a) => a.id === link);
+        const old = notes.find((n) => n.id === noteId);
+        if (todo.done && !old) {
+          if (link && (!activity || activity.automation))
+            throw Error('Edit this task to choose an active, manually tracked streak.');
+          notes.push({
+            id: noteId,
+            date,
+            topic: todo.title,
+            category: todo.schedule?.category || activity?.category || 'Learning',
+            minutes: 0,
+            description: 'Planner check-in',
+            notes: '',
+            resources: '',
+            next: '',
+            activityId: link || '',
+            goalId: todo.goalId,
+          });
+        }
+        if (
+          !todo.done &&
+          old &&
+          old.description === 'Planner check-in' &&
+          !old.notes &&
+          !old.minutes &&
+          !old.resources &&
+          !old.next &&
+          old.topic === todo.title &&
+          !old.tags?.length &&
+          !old.favorite &&
+          !old.pinned
+        )
+          notes.splice(notes.indexOf(old), 1);
+        const activityId = old?.activityId || link;
+        if (activityId) syncLearning(d, [{ activityId, date: old?.date || date }]);
+      }
       todo.completedOn = todo.done ? this.today() : '';
       todo.completedAt = todo.done ? new Date().toISOString() : undefined;
       todo.updatedAt = new Date().toISOString();
     });
   }
   deleteTodo(id: string): boolean {
-    const saved = this.update((d) => (d.todos = (d.todos ?? []).filter((t) => t.id !== id)));
+    const saved = this.update((d) => removeTasks(d, new Set([id])));
     if (saved) this.notify('Task removed.');
     return saved;
   }
   clearCompletedTodos(): boolean {
     if (this.api.enabled()) return this.api.clearCompleted(this.data().revision ?? 0);
-    return this.update((d) => (d.todos = (d.todos ?? []).filter((t) => !t.done)));
+    return this.update((d) =>
+      removeTasks(d, new Set(d.todos?.filter((t) => t.done).map((t) => t.id))),
+    );
   }
   dailyNote(date: string, note: string) {
     if (validDate(date) && note.length <= 1000)
@@ -542,6 +628,7 @@ export class TrackerService {
       life.recurring = [];
       life.budgets = [];
       life.savingsGoals = [];
+      life.savingsPlans = [];
       life.contributions = [];
       life.targets = [];
       life.incomeCategories = fresh.incomeCategories;
@@ -563,8 +650,10 @@ export class TrackerService {
     } else if (section === 'journal') {
       life.journal = [];
       d.dailyNotes = {};
-    } else if (section === 'planner') d.todos = [];
-    else if (section === 'streaks') {
+    } else if (section === 'planner') {
+      d.todos = [];
+      d.series = [];
+    } else if (section === 'streaks') {
       d.activities = [];
       d.completions = [];
       d.milestones = [];

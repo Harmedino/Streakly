@@ -211,6 +211,15 @@
     </div>
     <button class="btn primary" (click)="editing.set(null)">Add application</button>
   </div>
+  <section class="panel spaced-panel">
+    <strong>Weekly applications · {{ stats()[1].value }} of 5</strong
+    ><progress
+      aria-label="Weekly application progress"
+      [value]="stats()[1].value"
+      max="5"
+    ></progress>
+    <p>Aim for 5–10 while actively searching. Wishlist entries are excluded.</p>
+  </section>
   <div class="job-stats">
     @for (s of stats(); track s.label) {
       <div>

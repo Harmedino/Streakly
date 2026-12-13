@@ -1,0 +1,34 @@
+Streakly • JSON field guide
+
+Give ChatGPT the downloaded template and this guide. Ask for one JSON object with schemaVersion 2 and only the arrays you need. Leave out comments, passwords, tokens, account ownership details and Markdown fences. Use YYYY-MM-DD dates, 24-hour HH:mm times, an IANA timezone such as Africa/Lagos and consistent category names like Go, Rust, Russian, Cybersecurity, Content creation or AI UGC.
+
+Use a unique externalId on every record, preferably short letters, numbers and hyphens. Keep it stable across edits. Reference these IDs in links. A missing ID is generated from the row and may change when you edit it. Keep the full request under 8 MB.
+
+Planner and streaks
+• tasks takes title, date, dueDate, priority (low, medium or high), category, description, time, durationMinutes, reminderTime, timezone, goalId, milestoneId, syncMilestone, activityId and study. With syncMilestone true, completing a task credits its milestone. Set study true for a learning check-in. Use the Learning timer for measured minutes.
+• recurringTasks adds startDate, optional inclusive endDate, frequency (daily, weekly, monthly or custom), interval and weekdays (Sunday 0 through Saturday 6). Custom counts days from startDate, then filters weekdays. A monthly 31st falls on the last day of shorter months. dailyActivities defaults to daily. weeklySchedule accepts day as a weekday name or Every day. Completing, moving or deleting one occurrence leaves others alone.
+• reminders uses task fields with time or reminderTime. Device notifications need permission and enabled reminders.
+• habits or streaks takes name, category, description, startDate, reminderTime, frequency, weekdays, interval, periodTarget, quantityTarget, progressType and unit. Use weekdays for fixed days, interval for every N days, weekly or monthly with periodTarget for flexible goals. Link tasks to active yes/no habits scheduled on the same dates.
+• goals takes title, category, startDate, deadline, description, priority, tracking (simple, milestones, numeric), target, unit, source (manual, applications, learning, savings, streak), learningCategory, savingsId, activityId. Nest milestones as objects with externalId, title and deadline.
+
+Learning, writing and work
+• learningRoadmaps, courses or topics takes title, objective, category, startDate, resource (web URL), topics (array of strings).
+• notes and studySessions use topic, notes, category, date, minutes, resources, next, tags, folder, activityId, goalId and milestoneId. Past and current sessions with minutes go to Learning. Use Planner for future study.
+• vocabulary takes word, language (e.g. ru), meaning, pronunciation, example and journeyId.
+• jobApplications takes company, position, applicationDate, salary, link, arrangement (remote, hybrid or on-site), location, notes, interview, interviewDate, status and followUps. Use Wishlist, Applied, Assessment, Interview, Offer, Rejected or Withdrawn. Each follow-up has id, title, date, done and completedOn (empty string while pending). Only import real records.
+• journalEntries takes date, content, accomplished, learned, challenges, ideas, improve, tomorrow, mood and tags. inbox takes text, date and pinned.
+• contentWorkflows and projects take title, category, stage (Idea, Research, Script, Generation, Editing, Scheduled, Published), research, script, characterPrompt, productPrompt, videoPrompt, editing, publishDate, platform, views, engagements and transactionIds (array of existing or included income or expense IDs).
+
+Finance
+Use your workspace currency. Supply amounts in major units with up to two decimal places. No conversion is performed. Review every posted amount, date and account before saving.
+• accounts takes name, type (bank, cash, savings or wallet), openingDate and openingBalance. incomeSources takes name, icon and color.
+• income, expenses and transfers require date and amount. Include accountId, category and description. Income needs a source name. Transfers require toAccountId. Only use actual posted transactions through today. Unassigned entries do not affect tracked accounts.
+• budgets takes month (YYYY-MM), category and amount. financialTargets takes month, kind (income, expense or savings), source and amount.
+• bills and subscriptions are monthly. Include startDate, amount, category, description, accountId and active. Confirm actual payments in Finance.
+• savingsTargets takes name, deadline and target. Omit target to plan without an amount. A target never creates a deposit.
+
+Review and recovery
+Choose modules after preview. Include linked modules together. Unknown plan fields or validation errors block the affected import. Existing records take precedence for progress, history, notes and transactions. Matching schedules and target amounts can update. Use History to reverse an import. If a touched record changed later, rollback stops to protect that work.
+Exports use streakly-export-v1 with native records and integer minor units. Keep these files private and unchanged. Use a full export to retain linked data. Authentication, sessions, unsaved drafts and backup history stay outside exports.
+
+The original 2027 annualGoals and quarterlyGoals format uses the built-in parent mapping. Its weeklySchedule generates planner rules and habits. Recurring targets become review tasks. The 2027 plan starts career and relocation on January 1 and intensive study on February 15. Review the preview when using a revised file. Free-text instructions do not run as commands.

@@ -29,6 +29,22 @@
     </div>
   </section>
 }
+@if (upcoming().length || studyTarget()) {
+  <details class="panel spaced-panel">
+    <summary>
+      Due through next week · {{ upcoming().length }}
+      @if (studyTarget()) {
+        · {{ studyTarget() }} min study planned today
+      }
+    </summary>
+    @for (row of upcoming(); track $index) {
+      <a class="upcoming-follow" [routerLink]="row.url"
+        >{{ row.title }} <small>{{ row.date }}</small></a
+      >
+    }
+    <a routerLink="/learning">Open focus timer</a>
+  </details>
+}
 <div class="day-mode" aria-label="Time of day">
   <button [attr.aria-pressed]="phase() === 'morning'" (click)="phase.set('morning')">
     <app-icon name="sun" [size]="17" />Plan today
@@ -245,10 +261,13 @@
       <span class="money-label">Available balance</span
       ><strong
         class="money-balance"
-        [appMoneyCount]="finance().spendable"
+        [appMoneyCount]="position().available"
         [currency]="tracker.data().preferences.currency"
       ></strong>
-      <p>Recorded income less expenses and allocated savings.</p>
+      <p>
+        {{ cash(position().pending) }} in bills through the next 30 days ·
+        {{ cash(position().afterBills) }} left after bills
+      </p>
       <a routerLink="/finance" [queryParams]="{ tab: 'Income' }" class="savings-preview">
         <span>Available across named sources</span><strong>{{ cash(fundingAvailable()) }}</strong>
       </a>

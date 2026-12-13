@@ -1,3 +1,4 @@
+import { removeTasks } from '../../../client/src/app/core/utils/series';
 import { RequestHandler } from 'express';
 import { z } from 'zod';
 import type { AppData } from '../../../client/src/app/core/models/tracker';
@@ -160,7 +161,7 @@ export const postPlannerClearCompleted: RequestHandler = async (req: AuthRequest
     .strict()
     .parse(req.body);
   const d = structuredClone((await load(req.owner!)).data) as AppData;
-  d.todos = (d.todos ?? []).filter((t) => !t.done);
+  removeTasks(d, new Set(d.todos?.filter((t) => t.done).map((t) => t.id)));
   res.json({
     ok: true,
     data: await commit(req.owner!, body.expectedRevision, d, 'before-clear-completed'),

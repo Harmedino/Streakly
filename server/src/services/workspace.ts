@@ -21,6 +21,7 @@ export const Backup = mongoose.model(
     {
       userId: { type: Schema.Types.ObjectId, index: true, required: true },
       data: { type: Schema.Types.Mixed, required: true },
+      delta: { type: Schema.Types.Mixed },
       reason: { type: String, required: true },
     },
     { timestamps: true, minimize: false },
@@ -104,6 +105,13 @@ export async function commit(
   raw: unknown,
   reason?: string,
   migrationHash?: string,
+  transfer?:
+    | {
+        name: string;
+        counts: Record<string, number>;
+        diff: (before: AppData, after: AppData) => unknown;
+      }
+    | { undo: string },
 ) {
   const current = await load(owner);
   if (migrationHash && current.migrationHashes.includes(migrationHash))
@@ -119,7 +127,7 @@ export async function commit(
     next = prepare(
       raw,
       current.data as AppData,
-      reason === 'restore' || reason === 'before-migration',
+      !!transfer || reason === 'restore' || reason === 'before-migration',
     );
   } catch (e) {
     if (e instanceof ApiError) throw e;
@@ -132,6 +140,7 @@ export async function commit(
   const primaryCount = (data: AppData) =>
     data.activities.length +
     (data.todos?.length ?? 0) +
+    (data.series?.length ?? 0) +
     Object.entries(data.life!)
       .filter(
         ([key]) =>
@@ -142,6 +151,7 @@ export async function commit(
     primaryCount(current.data as AppData) > 1 &&
     primaryCount(next) === 0 &&
     !reason?.startsWith('before-reset-') &&
+    !transfer &&
     reason !== 'before-clear-completed'
   )
     throw new ApiError(
@@ -167,7 +177,28 @@ export async function commit(
       'WORKSPACE_LIMIT',
       'This workspace exceeds 8 MB. Export and split large notes before retrying.',
     );
-  if (reason) await Backup.create({ userId: owner, data: current.data, reason });
+  const history = transfer ? [...current.imports] : undefined;
+  if (reason) {
+    const backup = await Backup.create({
+      userId: owner,
+      data: current.data,
+      reason,
+      ...(transfer && 'diff' in transfer ? { delta: transfer.diff(current.data, next) } : {}),
+    });
+    if (transfer && history) {
+      if ('undo' in transfer) {
+        const entry = history.find((e) => e.id === transfer.undo);
+        if (!entry || entry.undone) throw new ApiError(409, 'CONFLICT', 'Already rolled back.');
+        entry.undone = true;
+      } else
+        history.unshift({
+          id: String(backup._id),
+          at: new Date().toISOString(),
+          name: transfer.name,
+          counts: transfer.counts,
+        });
+    }
+  }
   const clearJournalDrafts = reason === 'before-reset-journal' || reason === 'before-reset-all';
   const clearDraft = reason === 'before-reset-all' || reason === 'before-reset-learning';
   const retainedNotes = new Set(next.life!.learning.map((entry) => entry.id));
@@ -179,6 +210,7 @@ export async function commit(
     {
       $set: {
         data: next,
+        ...(history ? { imports: history } : {}),
         ...(clearJournalDrafts ? { journalDrafts: {} } : {}),
         ...(clearDraft ? { draft: null, noteDrafts: {} } : {}),
       },
@@ -209,6 +241,7 @@ export function resetData(raw: AppData, section: string) {
       'recurring',
       'budgets',
       'savingsGoals',
+      'savingsPlans',
       'contributions',
       'targets',
       'incomeCategories',
@@ -239,8 +272,10 @@ export function resetData(raw: AppData, section: string) {
   } else if (section === 'journal') {
     l.journal = [];
     d.dailyNotes = {};
-  } else if (section === 'planner') d.todos = [];
-  else if (section === 'jobs') l.jobs = [];
+  } else if (section === 'planner') {
+    d.todos = [];
+    d.series = [];
+  } else if (section === 'jobs') l.jobs = [];
   else throw new ApiError(422, 'SECTION', 'Choose a valid section.');
   return d;
 }

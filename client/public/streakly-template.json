@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 2,
+  "timezone": "Africa/Lagos",
+  "goals": [
+    {
+      "externalId": "portfolio",
+      "title": "Create a portfolio",
+      "milestones": [{ "title": "Publish a demo" }]
+    }
+  ],
+  "habits": [
+    { "externalId": "go-study", "name": "Study Go", "startDate": "2027-02-15", "weekdays": [1, 3] }
+  ],
+  "recurringTasks": [
+    {
+      "externalId": "go-practice",
+      "title": "Practice Go",
+      "frequency": "weekly",
+      "weekdays": [1, 3],
+      "startDate": "2027-02-15",
+      "time": "18:30",
+      "durationMinutes": 60,
+      "activityId": "go-study",
+      "study": true
+    }
+  ],
+  "tasks": [{ "title": "Plan relocation", "date": "2027-01-01" }],
+  "learningRoadmaps": [
+    { "title": "Russian", "topics": ["Alphabet", "Greetings"], "startDate": "2027-02-15" }
+  ],
+  "notes": [{ "topic": "Research", "notes": "Compare three scripts" }],
+  "projects": [{ "title": "Portfolio site" }],
+  "contentWorkflows": [
+    {
+      "title": "Product demo",
+      "category": "AI UGC",
+      "stage": "Research",
+      "characterPrompt": "A friendly teacher"
+    }
+  ],
+  "budgets": [{ "month": "2027-01", "category": "Transport", "amount": 5000 }],
+  "bills": [{ "category": "Internet", "amount": 2000, "startDate": "2027-01-05" }],
+  "savingsTargets": [{ "title": "Emergency fund", "target": 50000 }],
+  "reminders": [{ "title": "Review applications", "date": "2027-01-01", "time": "18:00" }],
+  "accounts": [],
+  "incomeSources": [],
+  "income": [],
+  "expenses": [],
+  "transfers": [],
+  "jobApplications": [],
+  "journalEntries": [],
+  "studySessions": []
+}

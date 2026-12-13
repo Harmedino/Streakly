@@ -1,0 +1,98 @@
+:host {
+  display: block;
+  font-size: 1rem;
+  line-height: 1.55;
+}
+.transfer-grid,
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+  gap: 16px;
+}
+.tile {
+  padding: clamp(16px, 3vw, 30px);
+  overflow-wrap: anywhere;
+  margin-bottom: 16px;
+}
+.drop,
+.cards label {
+  border: 1px solid #8773db60;
+  background: color-mix(in srgb, #8364ee 9%, transparent);
+  color: inherit;
+  border-radius: 18px;
+  cursor: pointer;
+  transition: background 0.18s;
+}
+.drop {
+  width: 100%;
+  min-height: 206px;
+  border-style: dashed;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 10px;
+  font-size: 1rem;
+}
+.drop:hover,
+.drop.over {
+  background: #8963fa33;
+}
+strong {
+  font-size: 1.15rem;
+}
+.guide {
+  border-top: 5px solid #26ad93;
+}
+summary {
+  font-weight: 650;
+  cursor: pointer;
+  margin: 16px 0;
+}
+.cards {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+}
+.cards label {
+  display: block;
+  padding: 18px;
+}
+.cards label:nth-child(3n + 2) {
+  background: #23bd9019;
+  border-color: #23bd9060;
+}
+.cards label:nth-child(3n) {
+  background: #f5ac3322;
+  border-color: #db97374d;
+}
+.cards input {
+  width: 18px;
+  height: 18px;
+  accent-color: #6447cc;
+  float: right;
+}
+.cards span,
+.cards small {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.95rem;
+}
+.cards label.off {
+  opacity: 0.65;
+  background: transparent;
+}
+.records {
+  max-height: 320px;
+  overflow: auto;
+}
+.records p {
+  padding: 9px 0;
+  border-bottom: 1px solid #9597ab42;
+}
+select,
+textarea {
+  width: 100%;
+  margin: 8px 0 18px;
+}
+progress {
+  accent-color: #674ae6;
+  max-width: 100%;
+}

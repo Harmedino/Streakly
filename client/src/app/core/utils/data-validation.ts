@@ -1,3 +1,4 @@
+import { checkSeries } from './series';
 import { emptyLife } from '../models/life';
 import { AppData, emptyData } from '../models/tracker';
 import { todayKey, validDate } from './dates';
@@ -11,6 +12,7 @@ const text = (v: unknown, max = 500): v is string => typeof v === 'string' && v.
 export function validateData(raw: unknown): AppData {
   assert(raw && typeof raw === 'object', 'This file does not contain Streakly data.');
   const d = raw as AppData;
+  checkSeries(d.series);
   let today: string;
   try {
     today = todayKey(d.preferences?.timeZone);
@@ -108,6 +110,11 @@ export function validateData(raw: unknown): AppData {
     );
     const schedule = todo.schedule;
     if (schedule !== undefined) {
+      if (schedule.activityId !== undefined)
+        assert(text(schedule.activityId, 100), 'Invalid linked activity.');
+      if (schedule.study !== undefined)
+        assert(typeof schedule.study === 'boolean', 'Invalid study setting.');
+      if (schedule.timezone) new Intl.DateTimeFormat('en', { timeZone: schedule.timezone });
       assert(
         schedule && typeof schedule === 'object' && !Array.isArray(schedule),
         'Invalid task schedule.',
