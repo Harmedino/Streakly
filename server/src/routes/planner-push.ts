@@ -9,6 +9,15 @@ plannerPush.use(protect);
 plannerPush.get('/key', (_req, res) =>
   res.json({ ok: true, data: { key: pushEnabled() ? config.VAPID_PUBLIC_KEY : '' } }),
 );
+plannerPush.post('/status', async (req: AuthRequest, res) => {
+  const { endpoint } = z
+    .object({ endpoint: z.string().max(2048) })
+    .strict()
+    .parse(req.body);
+  const registered =
+    pushEnabled() && !!(await PlannerSubscription.exists({ owner: req.owner, endpoint }));
+  res.json({ ok: true, data: { registered } });
+});
 plannerPush.post('/subscriptions', async (req: AuthRequest, res) => {
   if (!pushEnabled())
     throw new ApiError(

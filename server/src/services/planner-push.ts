@@ -1,4 +1,5 @@
 import { reminderTasks } from '../../../client/src/app/core/utils/series';
+import { createECDH } from 'node:crypto';
 import mongoose, { Schema } from 'mongoose';
 import webPush from 'web-push';
 import type { AppData } from '../../../client/src/app/core/models/tracker';
@@ -20,17 +21,28 @@ const deliverySchema = new Schema({
 });
 const Delivery = mongoose.model('PlannerDelivery', deliverySchema);
 
-export const pushEnabled = () =>
-  !!(config.VAPID_PUBLIC_KEY && config.VAPID_PRIVATE_KEY && config.VAPID_SUBJECT);
+let ready = false;
+export const pushEnabled = () => ready;
 
 export async function startPlannerPush() {
-  if (!pushEnabled()) return () => {};
-  webPush.setVapidDetails(
-    config.VAPID_SUBJECT!,
-    config.VAPID_PUBLIC_KEY!,
-    config.VAPID_PRIVATE_KEY!,
-  );
+  const {
+    VAPID_SUBJECT: subject,
+    VAPID_PUBLIC_KEY: publicKey,
+    VAPID_PRIVATE_KEY: privateKey,
+  } = config;
+  if (!subject || !publicKey || !privateKey) return () => {};
+  try {
+    const keyPair = createECDH('prime256v1');
+    keyPair.setPrivateKey(Buffer.from(privateKey, 'base64url'));
+    if (!keyPair.getPublicKey().equals(Buffer.from(publicKey, 'base64url')))
+      throw new Error('VAPID key pair does not match');
+    webPush.setVapidDetails(subject, publicKey, privateKey);
+  } catch {
+    console.error('Streakly planner push has invalid VAPID settings.');
+    return () => {};
+  }
   await Promise.all([Delivery.init(), PlannerSubscription.init()]);
+  ready = true;
   let active = false;
   const poll = async () => {
     if (active) return;
@@ -53,21 +65,43 @@ export async function startPlannerPush() {
             if ((error as { code?: number }).code === 11000) continue;
             throw error;
           }
+          // A save may have changed the occurrence while this poll was claiming it.
+          const latest = await Workspace.findOne({ userId: device.owner }).select('data').lean();
+          const current = latest?.data as AppData | undefined;
+          const currentTask = current && reminderTasks(current).find((t) => t.id === task.id);
+          if (
+            !current?.preferences.remindersEnabled ||
+            !currentTask ||
+            currentTask.done ||
+            currentTask.schedule?.remindBefore === undefined ||
+            zonedTaskStart(currentTask, current.preferences.timeZone) !== start ||
+            start - currentTask.schedule.remindBefore * 60000 !== due ||
+            !(await PlannerSubscription.exists({ _id: device._id, owner: device.owner }))
+          ) {
+            await Delivery.deleteOne({ key });
+            continue;
+          }
           try {
             await webPush.sendNotification(
               { endpoint: device.endpoint, keys: { p256dh: device.p256dh, auth: device.auth } },
               JSON.stringify({
                 plannerReminder: true,
                 title: 'A scheduled task is due soon. Open Streakly for the details.',
-                tag: 'planner:' + task.id + ':' + start,
+                tag: 'planner:' + key,
+                taskId: task.id,
               }),
-              { TTL: 120, timeout: 5000 },
+              { TTL: 120, timeout: 5000, topic: key.slice(0, 32) },
             );
           } catch (error) {
             const status = (error as { statusCode?: number }).statusCode;
             if (status === 404 || status === 410)
               await PlannerSubscription.deleteOne({ _id: device._id });
-            else await Delivery.deleteOne({ key });
+            else if (status === 429 || (status !== undefined && status >= 500))
+              await Delivery.deleteOne({ key });
+            else
+              console.error(
+                'Streakly planner push was rejected or delivery could not be confirmed.',
+              );
           }
         }
       }
@@ -79,5 +113,8 @@ export async function startPlannerPush() {
   };
   const timer = setInterval(() => void poll(), 20000);
   void poll();
-  return () => clearInterval(timer);
+  return () => {
+    ready = false;
+    clearInterval(timer);
+  };
 }

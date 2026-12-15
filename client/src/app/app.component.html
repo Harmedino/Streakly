@@ -187,8 +187,15 @@
     <a routerLink="/planner" routerLinkActive="active" ariaCurrentWhenActive="page"
       ><app-icon name="check" [size]="20" /><span>Planner</span></a
     >
-    <button class="dock-capture" (click)="openQuickMenu()" aria-label="Quick create">
-      <span class="capture-disc"><app-icon name="plus" [size]="23" /></span><span>Create</span>
+    <button
+      class="dock-capture"
+      type="button"
+      (click)="openQuickMenu()"
+      aria-label="Quick create"
+      aria-haspopup="dialog"
+      [attr.aria-expanded]="quickMenu()"
+    >
+      <app-icon name="plus" [size]="20" /><span>Create</span>
     </button>
     <a routerLink="/finance" routerLinkActive="active" ariaCurrentWhenActive="page"
       ><app-icon name="chart" [size]="20" /><span>Finance</span></a

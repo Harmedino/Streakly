@@ -18,6 +18,10 @@ import { downloadFile } from '../../../../shared/download';
   templateUrl: './settings.component.html',
 })
 export class Settings {
+  ngOnInit() {
+    void this.reminders.refreshPush();
+  }
+
   tracker = inject(TrackerService);
   pwa = inject(PwaService);
   reminders = inject(ReminderService);

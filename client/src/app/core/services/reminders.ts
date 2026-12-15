@@ -14,8 +14,22 @@ export class ReminderService {
   private readonly now = signal(Date.now());
   readonly ringing = signal<Todo | null>(null);
   readonly pushState = signal('');
+  readonly pushBusy = signal(false);
+  readonly pushAvailable = signal(false);
+  private pushSetup?: {
+    manager: PushManager;
+    key: Uint8Array<ArrayBuffer>;
+    subscription: PushSubscription | null;
+  };
+  private readonly onVisible = () => {
+    if (document.visibilityState === 'visible' && this.pushState()) void this.refreshPush();
+  };
+  constructor() {
+    document.addEventListener('visibilitychange', this.onVisible);
+  }
+
   private readonly played = new Set<string>();
-  private readonly snoozed = new Map<string, number>();
+  private readonly snoozed = new Map<string, { listed: number; due: number }>();
   private audio?: AudioContext;
   private timer = window.setInterval(() => {
     this.now.set(Date.now());
@@ -70,13 +84,17 @@ export class ReminderService {
     }
     await this.deliver(
       'Streakly reminder test',
-      'You’ll receive reminders on this device.',
+      'This tests notification display while Streakly is open.',
       'streakly-test',
     );
   }
   snooze(minutes: number) {
     const task = this.ringing();
-    if (task) this.snoozed.set(task.id, Date.now() + minutes * 60000);
+    if (task) {
+      const listed = this.scheduledReminder(task);
+      if (Number.isFinite(listed))
+        this.snoozed.set(task.id, { listed, due: Date.now() + minutes * 60000 });
+    }
     this.ringing.set(null);
   }
   dismiss() {
@@ -92,32 +110,109 @@ export class ReminderService {
     const next = tomorrowForTask(task, this.tracker.today());
     if (this.tracker.editTodo(task, task.title, next.due, next.date)) this.dismiss();
   }
-  async enablePush() {
+  async refreshPush() {
+    if (this.pushBusy()) return;
+    this.pushBusy.set(true);
     try {
-      if (!this.tracker.api.enabled() || !navigator.serviceWorker || !('PushManager' in window))
-        throw new Error('Background push requires a signed-in workspace and a supported browser.');
-      if (this.permission() !== 'granted') await this.enable();
-      if (this.permission() !== 'granted')
-        throw new Error('Allow notifications in your browser first.');
-      const { key } = await this.tracker.api.request<{ key: string }>('/push/key');
-      if (!key) throw new Error('Background push is not configured on this server.');
-      const registration = await navigator.serviceWorker.getRegistration();
-      if (!registration?.active)
-        throw new Error('Open the installed or production web app to enable background push.');
-      const bytes = Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), (char) =>
-        char.charCodeAt(0),
+      await this.readPushStatus();
+    } catch {
+      this.pushState.set('Could not check background notifications. Try again when connected.');
+    } finally {
+      this.pushBusy.set(false);
+    }
+  }
+  private async readPushStatus() {
+    this.pushSetup = undefined;
+    this.pushAvailable.set(false);
+    this.permission.set(
+      typeof Notification === 'undefined' ? 'unsupported' : Notification.permission,
+    );
+    if (this.permission() === 'denied') {
+      this.pushState.set(
+        'Notification permission was denied. Allow Streakly notifications in your device or browser settings.',
       );
+      return;
+    }
+    if (!this.tracker.api.user()) {
+      this.pushState.set('Sign in to check background notifications.');
+      return;
+    }
+    const { key } = await this.tracker.api.request<{ key: string }>('/push/key');
+    if (!key) {
+      this.pushState.set('Background push is not configured on this server.');
+      return;
+    }
+    if (!navigator.serviceWorker || this.permission() === 'unsupported') {
+      this.pushState.set(
+        'Background notifications are unavailable here. On iPhone, open Streakly from the Home Screen on iOS 16.4 or later.',
+      );
+      return;
+    }
+    const registration = await navigator.serviceWorker.getRegistration();
+    if (!registration?.active || !registration.pushManager) {
+      this.pushState.set(
+        'Background notifications are unavailable here. On iPhone, open Streakly from the Home Screen. If already installed, reload while online.',
+      );
+      return;
+    }
+    const bytes = Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), (char) =>
+      char.charCodeAt(0),
+    );
+    let subscription = await registration.pushManager.getSubscription();
+    const existingKey = subscription?.options.applicationServerKey;
+    if (existingKey && !bytes.every((byte, index) => byte === new Uint8Array(existingKey)[index])) {
+      await subscription?.unsubscribe();
+      subscription = null;
+    }
+    this.pushSetup = { manager: registration.pushManager, key: bytes, subscription };
+    if (subscription && this.permission() === 'granted') {
+      const { registered } = await this.tracker.api.request<{ registered: boolean }>(
+        '/push/status',
+        'POST',
+        { endpoint: subscription.endpoint },
+      );
+      if (registered) {
+        this.pushAvailable.set(true);
+        this.pushState.set(
+          this.tracker.data().preferences.remindersEnabled
+            ? 'Background notifications are enabled on this device.'
+            : 'This device is registered. Turn on reminders to receive scheduled notifications.',
+        );
+        return;
+      }
+    }
+    this.pushState.set('Background notifications are off on this device.');
+  }
+  async enablePush() {
+    const setup = this.pushSetup;
+    if (!setup || this.pushBusy()) return;
+    this.pushBusy.set(true);
+    try {
+      // Call subscribe directly from the tap. Installed iOS web apps require a user gesture.
       const subscription =
-        (await registration.pushManager.getSubscription()) ??
-        (await registration.pushManager.subscribe({
+        setup.subscription ??
+        (await setup.manager.subscribe({
           userVisibleOnly: true,
-          applicationServerKey: bytes,
+          applicationServerKey: setup.key,
         }));
       await this.tracker.api.request('/push/subscriptions', 'POST', subscription.toJSON());
-      this.pushState.set('Background notifications are enabled on this device.');
-    } catch (error) {
-      this.pushState.set((error as Error).message);
+      this.enable();
+      if (!(await this.tracker.settled())) throw new Error('Could not save reminder settings.');
+      await this.readPushStatus();
+    } catch {
+      this.permission.set(Notification.permission);
+      this.pushAvailable.set(false);
+      this.pushState.set(
+        this.permission() === 'denied'
+          ? 'Notification permission was denied. Allow Streakly notifications in your device or browser settings.'
+          : 'Could not enable background notifications on this device. Refresh the status and try again.',
+      );
+    } finally {
+      this.pushBusy.set(false);
     }
+  }
+  canEnablePush() {
+    return !!this.pushSetup && this.permission() !== 'denied';
   }
   private async deliver(title: string, body: string, tag: string) {
     if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
@@ -130,33 +225,50 @@ export class ReminderService {
       /* The in-app reminder remains available. */
     }
   }
-  async enable() {
-    if (typeof Notification !== 'undefined') {
-      try {
-        this.permission.set(await Notification.requestPermission());
-      } catch {
-        this.permission.set('denied');
-      }
-    }
+  enable() {
     this.tracker.update((d) => {
       d.preferences.remindersEnabled = true;
       d.preferences.timeZone ??= Intl.DateTimeFormat().resolvedOptions().timeZone;
     });
     void this.audioPreview();
-    this.check();
+    void this.check();
+    if (this.pushAvailable() && !this.pushBusy()) void this.refreshPush();
   }
   disable() {
     this.tracker.update((d) => (d.preferences.remindersEnabled = false));
+    this.dismiss();
+    if (this.pushAvailable()) void this.refreshPush();
+  }
+  private scheduledReminder(task: Todo) {
+    const start = zonedTaskStart(task, this.tracker.data().preferences.timeZone);
+    return start - (task.schedule?.remindBefore ?? NaN) * 60000;
   }
   async check(now = new Date()) {
-    if (!this.tracker.data().preferences.remindersEnabled) return;
+    if (!this.tracker.data().preferences.remindersEnabled) {
+      this.dismiss();
+      this.snoozed.clear();
+      return;
+    }
     const timestamp = now.getTime();
-    for (const task of reminderTasks(this.tracker.data())) {
+    const tasks = reminderTasks(this.tracker.data());
+    const ringing = this.ringing();
+    if (ringing) {
+      const updated = tasks.find((task) => task.id === ringing.id);
+      if (
+        !updated ||
+        updated.done ||
+        this.scheduledReminder(updated) !== this.scheduledReminder(ringing)
+      )
+        this.dismiss();
+    }
+    for (const [id, snooze] of this.snoozed) {
+      const task = tasks.find((item) => item.id === id);
+      if (!task || task.done || this.scheduledReminder(task) !== snooze.listed)
+        this.snoozed.delete(id);
+    }
+    for (const task of tasks) {
       if (this.ringing() || task.done || task.schedule?.remindBefore === undefined) continue;
-      const start = zonedTaskStart(task, this.tracker.data().preferences.timeZone);
-      const listed = start - task.schedule.remindBefore * 60000;
-      const snooze = this.snoozed.get(task.id);
-      const due = snooze ?? listed;
+      const due = this.snoozed.get(task.id)?.due ?? this.scheduledReminder(task);
       const key = task.id + ':' + due;
       if (
         !Number.isFinite(due) ||
@@ -169,10 +281,7 @@ export class ReminderService {
       this.snoozed.delete(task.id);
       this.ringing.set(task);
       void this.audioPreview();
-      // A background subscription owns system notifications, while the open app supplies the banner.
-      const registration = await navigator.serviceWorker?.getRegistration();
-      if (!(await registration?.pushManager?.getSubscription()?.catch(() => null)))
-        await this.deliver('Planner reminder', task.title, 'planner:' + task.id + ':' + start);
+      // The scheduler owns Planner system notifications. The open app shows an inline alarm.
     }
     const zone = this.tracker.data().preferences.timeZone;
     const today = todayKey(zone, now),
@@ -222,6 +331,7 @@ export class ReminderService {
     }
   }
   ngOnDestroy() {
+    document.removeEventListener('visibilitychange', this.onVisible);
     clearInterval(this.timer);
     void this.audio?.close();
   }

@@ -145,18 +145,29 @@
       >
       <div class="quick-actions">
         <button class="btn" (click)="reminders.audioPreview()">Test sound</button>
-        <button class="btn" (click)="reminders.testNotification()">Test notification</button>
-        <button class="btn" (click)="reminders.enablePush()">
-          Enable background notifications
+        <button
+          class="btn"
+          [disabled]="reminders.permission() !== 'granted'"
+          (click)="reminders.testNotification()"
+        >
+          Test notification display
+        </button>
+        @if (reminders.canEnablePush() && !reminders.pushAvailable()) {
+          <button class="btn" [disabled]="reminders.pushBusy()" (click)="reminders.enablePush()">
+            Enable background notifications
+          </button>
+        }
+        <button class="btn" [disabled]="reminders.pushBusy()" (click)="reminders.refreshPush()">
+          Refresh notification status
         </button>
       </div>
       @if (reminders.pushState()) {
         <p class="helper" role="status">{{ reminders.pushState() }}</p>
       }
       @if (tracker.data().preferences.remindersEnabled) {
-        <button class="btn" (click)="reminders.disable()">Disable reminders</button>
+        <button class="btn" (click)="reminders.disable()">Turn reminders off</button>
       } @else {
-        <button class="btn" (click)="reminders.enable()">Enable reminders</button>
+        <button class="btn" (click)="reminders.enable()">Turn on in-app reminders</button>
       }
     </section>
     <section id="install" class="panel settings-section">

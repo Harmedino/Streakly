@@ -25,9 +25,9 @@ test('timed planning across midnight and a foreground reminder with snooze', asy
   await page.clock.install({ time: new Date() });
   await account(page);
   await page.goto('/settings');
-  await page.getByRole('button', { name: 'Enable reminders', exact: true }).click();
+  await page.getByRole('button', { name: 'Turn on in-app reminders', exact: true }).click();
   await expect(page.getByText('Browser permission granted.')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Disable reminders', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Turn reminders off', exact: true })).toBeVisible();
   await page.goto('/planner');
   await page.getByRole('button', { name: 'Tomorrow', exact: true }).click();
   await page.getByLabel('What needs doing?').fill('Night study session');
@@ -54,6 +54,40 @@ test('timed planning across midnight and a foreground reminder with snooze', asy
   await expect(page.locator('.planner-alarm')).toContainText('Night study session');
   await page.getByRole('button', { name: 'Dismiss', exact: true }).click();
   await expect(page.locator('.planner-alarm')).not.toBeVisible();
+  await page.getByRole('button', { name: 'Tasks', exact: true }).click();
+  const card = page.locator('.todo-row').filter({ hasText: 'Night study session' });
+  const taskId = (await card.getAttribute('id'))!.slice('planner-task-'.length);
+  await page.goto('/planner?task=' + encodeURIComponent(taskId));
+  await expect(page.locator('.todo-row.reminder-target')).toContainText('Night study session');
+  await expect(page.locator('.todo-row.reminder-target')).toBeFocused();
+});
+
+test('Settings reports blocked notification permission and unavailable Web Push', async ({
+  page,
+  context,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(Notification, 'permission', { configurable: true, get: () => 'denied' });
+  });
+  await account(page);
+  await page.goto('/settings');
+  const status = page.locator('#reminders [role="status"]');
+  await expect(status).toContainText('Notification permission was denied');
+  await expect(page.getByRole('button', { name: 'Enable background notifications' })).toHaveCount(
+    0,
+  );
+
+  const { data } = await (await context.request.get('/api/health')).json();
+  if (!data.plannerPushReady) {
+    await page.evaluate(() => {
+      Object.defineProperty(Notification, 'permission', { get: () => 'granted' });
+    });
+    await page.getByRole('button', { name: 'Refresh notification status' }).click();
+    await expect(status).toContainText('Background push is not configured on this server');
+    await expect(page.getByRole('button', { name: 'Enable background notifications' })).toHaveCount(
+      0,
+    );
+  }
 });
 
 test('real browser recording uploads securely and journal drafts recover after refresh', async ({
