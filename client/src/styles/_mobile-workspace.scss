@@ -122,22 +122,6 @@
     font-weight: 700;
     padding: 0.35rem;
   }
-  .capture-disc {
-    display: grid;
-    place-items: center;
-    background: var(--accent);
-    color: white;
-    border-radius: 0.8rem;
-    width: 2.2rem;
-    height: 2.2rem;
-  }
-  .mobile-dock .dock-capture {
-    gap: 0.1rem;
-  }
-  .mobile-dock .dock-capture > .capture-disc {
-    color: #fff;
-  }
-
   @media (max-width: 700px) {
     app-dashboard .page-heading.module-hero.overview-heading {
       min-height: 8rem;
@@ -155,9 +139,17 @@
     app-dashboard .overview-heading p {
       display: none;
     }
+    app-dashboard .overview-heading .quick-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      width: min(100%, 22rem);
+      gap: 0.5rem;
+    }
     app-dashboard .overview-heading .btn {
-      min-height: 2.2rem;
-      padding-block: 0.25rem;
+      min-height: 44px;
+      padding: 0.25rem 0.4rem;
+      text-align: center;
+      white-space: normal;
     }
     app-dashboard .welcome-start,
     app-dashboard .week-pulse {
@@ -273,12 +265,6 @@
     }
     .mobile-dock :is(a, button):active {
       transform: translateY(-4px);
-    }
-    .capture-disc {
-      transition: transform 0.2s;
-    }
-    .dock-capture:active .capture-disc {
-      transform: rotate(12deg) scale(0.9);
     }
     .calendar-grid button[aria-selected='true'] {
       animation: streakly-achieve 0.45s;

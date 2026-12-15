@@ -252,9 +252,17 @@ main {
   }
 }
 @media (max-width: 800px) {
+  :host {
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+    --header-height: calc(60px + var(--safe-top));
+    --dock-height: calc(65px + var(--safe-bottom));
+  }
   .sidebar {
     width: min(300px, 86vw);
-    padding-top: max(24px, env(safe-area-inset-top));
+    padding-top: calc(24px + var(--safe-top));
     visibility: hidden;
     transform: translateX(-100%);
     transition:
@@ -269,7 +277,7 @@ main {
   .sidebar-close {
     display: flex;
     position: absolute;
-    top: 22px;
+    top: calc(22px + var(--safe-top));
     right: 12px;
   }
   .brand-caption {
@@ -283,14 +291,14 @@ main {
   }
   .app-content {
     margin-left: 0;
-    padding-bottom: calc(68px + env(safe-area-inset-bottom));
+    padding-bottom: var(--dock-height);
   }
   .topbar {
     position: sticky;
     top: 0;
     z-index: 20;
-    height: 60px;
-    padding: 0 16px;
+    height: var(--header-height);
+    padding: var(--safe-top) max(16px, var(--safe-right)) 0 max(16px, var(--safe-left));
   }
   .mobile-menu {
     display: flex;
@@ -313,7 +321,7 @@ main {
     height: 34px;
   }
   main {
-    padding: 28px 20px;
+    padding: 28px max(20px, var(--safe-right)) 28px max(20px, var(--safe-left));
     min-height: calc(100dvh - 180px);
   }
   .app-footer {
@@ -336,7 +344,8 @@ main {
     grid-template-columns: repeat(5, minmax(0, 1fr));
     position: fixed;
     inset: auto 0 0;
-    padding: 6px 12px max(6px, env(safe-area-inset-bottom));
+    height: var(--dock-height);
+    padding: 6px max(12px, var(--safe-right)) calc(6px + var(--safe-bottom)) max(12px, var(--safe-left));
     background: var(--surface);
     border-top: 1px solid var(--line);
     z-index: 25;
@@ -355,6 +364,20 @@ main {
     font-size: 10px;
     text-decoration: none;
   }
+  .mobile-dock .dock-capture {
+    background: var(--accent);
+    color: var(--bg);
+    border: 1px solid transparent;
+    font: inherit;
+    font-size: 10px;
+    line-height: inherit;
+    padding: 0;
+  }
+  .mobile-dock :is(a, button) > app-icon {
+    display: grid;
+    place-items: center;
+    height: 20px;
+  }
   .mobile-dock .active {
     color: var(--accent);
     background: var(--accent-soft);
@@ -362,7 +385,7 @@ main {
 }
 @media (max-width: 360px) {
   main {
-    padding: 24px 16px;
+    padding: 24px max(16px, var(--safe-right)) 24px max(16px, var(--safe-left));
   }
 }
 
