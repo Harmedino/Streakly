@@ -1,7 +1,7 @@
 import { planned } from '../../../../core/utils/series';
 import { VoiceRecorder } from '../../../../shared/components/voice-recorder/voice-recorder.component';
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, afterNextRender, computed, inject, Injector, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -49,6 +49,8 @@ export class Todos {
     return taskClock(task, this.tracker.data().preferences.timeZone);
   }
   route = inject(ActivatedRoute);
+  private readonly injector = inject(Injector);
+  readonly reminderTaskId = signal('');
   goalId = this.route.snapshot.queryParamMap.get('goal') ?? '';
   milestoneId = this.route.snapshot.queryParamMap.get('milestone') ?? '';
   syncMilestone = false;
@@ -189,6 +191,20 @@ export class Todos {
   );
   constructor() {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      const taskId = params.get('task') ?? '';
+      this.reminderTaskId.set(taskId);
+      if (taskId) {
+        this.chooseView('tasks');
+        this.filter.set('all');
+        afterNextRender(
+          () => {
+            const card = document.getElementById('planner-task-' + taskId);
+            card?.focus();
+            card?.scrollIntoView({ block: 'center' });
+          },
+          { injector: this.injector },
+        );
+      }
       if (params.get('action') === 'task')
         setTimeout(() => document.getElementById('task-capture')?.focus());
     });

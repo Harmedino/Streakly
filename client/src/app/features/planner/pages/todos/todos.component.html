@@ -316,7 +316,13 @@
         </button>
       </div>
       @for (task of list(); track task.id) {
-        <article class="todo-row" [class.todo-done]="task.done">
+        <article
+          class="todo-row"
+          [class.todo-done]="task.done"
+          [class.reminder-target]="reminderTaskId() === task.id"
+          [id]="'planner-task-' + task.id"
+          tabindex="-1"
+        >
           @if (editing()?.id === task.id) {
             <form class="todo-edit" (ngSubmit)="save()" #editForm="ngForm">
               <label

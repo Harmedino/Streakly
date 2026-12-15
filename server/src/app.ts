@@ -10,6 +10,7 @@ import { auth } from './routes/auth';
 import { drafts } from './routes/drafts';
 import { plannerPush } from './routes/planner-push';
 import { audioMime, voice } from './routes/voice';
+import { pushEnabled } from './services/planner-push';
 import { workspace } from './routes/workspace';
 export const app = express();
 app.disable('x-powered-by');
@@ -45,7 +46,10 @@ app.use('/api', (req, res, next) => {
 app.use(express.json({ limit: '8mb' }));
 app.use(cookieParser());
 app.get('/api/health', (_req, res) =>
-  res.json({ ok: true, data: { service: 'streakly', authentication: true } }),
+  res.json({
+    ok: true,
+    data: { service: 'streakly', authentication: true, plannerPushReady: pushEnabled() },
+  }),
 );
 app.use('/api/auth', auth);
 app.use('/api/drafts', drafts);

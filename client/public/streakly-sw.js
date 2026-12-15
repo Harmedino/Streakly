@@ -13,13 +13,30 @@ self.addEventListener('push', (event) => {
       body: payload.title,
       tag: payload.tag,
       icon: './icons/icon-192.png',
-      data: { streaklyPlanner: true },
+      data: { streaklyPlanner: true, taskId: payload.taskId },
     }),
   );
 });
 
 self.addEventListener('notificationclick', (event) => {
-  if (!event.notification.data?.streaklyPlanner) return;
+  const data = event.notification.data;
+  if (!data?.streaklyPlanner) return;
   event.notification.close();
-  event.waitUntil(self.clients.openWindow(new URL('planner', self.registration.scope).href));
+  const url = new URL('planner', self.registration.scope);
+  if (typeof data.taskId === 'string') url.searchParams.set('task', data.taskId);
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      const client = windows.find((window) => window.url.startsWith(self.registration.scope));
+      if (client) {
+        try {
+          const opened = await client.navigate(url.href);
+          if (opened) return await opened.focus();
+        } catch {
+          // The window may have closed since matchAll.
+        }
+      }
+      return self.clients.openWindow(url.href);
+    })(),
+  );
 });
