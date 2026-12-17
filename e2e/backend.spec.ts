@@ -171,8 +171,10 @@ test('Finance Transactions shows both sides, filters and exports the visible row
     await page.getByRole('button', { name: action, exact: true }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Amount (₦)', { exact: true }).fill(amount);
-    if (action === 'Record income')
+    if (action === 'Record income') {
       await dialog.getByLabel('Income source', { exact: true }).fill('Employer');
+      await dialog.getByRole('button', { name: 'More Options', exact: true }).click();
+    }
     await dialog.getByLabel('Category', { exact: true }).fill(category);
     await save(page);
   }
