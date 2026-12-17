@@ -25,6 +25,7 @@ export interface IncomeSource {
   icon: string;
 }
 export interface Transaction {
+  estimated?: boolean;
   sourceId?: string;
   sourceTransferToId?: string;
   betting?: 'win' | 'refund' | 'stake' | 'lost' | 'withdrawal';

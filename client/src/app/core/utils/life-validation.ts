@@ -129,6 +129,8 @@ export function validateLife(
     check(
       ['income', 'expense', 'transfer'].includes(t.kind) &&
         amount(t.amount) &&
+        (t.estimated === undefined ||
+          (t.kind !== 'transfer' && typeof t.estimated === 'boolean')) &&
         past(t.date) &&
         text(t.source, 120) &&
         named(t.category, 60) &&

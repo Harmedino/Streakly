@@ -220,6 +220,7 @@ export function csvReport(
       'Account',
       'Destination',
       'Description',
+      'Estimated',
     ],
     ...transactions.map((t) => [
       t.date,
@@ -230,6 +231,7 @@ export function csvReport(
       accounts.find((a) => a.id === t.accountId)?.name ?? 'Unassigned',
       accounts.find((a) => a.id === t.toAccountId)?.name ?? '',
       t.description,
+      t.estimated ? 'Yes' : '',
     ]),
   ]
     .map((row) => row.map(cell).join(','))
