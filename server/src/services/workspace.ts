@@ -141,6 +141,7 @@ export async function commit(
     data.activities.length +
     (data.todos?.length ?? 0) +
     (data.series?.length ?? 0) +
+    Object.keys(data.weeklyReviews ?? {}).length +
     Object.entries(data.life!)
       .filter(
         ([key]) =>
@@ -362,6 +363,12 @@ export function mergeLegacy(current: AppData, incoming: AppData) {
     if (result.dailyNotes?.[date] && result.dailyNotes[date] !== note)
       throw new ApiError(409, 'MIGRATION_CONFLICT', 'Conflicting daily note for ' + date);
     (result.dailyNotes ??= {})[date] = note;
+  }
+  for (const [week, review] of Object.entries(incoming.weeklyReviews ?? {})) {
+    const existing = result.weeklyReviews?.[week];
+    if (existing && JSON.stringify(existing) !== JSON.stringify(review))
+      throw new ApiError(409, 'MIGRATION_CONFLICT', 'Conflicting weekly review for ' + week);
+    (result.weeklyReviews ??= {})[week] = review;
   }
   result.categories = [...new Set([...result.categories, ...incoming.categories])];
   result.milestones = [...new Set([...result.milestones, ...incoming.milestones])];

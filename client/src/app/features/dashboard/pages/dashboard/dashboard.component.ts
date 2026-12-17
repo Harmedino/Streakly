@@ -47,6 +47,11 @@ import { GoalsService } from '../../../goals/services/goals.service';
   styleUrl: './dashboard.component.scss',
 })
 export class Dashboard {
+  sundayReviewDue = computed(() => {
+    const today = this.tracker.today();
+    const start = weekStart(today);
+    return today === addDays(start, 6) && !this.tracker.data().weeklyReviews?.[start];
+  });
   tracker = inject(TrackerService);
   life = inject(LifeService);
   cash = (amount: number) => naira(amount, this.tracker.data().preferences.currency);

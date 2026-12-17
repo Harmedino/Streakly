@@ -1,7 +1,7 @@
 import { checkSeries } from './series';
 import { emptyLife } from '../models/life';
 import { AppData, emptyData } from '../models/tracker';
-import { todayKey, validDate } from './dates';
+import { todayKey, validDate, weekStart } from './dates';
 import { validateLife } from './life-validation';
 import { validClock, zonedTaskStart } from './task-time';
 import { validateTaskLinks } from './workflow-validation';
@@ -55,6 +55,26 @@ export function validateData(raw: unknown): AppData {
         !Array.isArray(d.dailyNotes) &&
         Object.entries(d.dailyNotes).every(([date, note]) => validDate(date) && text(note, 1000))),
     'Invalid daily notes.',
+  );
+  assert(
+    d.weeklyReviews === undefined ||
+      (d.weeklyReviews &&
+        typeof d.weeklyReviews === 'object' &&
+        !Array.isArray(d.weeklyReviews) &&
+        Object.entries(d.weeklyReviews).every(
+          ([date, review]) =>
+            validDate(date) &&
+            weekStart(date) === date &&
+            review &&
+            text(review.accomplished, 2000) &&
+            text(review.skill, 2000) &&
+            text(review.wastedTime, 2000) &&
+            text(review.improve, 2000) &&
+            Number.isSafeInteger(review.outsideApplications) &&
+            review.outsideApplications >= 0 &&
+            review.outsideApplications <= 10000,
+        )),
+    'Invalid weekly review.',
   );
   assert(
     d.reminderLog === undefined ||

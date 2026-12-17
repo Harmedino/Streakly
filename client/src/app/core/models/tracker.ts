@@ -85,7 +85,16 @@ export interface Todo {
     toDue: string;
   }[];
 }
+export interface WeeklyReview {
+  accomplished: string;
+  skill: string;
+  wastedTime: string;
+  improve: string;
+  outsideApplications: number;
+}
+
 export interface AppData {
+  weeklyReviews?: Record<string, WeeklyReview>;
   series?: import('../utils/series').Series[];
   version: 1 | 2 | 3;
   life?: LifeData;

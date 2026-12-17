@@ -1,0 +1,105 @@
+<section class="panel spaced-panel review">
+  <div class="section-heading">
+    <div>
+      <span class="eyebrow">MONDAY TO SUNDAY</span>
+      <h2>Sunday review</h2>
+      <p>{{ pretty(summary().start) }} – {{ pretty(summary().end) }}</p>
+    </div>
+    @if (saved()) {
+      <span class="pill">Review saved</span>
+    }
+  </div>
+  @if (week() > tracker.today()) {
+    <p>This week hasn’t started yet.</p>
+  } @else {
+    <form (ngSubmit)="save()">
+      <fieldset [disabled]="busy()" (input)="dirty = true">
+        <label
+          >What did I actually accomplish?
+          <span class="helper">{{ summary().tasks }} completed planner tasks logged.</span>
+          <textarea
+            [(ngModel)]="form.accomplished"
+            name="accomplished"
+            rows="2"
+            maxlength="2000"
+          ></textarea>
+        </label>
+        <section>
+          <h3>How much money did I earn, spend and save?</h3>
+          <p>
+            Earned: <strong>{{ cash(summary().earned) }}</strong> · Spent:
+            <strong>{{ cash(summary().spent) }}</strong> · Added to savings:
+            <strong>{{ cash(summary().saved) }}</strong>
+          </p>
+          <p class="helper">
+            From Finance records through {{ pretty(summary().through) }}. Savings counts
+            contributions, not your total balance.
+          </p>
+          @if (summary().topSpending.length) {
+            <ul>
+              @for (item of summary().topSpending; track item[0]) {
+                <li>{{ item[0] }}: {{ cash(item[1]) }}</li>
+              }
+            </ul>
+          }
+        </section>
+        <label
+          >What new skill can I demonstrate?
+          @if (summary().topics.length) {
+            <span class="helper">Learning logged: {{ summary().topics.join(', ') }}.</span>
+          }
+          <textarea
+            [(ngModel)]="form.skill"
+            name="skill"
+            rows="2"
+            maxlength="2000"
+            placeholder="Something you can build, explain or show"
+          ></textarea>
+        </label>
+        <section>
+          <h3>How many jobs did I apply for?</h3>
+          <p>
+            <strong>{{ summary().applications + (form.outsideApplications || 0) }}</strong> total ·
+            {{ summary().applications }} logged in Streakly
+          </p>
+          <label
+            >Applications in Launchpad or elsewhere, not already in Streakly
+            <input
+              type="number"
+              [(ngModel)]="form.outsideApplications"
+              name="outsideApplications"
+              min="0"
+              max="10000"
+              step="1"
+            />
+          </label>
+        </section>
+        <label
+          >What wasted my time?
+          <textarea
+            [(ngModel)]="form.wastedTime"
+            name="wastedTime"
+            rows="2"
+            maxlength="2000"
+          ></textarea>
+        </label>
+        <label
+          >What will I improve next week?
+          <textarea
+            [(ngModel)]="form.improve"
+            name="improve"
+            rows="2"
+            maxlength="2000"
+            placeholder="One specific change for next week"
+          ></textarea>
+        </label>
+        @if (error()) {
+          <p class="error" role="alert">{{ error() }}</p>
+        }
+        <button class="btn primary" type="submit">
+          {{ busy() ? 'Saving…' : 'Save weekly review' }}
+        </button>
+      </fieldset>
+    </form>
+  }
+</section>

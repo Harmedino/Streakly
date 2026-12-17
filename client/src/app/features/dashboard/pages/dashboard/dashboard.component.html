@@ -16,6 +16,17 @@
     </button>
   </div>
 </div>
+@if (sundayReviewDue()) {
+  <section class="panel welcome-start">
+    <div>
+      <h2>Your Sunday review is ready</h2>
+      <p>Look back at your week and choose one thing to improve next week.</p>
+    </div>
+    <a class="btn primary" routerLink="/reports" [queryParams]="{ review: 'weekly' }"
+      >Open Sunday review</a
+    >
+  </section>
+}
 @if (firstRun()) {
   <section class="panel welcome-start">
     <div>
