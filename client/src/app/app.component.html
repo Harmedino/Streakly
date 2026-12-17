@@ -1,5 +1,11 @@
 @if (!tracker.api.ready()) {
-  <div class="app-starting" role="status">Opening your workspace…</div>
+  <div class="app-starting" role="status">
+    <span class="startup-brand" aria-hidden="true">
+      <span class="brand-mark"><app-icon name="sprout" [size]="26" /></span>
+      streakly<span class="brand-period">.</span>
+    </span>
+    <span class="sr-only">Loading Streakly</span>
+  </div>
 } @else if (tracker.api.enabled() && (!tracker.api.user() || resetRequested)) {
   <app-account-access (resetDone)="resetRequested = false" />
 } @else {

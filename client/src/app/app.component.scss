@@ -425,7 +425,18 @@ main {
   min-height: 100dvh;
   display: grid;
   place-items: center;
-  color: var(--muted);
+}
+.startup-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  font-size: 24px;
+  font-weight: 750;
+  letter-spacing: -0.04em;
+}
+.startup-brand .brand-period {
+  margin-inline-start: -8px;
 }
 .server-state {
   display: flex;

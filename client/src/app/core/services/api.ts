@@ -59,9 +59,7 @@ export class ApiService {
     } catch (e) {
       if (this.serverRequired() || document.querySelector('meta[name=streakly-backend]')) {
         this.enabled.set(true);
-        this.error.set(
-          'Cannot connect to your server. Your account data has not been replaced with browser data. Retry connection.',
-        );
+        this.error.set('Streakly is temporarily unavailable. Try again.');
       }
     } finally {
       this.ready.set(true);

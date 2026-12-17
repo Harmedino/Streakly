@@ -1,6 +1,6 @@
 <div class="account-access">
   <section class="panel spaced-panel">
-    <span class="eyebrow">YOUR PRIVATE WORKSPACE</span>
+    <span class="eyebrow">STREAKLY</span>
     <h1>
       {{
         resetToken
@@ -15,9 +15,9 @@
     <p class="muted">
       @if (api.expired()) {
         Your session expired. Sign in again to recover your open form.
+      } @else if (!resetToken && mode() === 'login') {
+        Sign in to continue.
       }
-      Sign in to securely save your workspace on your Streakly server. Existing browser records stay
-      untouched.
     </p>
     <form (ngSubmit)="submit()" #form="ngForm">
       @if (!resetToken) {
@@ -74,7 +74,7 @@
     }
     @if (api.error()) {
       <p class="error">{{ api.error() }}</p>
-      <button class="btn" (click)="api.boot()">Retry connection</button>
+      <button class="btn" (click)="api.boot()">Try again</button>
     }
   </section>
 </div>
