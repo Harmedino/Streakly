@@ -500,12 +500,19 @@
   </div>
 }
 @if (tab() === 'Transactions' || tab() === 'Expenses') {
-  <div class="life-stats">
+  <div class="life-stats" aria-label="Recorded totals through today">
     @for (period of periodTotals(); track period.label) {
       <div>
-        <span>{{ period.label }}</span
-        ><strong>{{ cash(tab() === 'Income' ? period.income : period.expenses) }}</strong
-        ><small>Actual recorded {{ tab().toLowerCase() }}</small>
+        <span>{{ period.label }}</span>
+        @if (tab() === 'Transactions') {
+          <small>Income {{ cash(period.income) }}</small>
+          <small>Expenses {{ cash(period.expenses) }}</small>
+          <strong>{{ cash(period.net) }}</strong
+          ><small>Net</small>
+        } @else {
+          <strong>{{ cash(period.expenses) }}</strong
+          ><small>Recorded expenses</small>
+        }
       </div>
     }
   </div>
@@ -524,10 +531,7 @@
       (ngModelChange)="category.set($event)"
     >
       <option value="">All categories</option>
-      @for (
-        c of tab() === 'Income' ? life.data().incomeCategories : life.data().expenseCategories;
-        track c
-      ) {
+      @for (c of transactionCategories(); track c) {
         <option>{{ c }}</option>
       }</select
     ><input
@@ -542,6 +546,15 @@
       (ngModelChange)="to.set($event)"
     />
   </div>
+  <p class="helper" aria-label="Visible transaction totals">
+    {{ records().length }} visible ·
+    @if (tab() === 'Transactions') {
+      Income {{ cash(visibleTotals().income) }} · Expenses {{ cash(visibleTotals().expenses) }} ·
+      Net {{ cash(visibleTotals().net) }}
+    } @else {
+      Expenses {{ cash(visibleTotals().expenses) }}
+    }
+  </p>
   <section class="panel table-scroll">
     <table>
       <thead>

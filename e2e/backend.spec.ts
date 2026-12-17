@@ -159,6 +159,72 @@ test('simple finance, real salary allocations, targets and edits persist on the 
     page.locator('.life-stats>div').filter({ hasText: 'Payment remaining' }),
   ).toContainText('2,700');
 });
+test('Finance Transactions shows both sides, filters and exports the visible rows', async ({
+  page,
+}) => {
+  await signup(page);
+  await page.goto('/finance');
+  for (const [action, amount, category] of [
+    ['Record income', '3000', 'Salary'],
+    ['Record expense', '500', 'Food'],
+  ]) {
+    await page.getByRole('button', { name: action, exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Amount (₦)', { exact: true }).fill(amount);
+    if (action === 'Record income') {
+      await dialog.getByLabel('Income source', { exact: true }).fill('Employer');
+      await dialog.getByRole('button', { name: 'More Options', exact: true }).click();
+    }
+    await dialog.getByLabel('Category', { exact: true }).fill(category);
+    await save(page);
+  }
+  const transactions = page.getByRole('button', { name: 'Transactions', exact: true });
+  await transactions.click();
+  const period = page.getByLabel('Recorded totals through today').locator('div').first();
+  await expect(period).toContainText('Income ₦3,000.00');
+  await expect(period).toContainText('Expenses ₦500.00');
+  await expect(period).toContainText('₦2,500.00');
+  const visible = page.getByLabel('Visible transaction totals');
+  await expect(visible).toContainText('2 visible');
+  const category = page.getByLabel('Transaction category filter');
+  await category.selectOption('Salary');
+  await expect(visible).toContainText('Income ₦3,000.00 · Expenses ₦0.00');
+  const pendingDownload = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export CSV', exact: true }).click();
+  const { readFile } = await import('node:fs/promises');
+  const csv = await readFile((await (await pendingDownload).path())!, 'utf8');
+  expect(csv).toContain('Employer');
+  expect(csv).not.toContain('Food');
+  await category.selectOption('');
+  await page.getByLabel('Search transactions').fill('Food');
+  const food = page.getByRole('row').filter({ hasText: 'Food' });
+  await expect(food).toBeVisible();
+  await expect(visible).toContainText('Expenses ₦500.00');
+  const actualDate = (await food.getByRole('cell').first().textContent())!.trim();
+  const nextDay = new Date(actualDate + 'T12:00Z');
+  nextDay.setUTCDate(nextDay.getUTCDate() + 1);
+  await page.getByLabel('Transactions from date').fill(nextDay.toISOString().slice(0, 10));
+  await expect(visible).toContainText('0 visible');
+  await page.getByLabel('Transactions from date').fill(actualDate);
+  await food.getByRole('button', { name: 'Edit', exact: true }).click();
+  await page.getByRole('dialog').getByLabel('Amount (₦)', { exact: true }).fill('450');
+  await save(page);
+  await expect(visible).toContainText('Expenses ₦450.00');
+  await food.getByRole('button', { name: 'Delete', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(food).toBeVisible();
+  await food.getByRole('button', { name: 'Delete', exact: true }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Delete record', exact: true })
+    .click();
+  await expect(food).not.toBeVisible();
+  await page.reload();
+  await transactions.click();
+  await expect(food).not.toBeVisible();
+  await expect(page.getByRole('row').filter({ hasText: 'Employer' })).toBeVisible();
+});
+
 test('all server pages and compact forms fit six representative viewport widths', async ({
   page,
 }) => {
