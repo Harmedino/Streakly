@@ -1,3 +1,14 @@
+<ng-template #cue let-kind let-category="category">
+  @let visual = visualCue(kind, category);
+  <span
+    class="transaction-icon"
+    [attr.data-tone]="visual.tone"
+    [attr.data-icon]="visual.icon"
+    aria-hidden="true"
+  >
+    <app-icon [name]="visual.icon" [size]="18" />
+  </span>
+</ng-template>
 <div class="page-heading module-hero hero-finance">
   <div>
     <span class="eyebrow">PERSONAL FINANCE</span>
@@ -110,15 +121,23 @@
     <article class="panel finance-month" id="finance-monthly">
       <h2>{{ pretty(start(), { month: 'long', year: 'numeric' }) }}</h2>
       <div>
-        <span>Income this month</span
+        <span class="category-label"
+          ><ng-container *ngTemplateOutlet="cue; context: { $implicit: 'income' }" />Income this
+          month</span
         ><strong
+          class="movement-amount"
+          data-kind="income"
           [appMoneyCount]="totals().income"
           [currency]="tracker.data().preferences.currency"
         ></strong>
       </div>
       <div>
-        <span>Expenses this month</span
+        <span class="category-label"
+          ><ng-container *ngTemplateOutlet="cue; context: { $implicit: 'expense' }" />Expenses this
+          month</span
         ><strong
+          class="movement-amount"
+          data-kind="expense"
           [appMoneyCount]="totals().expenses"
           [currency]="tracker.data().preferences.currency"
         ></strong>
@@ -135,7 +154,10 @@
       ><small>Through {{ pretty(end()) }}</small>
     </div>
     <div>
-      <span>Savings allocated</span><strong>{{ cash(totals().allocatedSavings) }}</strong
+      <span class="category-label"
+        ><ng-container *ngTemplateOutlet="cue; context: { $implicit: 'savings' }" />Savings
+        allocated</span
+      ><strong>{{ cash(totals().allocatedSavings) }}</strong
       ><small>Active allocations</small>
     </div>
     <div>
@@ -283,7 +305,10 @@
       @for (group of expenses(); track group.name) {
         <div class="distribution-row">
           <div>
-            <span>{{ group.name }}</span
+            <span class="category-label"
+              ><ng-container
+                *ngTemplateOutlet="cue; context: { $implicit: 'expense', category: group.name }"
+              />{{ group.name }}</span
             ><strong>{{ cash(group.amount) }}</strong>
           </div>
           <app-progress [value]="percent(group.amount, totals().expenses)" />
@@ -297,7 +322,10 @@
       @for (group of sources(); track group.name) {
         <div class="distribution-row">
           <div>
-            <span>{{ group.name }}</span
+            <span class="category-label"
+              ><ng-container
+                *ngTemplateOutlet="cue; context: { $implicit: 'income', category: group.name }"
+              />{{ group.name }}</span
             ><strong>{{ cash(group.amount) }}</strong>
           </div>
           <app-progress [value]="percent(group.amount, totals().income)" />
@@ -325,26 +353,14 @@
     <h2>Recent transactions</h2>
     @for (t of recent(); track t.id) {
       <div class="record-row transaction-row">
-        <span
-          class="transaction-icon"
-          [class.is-income]="t.kind === 'income'"
-          [class.is-expense]="t.kind === 'expense'"
-          aria-hidden="true"
-          ><app-icon
-            [name]="
-              t.kind === 'income'
-                ? 'incoming'
-                : t.kind === 'expense'
-                  ? categoryIcon(t.category)
-                  : 'arrow'
-            "
-            [size]="17"
-        /></span>
+        <ng-container
+          *ngTemplateOutlet="cue; context: { $implicit: t.kind, category: t.category }"
+        />
         <div class="transaction-copy">
           <strong>{{ t.source || t.category }}</strong
           ><small>{{ t.kind }} · {{ pretty(t.date) }} · {{ accountName(t.accountId) }}</small>
         </div>
-        <strong>{{ cash(t.amount) }}</strong
+        <strong class="movement-amount" [attr.data-kind]="t.kind">{{ movementAmount(t) }}</strong
         ><button
           class="text-button"
           [attr.aria-label]="'Edit transaction ' + t.id"
@@ -534,14 +550,26 @@
           <tr>
             <td>{{ t.date }}</td>
             <td>
-              {{ t.source || t.description || '—' }}<small>{{ t.description || t.kind }}</small>
+              {{ t.source || t.description || '—'
+              }}<small
+                >{{ t.kind }}
+                @if (t.description && t.description !== t.source) {
+                  · {{ t.description }}
+                }
+              </small>
               @if (unfunded(t)) {
                 <small>{{ cash(unfunded(t)) }} unassigned funding</small>
               }
             </td>
-            <td>{{ t.category }}</td>
+            <td>
+              <span class="category-label"
+                ><ng-container
+                  *ngTemplateOutlet="cue; context: { $implicit: t.kind, category: t.category }"
+                />{{ t.category || '—' }}</span
+              >
+            </td>
             <td>{{ accountName(t.accountId) }}</td>
-            <td>{{ cash(t.amount) }}</td>
+            <td class="movement-amount" [attr.data-kind]="t.kind">{{ movementAmount(t) }}</td>
             <td class="table-actions">
               <button class="text-button" (click)="editTransaction(t)">Edit</button
               ><button
@@ -628,12 +656,13 @@
   <section class="panel spaced-panel">
     <h2>Transfer history</h2>
     @for (t of monthRecords().filter(isTransfer); track t.id) {
-      <div class="record-row">
-        <div>
+      <div class="record-row transaction-row">
+        <ng-container *ngTemplateOutlet="cue; context: { $implicit: 'transfer' }" />
+        <div class="transaction-copy">
           <strong>{{ accountName(t.accountId) }} → {{ accountName(t.toAccountId) }}</strong
           ><small>{{ t.date }} · {{ t.description }}</small>
         </div>
-        <strong>{{ cash(t.amount) }}</strong
+        <strong class="movement-amount" data-kind="transfer">{{ cash(t.amount) }}</strong
         ><button class="text-button" (click)="open('transfer', t)">Edit</button
         ><button class="text-button destructive" (click)="ask('transactions', t.id, 'Transfer')">
           Delete

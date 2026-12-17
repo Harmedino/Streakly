@@ -55,6 +55,30 @@ test('finance tracks opening balances, income, expenses, transfers and savings w
   await save(page);
   await page.getByRole('button', { name: 'Overview', exact: true }).click();
   const available = page.locator('.finance-stats>div').filter({ hasText: 'Tracked account funds' });
+  const recent = page.locator('.transaction-row');
+  const salary = recent.filter({ hasText: 'Salary employer' });
+  const food = recent.filter({ hasText: 'Food' });
+  const transfer = recent.filter({ hasText: 'transfer' });
+  await expect(salary.locator('[data-icon="incoming"] svg')).toBeVisible();
+  await expect(salary.locator('.movement-amount')).toHaveText(/^\+/);
+  await expect(food.locator('[data-icon="food"] svg')).toBeVisible();
+  await expect(food.locator('.movement-amount')).toHaveText(/^−/);
+  await expect(transfer.locator('[data-icon="transfer"] svg')).toBeVisible();
+  const incomeColor = await salary
+    .locator('.movement-amount')
+    .evaluate((el) => getComputedStyle(el).color);
+  const expenseColor = await food
+    .locator('.movement-amount')
+    .evaluate((el) => getComputedStyle(el).color);
+  expect(incomeColor).not.toBe(expenseColor);
+
+  const desktop = page.viewportSize()!;
+  await page.setViewportSize({ width: 390, height: 840 });
+  await expect(food.getByText('Food', { exact: true })).toBeVisible();
+  await expect(food.locator('[data-icon="food"] svg')).toBeVisible();
+  await food.scrollIntoViewIfNeeded();
+  await expect(food.getByRole('button', { name: /^Edit transaction/ })).toBeInViewport();
+  await page.setViewportSize(desktop);
   await expect(available).toContainText('120,000');
   await expect(
     page.locator('.finance-stats>div').filter({ hasText: 'Total expenses' }),
