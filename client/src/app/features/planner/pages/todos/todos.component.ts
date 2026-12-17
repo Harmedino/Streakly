@@ -66,7 +66,7 @@ export class Todos {
   days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   editRepeat: Todo['repeat'] = '';
   priority: 'low' | 'medium' | 'high' = 'medium';
-  scope = signal('all');
+  scope = signal(window.matchMedia('(max-width: 700px)').matches ? 'nearby' : 'all');
   view = signal<'tasks' | 'today' | 'tomorrow' | 'week' | 'calendar' | 'timeline'>('tasks');
   day = computed(() =>
     dailyReport(this.tracker.data(), this.tracker.today(), this.tracker.today()),
@@ -168,6 +168,10 @@ export class Todos {
         (t) =>
           (this.filter() === 'all' || (this.filter() === 'done') === t.done) &&
           (this.scope() === 'all' ||
+            (this.scope() === 'nearby' &&
+              (!(t.scheduledDate || t.dueDate) ||
+                ((t.scheduledDate || t.dueDate) >= this.tracker.today() &&
+                  (t.scheduledDate || t.dueDate) <= addDays(this.tracker.today(), 2)))) ||
             (this.scope() === 'today' && (t.scheduledDate || t.dueDate) === this.tracker.today()) ||
             (this.scope() === 'tomorrow' &&
               (t.scheduledDate || t.dueDate) === this.tomorrowDate()) ||
@@ -189,6 +193,21 @@ export class Todos {
           b.createdAt.localeCompare(a.createdAt),
       ),
   );
+  taskGroups = computed(() => {
+    const groups = new Map<string, Todo[]>();
+    for (const task of this.list()) {
+      const date = task.scheduledDate || task.dueDate;
+      const key = date > this.tracker.today() ? date : '';
+      const rows = groups.get(key) ?? [];
+      rows.push(task);
+      groups.set(key, rows);
+    }
+    return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b));
+  });
+  taskLabel(task: Todo) {
+    const day = task.scheduledDate || task.dueDate;
+    return task.title + (task.seriesId && day ? ' · ' + day : '');
+  }
   constructor() {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
       const taskId = params.get('task') ?? '';

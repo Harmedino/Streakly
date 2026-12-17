@@ -256,6 +256,7 @@
             <button
               class="text-button"
               [attr.aria-pressed]="task.done"
+              [attr.aria-label]="(task.done ? 'Undo task: ' : 'Complete task: ') + taskLabel(task)"
               (click)="tracker.toggleTodo(task.id)"
             >
               {{ task.done ? 'Completed' : 'Complete' }}
@@ -280,6 +281,7 @@
           [ngModel]="scope()"
           (ngModelChange)="scope.set($event)"
         >
+          <option value="nearby">Next 3 days and unscheduled</option>
           <option value="all">All dates</option>
           <option value="today">Today</option>
           <option value="overdue">Missed / overdue</option>
@@ -315,175 +317,187 @@
           Clear completed
         </button>
       </div>
-      @for (task of list(); track task.id) {
-        <article
-          class="todo-row"
-          [class.todo-done]="task.done"
-          [class.reminder-target]="reminderTaskId() === task.id"
-          [id]="'planner-task-' + task.id"
-          tabindex="-1"
-        >
-          @if (editing()?.id === task.id) {
-            <form class="todo-edit" (ngSubmit)="save()" #editForm="ngForm">
-              <label
-                >Task name<input
-                  name="editTitle"
-                  [(ngModel)]="editTitle"
-                  required
-                  maxlength="200" /></label
-              ><label
-                >Task due date<input
-                  type="date"
-                  name="editDate"
-                  [(ngModel)]="editDueDate"
-                  min="1900-01-01"
-                  max="2200-12-31"
-              /></label>
-              <label
-                >Reschedule task<input
-                  type="date"
-                  name="editSchedule"
-                  [(ngModel)]="editScheduledDate" /></label
-              ><label
-                >Task priority<select
-                  aria-label="Task priority"
-                  name="editPriority"
-                  [(ngModel)]="editPriority"
-                >
-                  <option value="low">Low</option>
-                  <option value="medium">Medium</option>
-                  <option value="high">High</option>
-                </select></label
-              >
-              <label
-                >Repeat<select aria-label="Repeat" name="editRepeat" [(ngModel)]="editRepeat">
-                  <option value="">Never</option>
-                  <option value="daily">Daily</option>
-                  <option value="weekly">Weekly</option>
-                </select></label
-              >
-              <ng-container
-                *ngTemplateOutlet="schedule; context: { $implicit: editDetails, prefix: 'edit' }"
-              />
-              <label
-                >Related goal<select
-                  aria-label="Related goal"
-                  name="editGoal"
-                  [(ngModel)]="editGoalId"
-                  (ngModelChange)="editMilestoneId = ''; editSyncMilestone = false"
-                >
-                  <option value="">No linked goal</option>
-                  @for (g of goals(); track g.id) {
-                    <option [value]="g.id">{{ g.title }}</option>
-                  }
-                </select></label
-              >
-              @if (editGoalId) {
+      @for (group of taskGroups(); track group[0]) {
+        @if (group[0]) {
+          <h3 class="task-date-group">
+            {{ pretty(group[0], { weekday: 'long', day: 'numeric', month: 'short' }) }}
+          </h3>
+        }
+        @for (task of group[1]; track task.id) {
+          <article
+            class="todo-row"
+            [class.todo-done]="task.done"
+            [class.reminder-target]="reminderTaskId() === task.id"
+            [id]="'planner-task-' + task.id"
+            tabindex="-1"
+          >
+            @if (editing()?.id === task.id) {
+              <form class="todo-edit" (ngSubmit)="save()" #editForm="ngForm">
                 <label
-                  >Related milestone<select
-                    aria-label="Related milestone"
-                    name="editMilestone"
-                    [(ngModel)]="editMilestoneId"
+                  >Task name<input
+                    name="editTitle"
+                    [(ngModel)]="editTitle"
+                    required
+                    maxlength="200" /></label
+                ><label
+                  >Task due date<input
+                    type="date"
+                    name="editDate"
+                    [(ngModel)]="editDueDate"
+                    min="1900-01-01"
+                    max="2200-12-31"
+                /></label>
+                <label
+                  >Reschedule task<input
+                    type="date"
+                    name="editSchedule"
+                    [(ngModel)]="editScheduledDate" /></label
+                ><label
+                  >Task priority<select
+                    aria-label="Task priority"
+                    name="editPriority"
+                    [(ngModel)]="editPriority"
                   >
-                    <option value="">No milestone</option>
-                    @for (m of milestones(editGoalId); track m.id) {
-                      <option [value]="m.id">{{ m.title }}</option>
+                    <option value="low">Low</option>
+                    <option value="medium">Medium</option>
+                    <option value="high">High</option>
+                  </select></label
+                >
+                <label
+                  >Repeat<select aria-label="Repeat" name="editRepeat" [(ngModel)]="editRepeat">
+                    <option value="">Never</option>
+                    <option value="daily">Daily</option>
+                    <option value="weekly">Weekly</option>
+                  </select></label
+                >
+                <ng-container
+                  *ngTemplateOutlet="schedule; context: { $implicit: editDetails, prefix: 'edit' }"
+                />
+                <label
+                  >Related goal<select
+                    aria-label="Related goal"
+                    name="editGoal"
+                    [(ngModel)]="editGoalId"
+                    (ngModelChange)="editMilestoneId = ''; editSyncMilestone = false"
+                  >
+                    <option value="">No linked goal</option>
+                    @for (g of goals(); track g.id) {
+                      <option [value]="g.id">{{ g.title }}</option>
                     }
                   </select></label
                 >
-              }
-              @if (editMilestoneId) {
-                <label class="checkbox-label"
-                  ><input type="checkbox" name="editSync" [(ngModel)]="editSyncMilestone" />Complete
-                  the linked milestone with this task</label
-                >
-              }
-              <div class="todo-edit-actions">
-                <button class="btn" type="button" (click)="editing.set(null)">Cancel</button
-                ><button class="btn primary" [disabled]="editForm.invalid || !editTitle.trim()">
-                  Save task
-                </button>
-              </div>
-              @if (editError) {
-                <p class="error" role="alert">{{ editError }}</p>
-              }
-            </form>
-          } @else {
-            <button
-              class="completion-button"
-              [class.checked]="task.done"
-              [attr.aria-label]="(task.done ? 'Undo task: ' : 'Complete task: ') + task.title"
-              [attr.aria-pressed]="task.done"
-              (click)="tracker.toggleTodo(task.id)"
-            >
-              <app-icon name="check" [size]="18" />
-            </button>
-            <div class="todo-text">
-              <h3>{{ task.title }}</h3>
-              @if (clock(task)) {
-                <strong class="task-clock">{{ clock(task) }}</strong>
-              }
-              @if (task.schedule?.category) {
-                <span class="status-pill task-category">{{ task.schedule?.category }}</span>
-              }
-              @if (task.schedule?.remindBefore !== undefined) {
-                <small>Reminder set</small>
-              }
-              @if (task.schedule?.description) {
-                <p class="task-description">{{ task.schedule?.description }}</p>
-              }
-              @if (task.goalId) {
-                <a class="text-button" [routerLink]="['/goals', task.goalId]"
-                  >{{ goalTitle(task.goalId) }} ↗</a
-                >
-              }
-              <span class="status-pill" [attr.data-priority]="task.priority || 'medium'"
-                >{{ task.priority || 'medium' }} priority</span
+                @if (editGoalId) {
+                  <label
+                    >Related milestone<select
+                      aria-label="Related milestone"
+                      name="editMilestone"
+                      [(ngModel)]="editMilestoneId"
+                    >
+                      <option value="">No milestone</option>
+                      @for (m of milestones(editGoalId); track m.id) {
+                        <option [value]="m.id">{{ m.title }}</option>
+                      }
+                    </select></label
+                  >
+                }
+                @if (editMilestoneId) {
+                  <label class="checkbox-label"
+                    ><input
+                      type="checkbox"
+                      name="editSync"
+                      [(ngModel)]="editSyncMilestone"
+                    />Complete the linked milestone with this task</label
+                  >
+                }
+                <div class="todo-edit-actions">
+                  <button class="btn" type="button" (click)="editing.set(null)">Cancel</button
+                  ><button class="btn primary" [disabled]="editForm.invalid || !editTitle.trim()">
+                    Save task
+                  </button>
+                </div>
+                @if (editError) {
+                  <p class="error" role="alert">{{ editError }}</p>
+                }
+              </form>
+            } @else {
+              <button
+                class="completion-button"
+                [class.checked]="task.done"
+                [attr.aria-label]="
+                  (task.done ? 'Undo task: ' : 'Complete task: ') + taskLabel(task)
+                "
+                [attr.aria-pressed]="task.done"
+                (click)="tracker.toggleTodo(task.id)"
               >
-              @if (task.scheduledDate) {
-                <small class="helper">Planned {{ task.scheduledDate }}</small>
-              }
-              @if (task.dueDate) {
-                <span
-                  class="todo-due"
-                  [class.overdue]="!task.done && task.dueDate < tracker.today()"
-                  ><app-icon name="calendar" [size]="13" />{{
-                    task.dueDate === tracker.today()
-                      ? 'Due today'
-                      : pretty(task.dueDate, { day: 'numeric', month: 'short', year: 'numeric' })
-                  }}
-                  @if (!task.done && task.dueDate < tracker.today()) {
-                    · Overdue
-                  }
-                </span>
-              }
-            </div>
-            <div class="todo-actions">
-              @if (!task.done) {
+                <app-icon name="check" [size]="18" />
+              </button>
+              <div class="todo-text">
+                <h3>{{ task.title }}</h3>
+                @if (clock(task)) {
+                  <strong class="task-clock">{{ clock(task) }}</strong>
+                }
+                @if (task.schedule?.category) {
+                  <span class="status-pill task-category">{{ task.schedule?.category }}</span>
+                }
+                @if (task.schedule?.remindBefore !== undefined) {
+                  <small>Reminder set</small>
+                }
+                @if (task.schedule?.description) {
+                  <p class="task-description">{{ task.schedule?.description }}</p>
+                }
+                @if (task.goalId) {
+                  <a class="text-button" [routerLink]="['/goals', task.goalId]"
+                    >{{ goalTitle(task.goalId) }} ↗</a
+                  >
+                }
+                <span class="status-pill" [attr.data-priority]="task.priority || 'medium'"
+                  >{{ task.priority || 'medium' }} priority</span
+                >
+                @if (task.scheduledDate) {
+                  <small class="helper">Planned {{ task.scheduledDate }}</small>
+                }
+                @if (task.dueDate) {
+                  <span
+                    class="todo-due"
+                    [class.overdue]="!task.done && task.dueDate < tracker.today()"
+                    ><app-icon name="calendar" [size]="13" />{{
+                      task.dueDate === tracker.today()
+                        ? 'Due today'
+                        : pretty(task.dueDate, { day: 'numeric', month: 'short', year: 'numeric' })
+                    }}
+                    @if (!task.done && task.dueDate < tracker.today()) {
+                      · Overdue
+                    }
+                  </span>
+                }
+              </div>
+              <div class="todo-actions">
+                @if (!task.done) {
+                  <button
+                    class="text-button"
+                    [attr.aria-label]="'Move to tomorrow: ' + taskLabel(task)"
+                    (click)="tomorrow(task)"
+                  >
+                    Tomorrow
+                  </button>
+                }
                 <button
                   class="text-button"
-                  [attr.aria-label]="'Move to tomorrow: ' + task.title"
-                  (click)="tomorrow(task)"
+                  [attr.aria-label]="'Edit task: ' + taskLabel(task)"
+                  (click)="edit(task)"
                 >
-                  Tomorrow
+                  Edit</button
+                ><button
+                  class="icon-button"
+                  [attr.aria-label]="'Delete task: ' + taskLabel(task)"
+                  (click)="deleting.set(task)"
+                >
+                  <app-icon name="x" [size]="17" />
                 </button>
-              }
-              <button
-                class="text-button"
-                [attr.aria-label]="'Edit task: ' + task.title"
-                (click)="edit(task)"
-              >
-                Edit</button
-              ><button
-                class="icon-button"
-                [attr.aria-label]="'Delete task: ' + task.title"
-                (click)="deleting.set(task)"
-              >
-                <app-icon name="x" [size]="17" />
-              </button>
-            </div>
-          }
-        </article>
+              </div>
+            }
+          </article>
+        }
       } @empty {
         <app-empty
           [title]="tasks().length ? 'A little breathing room.' : 'Make a little mental space.'"

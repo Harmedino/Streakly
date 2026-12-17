@@ -522,3 +522,10 @@
   outline-offset: -2px;
   border-radius: 0.5rem;
 }
+
+.task-date-group {
+  padding: 0.6rem 1rem;
+  margin: 0;
+  border-block-start: 1px solid var(--line);
+  font-size: 1rem;
+}
