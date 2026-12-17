@@ -172,13 +172,17 @@
     </div>
     <div class="life-stats">
       <div>
-        <span>All account funds</span><strong>{{ cash(position().balance) }}</strong>
+        <span>Cash in accounts</span><strong>{{ cash(position().balance) }}</strong>
       </div>
       <div>
         <span>Held in savings</span><strong>{{ cash(position().held) }}</strong>
       </div>
       <div>
         <span>Overdue + next 30 days</span><strong>{{ cash(position().pending) }}</strong>
+      </div>
+      <div>
+        <span>Money owed to you</span><strong>{{ cash(position().owed) }}</strong>
+        <small>Outside spendable cash</small>
       </div>
       <div>
         <span>Spendable after bills</span><strong>{{ cash(position().afterBills) }}</strong>
@@ -222,7 +226,7 @@
               <span>{{ a.name }}</span
               ><strong>{{ cash(balance(a)) }}</strong>
             </div>
-            <small>{{ a.type }}</small>
+            <small>{{ a.type === 'receivable' ? 'Money owed' : a.type }}</small>
           </button>
         }
       </div>
@@ -623,7 +627,12 @@
   <div class="section-heading module-heading">
     <div>
       <h2>Where your money lives</h2>
-      <p>Opening balances + recorded movements. Reserved money stays in its actual account.</p>
+      <p>Opening balances and recorded movements.</p>
+      <p>
+        For a new loan, transfer from your payment account to a Money owed account. When repaid,
+        transfer the principal back once. For existing loans, start with the outstanding principal
+        as the opening balance.
+      </p>
     </div>
     <button class="btn primary" (click)="open('account')">Add account</button>
   </div>
@@ -632,7 +641,7 @@
       <section class="panel spaced-panel account-card">
         <div class="account-card-top">
           <span class="account-emblem"><app-icon name="wallet" [size]="20" /></span
-          ><span class="status-pill">{{ a.type }}</span>
+          ><span class="status-pill">{{ a.type === 'receivable' ? 'Money owed' : a.type }}</span>
         </div>
         <h2>{{ a.name }}</h2>
         <strong class="large-value">{{ cash(balance(a)) }}</strong>

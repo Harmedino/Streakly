@@ -114,7 +114,8 @@ export function validateLife(
   for (const a of d.accounts)
     check(
       named(a.name) &&
-        ['bank', 'cash', 'savings', 'wallet'].includes(a.type) &&
+        ['bank', 'cash', 'savings', 'wallet', 'receivable'].includes(a.type) &&
+        (a.type !== 'receivable' || a.openingBalance >= 0) &&
         amount(a.openingBalance, false) &&
         validDate(a.openingDate),
       'Invalid account details.',

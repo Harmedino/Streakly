@@ -476,9 +476,15 @@ export class Finance {
     if (r)
       for (const [key, value] of Object.entries(r))
         if (['string', 'number', 'boolean'].includes(typeof value)) values[key] = value;
+    const eligibleAccounts = this.life
+      .data()
+      .accounts.filter((a) => mode === 'transfer' || a.type !== 'receivable');
     const accounts = [
       { value: '', label: 'Unassigned · excluded from account balances' },
-      ...this.life.data().accounts.map((a) => ({ value: a.id, label: a.name })),
+      ...eligibleAccounts.map((a) => ({
+        value: a.id,
+        label: a.type === 'receivable' ? a.name + ' · Money owed' : a.name,
+      })),
     ];
     const base = mode === 'income' || mode === 'expense';
     let fields: FormField[] = [];
@@ -489,8 +495,7 @@ export class Finance {
         mode === 'income' || (mode === 'recurring' && this.tab() !== 'Expenses')
           ? 'Other Income'
           : 'Food';
-      values['accountId'] ??=
-        this.life.data().accounts.length === 1 ? this.life.data().accounts[0].id : '';
+      values['accountId'] ??= eligibleAccounts.length === 1 ? eligibleAccounts[0].id : '';
       values['toAccountId'] ??= '';
       fields = [
         field('amount', 'Amount (' + this.unit() + ')', 'number', true, {
@@ -592,11 +597,14 @@ export class Finance {
             { value: 'cash', label: 'Cash' },
             { value: 'savings', label: 'Savings account' },
             { value: 'wallet', label: 'Mobile wallet' },
+            ...(!r || r['type'] === 'receivable'
+              ? [{ value: 'receivable', label: 'Money owed to me' }]
+              : []),
           ],
         }),
         field('openingBalance', 'Opening balance (' + this.unit() + ')', 'number', true, {
           step: '0.01',
-          hint: 'Actual balance before the transactions you will record. No banking credentials.',
+          hint: 'For money owed, enter the principal already outstanding. Use zero for a new loan you will record as a transfer.',
         }),
         field('openingDate', 'Opening balance date', 'date', true, { max: this.tracker.today() }),
       ];
@@ -632,7 +640,7 @@ export class Finance {
       values['amount'] = r ? Math.abs(Number(r['amount'])) / 100 : '';
       values['direction'] = r && Number(r['amount']) < 0 ? 'withdraw' : 'add';
       values['date'] ??= this.tracker.today();
-      values['accountId'] ??= this.life.data().accounts[0]?.id ?? '';
+      values['accountId'] ??= eligibleAccounts[0]?.id ?? '';
       fields = [
         field('goalId', 'Savings goal', 'select', true, {
           options: this.life.data().savingsGoals.map((g) => ({ value: g.id, label: g.name })),

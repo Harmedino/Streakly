@@ -3,7 +3,7 @@ import type { WorkspaceCover } from '../utils/covers';
 export interface Account {
   id: string;
   name: string;
-  type: 'bank' | 'cash' | 'savings' | 'wallet';
+  type: 'bank' | 'cash' | 'savings' | 'wallet' | 'receivable';
   openingBalance: number;
   openingDate: string;
 }

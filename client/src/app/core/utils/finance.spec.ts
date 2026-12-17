@@ -41,6 +41,34 @@ describe('Exact money and account balances', () => {
     for (const value of ['0', '-10', '1.001', 'Infinity', 'NaN', '1e8'])
       expect(() => money(value)).toThrow();
   });
+  it('keeps loan principal outside spendable cash and records repayment only as a transfer', () => {
+    const life = emptyLife();
+    life.accounts = [
+      account('cash', '1000'),
+      { ...account('owed', '1', 'receivable'), openingBalance: 0 },
+    ];
+    life.transactions = [transaction('loan', 'transfer', '300', 'cash', 'owed')];
+    const before = financeTotals(life, '2026-01-01', '2026-01-10');
+    expect(before).toMatchObject({
+      balance: 70000,
+      available: 70000,
+      owed: 30000,
+      income: 0,
+      expenses: 0,
+    });
+    life.transactions.push(transaction('repayment', 'transfer', '200', 'owed', 'cash'));
+    expect(() => assertFinance(life)).not.toThrow();
+    expect(financeTotals(life, '2026-01-01', '2026-01-10')).toMatchObject({
+      balance: 90000,
+      available: 90000,
+      owed: 10000,
+      income: 0,
+      expenses: 0,
+    });
+    life.transactions.push(transaction('duplicate', 'transfer', '200', 'owed', 'cash'));
+    expect(() => assertFinance(life)).toThrow('Repayment cannot exceed');
+  });
+
   it('keeps income, spending, transfers and savings allocations distinct', () => {
     const d = emptyLife();
     d.accounts = [

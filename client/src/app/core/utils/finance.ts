@@ -67,10 +67,12 @@ export function financeTotals(life: LifeData, start: string, end: string) {
     balance: accountBalance(life, a, end),
     reserved: reserved(life, a.id, end),
   }));
-  const balance = sum(balances.map((a) => a.balance));
+  const cashAccounts = balances.filter((a) => a.account.type !== 'receivable');
+  const owed = sum(balances.filter((a) => a.account.type === 'receivable').map((a) => a.balance));
+  const balance = sum(cashAccounts.map((a) => a.balance));
   const savings = sum(balances.map((a) => (a.account.type === 'savings' ? a.balance : a.reserved)));
   const available = sum(
-    balances.filter((a) => a.account.type !== 'savings').map((a) => a.balance - a.reserved),
+    cashAccounts.filter((a) => a.account.type !== 'savings').map((a) => a.balance - a.reserved),
   );
   const all = life.transactions.filter((t) => t.date <= end);
   const totalReceived = sum(all.filter((row) => row.kind === 'income').map((row) => row.amount));
@@ -92,6 +94,7 @@ export function financeTotals(life: LifeData, start: string, end: string) {
     expenses,
     net: sum([income, -expenses]),
     balance,
+    owed,
     savings,
     available,
     balances,
@@ -150,6 +153,7 @@ export function cashPosition(life: LifeData, today: string) {
     afterBills: sum([available, -pending]),
     held: totals.savings,
     balance: totals.balance,
+    owed: totals.owed,
   };
 }
 
@@ -167,12 +171,24 @@ export function assertFinance(life: LifeData): void {
         !accounts.has(t.toAccountId))
     )
       throw new Error('Choose two different accounts for a transfer.');
+    if (t.kind !== 'transfer' && accounts.get(t.accountId)?.type === 'receivable')
+      throw new Error('Use a transfer to move money into or out of money owed to you.');
+    if (
+      t.kind === 'transfer' &&
+      accounts.get(t.accountId)?.type === 'receivable' &&
+      accounts.get(t.toAccountId)?.type === 'receivable'
+    )
+      throw new Error('Choose a cash account on one side of a receivable transfer.');
     for (const id of [t.accountId, t.toAccountId].filter(Boolean)) {
       if (t.date < accounts.get(id)!.openingDate)
         throw new Error('Transactions cannot precede the account opening date.');
     }
   }
+  if (life.recurring.some((rule) => accounts.get(rule.accountId)?.type === 'receivable'))
+    throw new Error('Recurring payments require a cash account.');
   for (const c of life.contributions) {
+    if (accounts.get(c.accountId)?.type === 'receivable')
+      throw new Error('Money owed to you cannot be allocated to savings.');
     if (!accounts.has(c.accountId) || !life.savingsGoals.some((g) => g.id === c.goalId))
       throw new Error('A savings contribution references a missing goal or account.');
     if (c.date < accounts.get(c.accountId)!.openingDate)
@@ -183,6 +199,8 @@ export function assertFinance(life: LifeData): void {
     ...new Set(life.contributions.map((c) => c.date).concat(life.transactions.map((t) => t.date))),
   ].sort()) {
     for (const a of life.accounts) {
+      if (a.type === 'receivable' && accountBalance(life, a, date) < 0)
+        throw new Error('Repayment cannot exceed the outstanding principal.');
       const held = reserved(life, a.id, date);
       if (held < 0) throw new Error('Savings withdrawals cannot exceed saved contributions.');
       if (held > 0 && accountBalance(life, a, date) < held)
