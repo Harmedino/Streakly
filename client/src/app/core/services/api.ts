@@ -3,7 +3,6 @@ import { AppData } from '../models/tracker';
 @Injectable({ providedIn: 'root' })
 export class ApiService {
   readonly expired = signal(false);
-  readonly migrated = signal(false);
   readonly enabled = signal(false);
   readonly ready = signal(false);
   readonly user = signal<{ id: string; email: string } | null>(null);
@@ -92,9 +91,6 @@ export class ApiService {
         throw new Error('Sign in to ' + previous.email + ' to recover this open form.');
       }
       const data = await this.request<AppData>('/workspace');
-      this.migrated.set(
-        (await this.request<{ completed: boolean }>('/migration/status')).completed,
-      );
       this.snapshot.set(data);
       this.user.set(result.user);
       this.expired.set(false);
@@ -111,11 +107,7 @@ export class ApiService {
   }
   async refresh(throwOnError = false) {
     try {
-      const [data, status] = await Promise.all([
-        this.request<AppData>('/workspace'),
-        this.request<{ completed: boolean }>('/migration/status'),
-      ]);
-      this.migrated.set(status.completed);
+      const data = await this.request<AppData>('/workspace');
       this.snapshot.set(data);
       this.error.set('');
     } catch (error) {
@@ -140,7 +132,6 @@ export class ApiService {
       await this.request('/auth/logout', 'POST', {});
       this.user.set(null);
       this.expired.set(false);
-      this.migrated.set(false);
       this.csrf = '';
       this.snapshot.set(null);
     } catch (error) {

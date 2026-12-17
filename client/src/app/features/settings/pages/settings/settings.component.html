@@ -198,7 +198,7 @@
         {{
           tracker.api.enabled()
             ? 'Clearing browser storage does not delete your MongoDB records. Sign in on another device connected to this same server. Keep independent JSON backups in case the server database is lost.'
-            : 'Clearing browser data removes legacy history. Export a backup regularly, or migrate it to your server.'
+            : 'Clearing browser data removes legacy history. Export a backup regularly.'
         }}
       </p>
       @if (tracker.storage.recovery()) {
@@ -219,9 +219,6 @@
           accept="application/json,.json"
           (change)="readFile($event)"
       /></label>
-      @if (tracker.api.enabled()) {
-        <app-browser-migration />
-      }
       @if (error()) {
         <p class="error" role="alert">{{ error() }}</p>
       }
@@ -235,7 +232,7 @@
       <p class="helper">
         {{
           tracker.api.enabled()
-            ? 'Before import, migration or reset, MongoDB retains the previous workspace as an owner-protected safety backup. Export it here for an independent copy.'
+            ? 'Before import or reset, MongoDB retains the previous workspace as an owner-protected safety backup. Export it here for an independent copy.'
             : 'Before import or reset, this browser keeps a safety copy. Export it here; clearing browser data removes it.'
         }}
       </p>

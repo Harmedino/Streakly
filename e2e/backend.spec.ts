@@ -23,7 +23,7 @@ async function save(page: Page, label = 'Save record') {
     await expect(page.getByRole('dialog')).not.toBeVisible();
   }
 }
-test('server-backed migration, simple notes, automatic streaks, persistence and protected reset work together', async ({
+test('sign-in and refresh ignore legacy migration while leaving browser records intact', async ({
   page,
 }) => {
   test.setTimeout(120000);
@@ -47,22 +47,22 @@ test('server-backed migration, simple notes, automatic streaks, persistence and 
   await page.addInitScript((raw) => {
     if (!localStorage.getItem('streakly.data.v1')) localStorage.setItem('streakly.data.v1', raw);
   }, raw);
+  let migrationRequests = 0;
+  await page.route('**/api/migration/**', (route) => {
+    migrationRequests++;
+    return route.fulfill({ status: 503, json: { ok: false } });
+  });
   await signup(page);
-  await expect(page.locator('app-browser-migration')).toHaveCount(0);
   await page.goto('/settings');
-  const recovery = page.locator('app-browser-migration details');
-  await expect(recovery).toHaveJSProperty('open', false);
-  await expect(page.getByText('Preview browser records')).toBeHidden();
-  await recovery.locator('summary').click();
-  await page.getByRole('button', { name: 'Preview browser records' }).click();
-  await expect(page.locator('.migration-counts')).toContainText('1 learning');
+  await expect(page.locator('app-browser-migration')).toHaveCount(0);
   const backup = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Download original backup' }).click();
+  await page.getByRole('button', { name: 'Export JSON backup', exact: true }).click();
   await backup;
-  await page.getByRole('button', { name: 'Confirm import to my account' }).click();
-  await expect(recovery).toHaveCount(0);
+  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible();
   await page.goto('/');
-  await expect(page.locator('main h1')).toContainText('Legacy Alex');
+  await expect(page.locator('main h1')).toBeVisible();
+  expect(migrationRequests).toBe(0);
   expect(await page.evaluate(() => localStorage.getItem('streakly.data.v1'))).toBe(raw);
   await page.getByRole('button', { name: 'New activity', exact: true }).click();
   let d = page.getByRole('dialog');
