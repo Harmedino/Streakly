@@ -139,20 +139,32 @@ export class Finance {
     title: string;
   } | null>(null);
   posting = signal(false);
-  categoryIcon(category: string) {
-    const icons: Record<string, string> = {
-      Food: 'leaf',
-      Transportation: 'arrow',
-      Education: 'book',
-      Health: 'flame',
-      Family: 'sprout',
-      Rent: 'dashboard',
-      Subscriptions: 'calendar',
-      Salary: 'briefcase',
-      Freelancing: 'briefcase',
-      'Data and Airtime': 'chart',
-    };
-    return icons[category] || 'wallet';
+  visualCue(kind: Transaction['kind'] | 'savings', category = '') {
+    const key = category.trim().toLowerCase();
+    if (kind === 'transfer') return { icon: 'transfer', tone: 'blue' };
+    if (kind === 'savings') return { icon: 'savings', tone: 'violet' };
+    if (kind === 'income') {
+      if (/salary|freelanc/.test(key)) return { icon: 'briefcase', tone: 'green' };
+      if (/nysc/.test(key)) return { icon: 'education', tone: 'sky' };
+      if (/exchange|forex|dollar gain/.test(key)) return { icon: 'exchange', tone: 'teal' };
+      return { icon: 'incoming', tone: 'green' };
+    }
+    if (/food|grocer|feeding|dining|meal/.test(key)) return { icon: 'food', tone: 'amber' };
+    if (/transport|fuel|commut/.test(key)) return { icon: 'transport', tone: 'blue' };
+    if (/\bdata\b|airtime|internet/.test(key)) return { icon: 'data', tone: 'sky' };
+    if (/subscription|chatgpt|kling/.test(key)) return { icon: 'subscriptions', tone: 'violet' };
+    if (/family|gift/.test(key)) return { icon: 'sprout', tone: 'rose' };
+    if (/health|medic/.test(key)) return { icon: 'health', tone: 'rose' };
+    if (/nysc|educat|school/.test(key)) return { icon: 'education', tone: 'teal' };
+    if (/earpiece|headphone/.test(key)) return { icon: 'earpiece', tone: 'teal' };
+    if (/shopping|cloth|gadgets/.test(key)) return { icon: 'shopping', tone: 'teal' };
+    if (/entertainment|outing/.test(key)) return { icon: 'entertainment', tone: 'violet' };
+    if (/betting/.test(key)) return { icon: 'betting', tone: 'rose' };
+    return { icon: 'expense', tone: 'red' };
+  }
+  movementAmount(t: Transaction) {
+    const marker = t.kind === 'expense' ? '−' : t.kind === 'income' ? '+' : '';
+    return marker + this.cash(t.amount);
   }
   unit() {
     return this.tracker.data().preferences.currency &&

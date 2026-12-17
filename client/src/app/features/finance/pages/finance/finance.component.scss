@@ -225,14 +225,6 @@
   color: var(--muted);
   flex-shrink: 0;
 }
-.transaction-icon.is-income {
-  color: var(--positive);
-  background: var(--positive-soft);
-}
-.transaction-icon.is-expense {
-  color: var(--negative);
-  background: var(--negative-soft);
-}
 .transaction-copy {
   flex: 1;
   min-width: 0;

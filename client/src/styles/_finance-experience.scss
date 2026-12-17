@@ -1,5 +1,77 @@
 @mixin theme {
   app-finance {
+    --finance-green: #21664e;
+    --finance-red: #a53546;
+    --finance-blue: #2b54a3;
+    --finance-sky: #076487;
+    --finance-violet: #6242a6;
+    --finance-amber: #8b4e12;
+    --finance-teal: #126961;
+    --finance-rose: #9e376a;
+  }
+  :root[data-theme='dark'] app-finance {
+    --finance-green: #8ae4b6;
+    --finance-red: #ffadb6;
+    --finance-blue: #adc3ff;
+    --finance-sky: #8ee0ff;
+    --finance-violet: #c9b6ff;
+    --finance-amber: #ffc57f;
+    --finance-teal: #80e0ce;
+    --finance-rose: #ffabd3;
+  }
+  app-finance {
+    // Palette is local to Finance; badges are paired with glyphs and visible labels.
+    .transaction-icon[data-tone='green'] {
+      --cue-ink: var(--finance-green);
+    }
+    .transaction-icon[data-tone='red'] {
+      --cue-ink: var(--finance-red);
+    }
+    .transaction-icon[data-tone='blue'] {
+      --cue-ink: var(--finance-blue);
+    }
+    .transaction-icon[data-tone='sky'] {
+      --cue-ink: var(--finance-sky);
+    }
+    .transaction-icon[data-tone='violet'] {
+      --cue-ink: var(--finance-violet);
+    }
+    .transaction-icon[data-tone='amber'] {
+      --cue-ink: var(--finance-amber);
+    }
+    .transaction-icon[data-tone='teal'] {
+      --cue-ink: var(--finance-teal);
+    }
+    .transaction-icon[data-tone='rose'] {
+      --cue-ink: var(--finance-rose);
+    }
+    .transaction-icon[data-tone] {
+      color: var(--cue-ink);
+      background: color-mix(in srgb, var(--surface) 87%, var(--cue-ink));
+    }
+    .category-label .transaction-icon {
+      width: 29px;
+      height: 29px;
+    }
+    .movement-amount {
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .movement-amount[data-kind='income'] {
+      color: var(--finance-green);
+    }
+    .movement-amount[data-kind='expense'] {
+      color: var(--finance-red);
+    }
+    .movement-amount[data-kind='transfer'] {
+      color: var(--finance-blue);
+    }
+    .income-bar {
+      background: var(--finance-green);
+    }
+    .expense-bar {
+      background: var(--finance-red);
+    }
     .finance-stats.finance-summary-metrics {
       grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
       border-radius: 1rem;
