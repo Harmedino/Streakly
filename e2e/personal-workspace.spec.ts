@@ -18,15 +18,13 @@ async function account(page: Page) {
 }
 test('timed planning across midnight and a foreground reminder with snooze', async ({
   page,
-  context,
 }) => {
-  const origin = new URL(test.info().project.use.baseURL!).origin;
-  await context.grantPermissions(['notifications'], { origin });
+  // In-app timing is independent of OS notification permission. The blocked push
+  // state has its own test below, and Apple delivery needs an installed iPhone.
   await page.clock.install({ time: new Date() });
   await account(page);
   await page.goto('/settings');
   await page.getByRole('button', { name: 'Turn on in-app reminders', exact: true }).click();
-  await expect(page.getByText('Browser permission granted.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Turn reminders off', exact: true })).toBeVisible();
   await page.goto('/planner');
   await page.getByRole('button', { name: 'Tomorrow', exact: true }).click();
