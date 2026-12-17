@@ -67,10 +67,11 @@ test('duration progress, daily notes and real multi-tab synchronization', async 
   await dialog.getByLabel('Progress · target').fill('30');
   await dialog.getByRole('button', { name: 'Save progress' }).click();
   await expect(page.getByText('30 minutes remaining', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Reflect', exact: true }).click();
   await page
-    .getByLabel('Daily personal note', { exact: true })
+    .getByLabel('Private reflection', { exact: true })
     .fill('Showed up, even for half an hour.');
-  await page.getByRole('button', { name: 'Save daily note' }).click();
+  await page.getByRole('button', { name: 'Save reflection' }).click();
   const other = await context.newPage();
   await other.goto('/');
   await expect(other.getByText('30 minutes remaining', { exact: true })).toBeVisible();
@@ -82,7 +83,8 @@ test('duration progress, daily notes and real multi-tab synchronization', async 
     page.getByRole('button', { name: 'Undo Study for one hour', exact: true }),
   ).toBeVisible();
   await page.reload();
-  await expect(page.getByLabel('Daily personal note', { exact: true })).toHaveValue(
+  await page.getByRole('button', { name: 'Reflect', exact: true }).click();
+  await expect(page.getByLabel('Private reflection', { exact: true })).toHaveValue(
     'Showed up, even for half an hour.',
   );
 });

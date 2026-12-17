@@ -16,9 +16,49 @@ async function account(page: Page) {
   await page.getByRole('button', { name: 'Create account', exact: true }).click();
   await expect(page.locator('main h1')).toBeVisible();
 }
-test('timed planning across midnight and a foreground reminder with snooze', async ({
+test('Today reflection keeps a draft through save failure and supports confirmed deletion', async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await account(page);
+  const reflect = page.getByRole('button', { name: 'Reflect', exact: true });
+  const note = page.getByRole('textbox', { name: 'Private reflection', exact: true });
+  await reflect.click();
+  await expect(note).toBeFocused();
+  await note.fill('A reflection from an isolated test account.');
+  const route = '**/api/workspace';
+  await page.route(route, (request) =>
+    request.request().method() === 'PUT'
+      ? request.fulfill({ status: 503, json: { ok: false } })
+      : request.continue(),
+  );
+  await page.getByRole('button', { name: 'Save reflection', exact: true }).click();
+  await expect(page.getByText('Couldn’t save. Your draft is still here. Try again.')).toBeVisible();
+  await page.getByRole('button', { name: 'Plan today', exact: true }).click();
+  await reflect.click();
+  await expect(note).toHaveValue('A reflection from an isolated test account.');
+  await page.unroute(route);
+  await page.getByRole('button', { name: 'Save reflection', exact: true }).click();
+  await expect(page.getByText('Reflection saved.', { exact: true })).toBeVisible();
+  await page.reload();
+  await reflect.click();
+  await expect(note).toHaveValue('A reflection from an isolated test account.');
+  await note.fill('Edited reflection.');
+  await page.getByRole('button', { name: 'Save reflection', exact: true }).click();
+  await expect(page.getByText('Reflection saved.', { exact: true })).toBeVisible();
+  const remove = page.getByRole('button', { name: 'Delete reflection', exact: true });
+  await remove.click();
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(note).toHaveValue('Edited reflection.');
+  await remove.click();
+  await page.getByRole('button', { name: 'Confirm delete', exact: true }).click();
+  await expect(page.getByText('Reflection deleted.', { exact: true })).toBeVisible();
+  await page.reload();
+  await reflect.click();
+  await expect(note).toHaveValue('');
+});
+
+test('timed planning across midnight and a foreground reminder with snooze', async ({ page }) => {
   // In-app timing is independent of OS notification permission. The blocked push
   // state has its own test below, and Apple delivery needs an installed iPhone.
   await page.clock.install({ time: new Date() });
