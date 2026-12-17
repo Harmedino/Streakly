@@ -60,24 +60,71 @@
   <button [attr.aria-pressed]="phase() === 'morning'" (click)="phase.set('morning')">
     <app-icon name="sun" [size]="17" />Plan today
   </button>
-  <button [attr.aria-pressed]="phase() === 'evening'" (click)="phase.set('evening')">
+  <button [attr.aria-pressed]="phase() === 'evening'" (click)="openReflection()">
     <app-icon name="moon" [size]="17" />Reflect
   </button>
 </div>
 @if (phase() === 'evening') {
   <section class="reflection-stage" animate.enter="reflection-reveal">
-    <div class="section-heading">
-      <div>
-        <h2>Look back on today</h2>
-        <p>
-          {{ day().completed.length }} recorded activities ·
-          {{ cash(day().finance.expenses) }} spent
-        </p>
+    <h2>Look back on today</h2>
+    <form (ngSubmit)="saveReflection()">
+      <label for="today-reflection">Private reflection</label>
+      <p class="helper" id="reflection-prompts">
+        What went well? What felt difficult? What will you try tomorrow?
+      </p>
+      <textarea
+        id="today-reflection"
+        #reflectionInput
+        name="reflection"
+        rows="4"
+        maxlength="1000"
+        aria-describedby="reflection-prompts"
+        [ngModel]="reflection"
+        (ngModelChange)="updateReflection($event)"
+        [disabled]="tracker.api.busy()"
+      ></textarea>
+      <div class="quick-actions reflection-actions">
+        <button
+          class="btn primary"
+          type="submit"
+          [disabled]="!reflection.trim() || tracker.api.busy()"
+        >
+          Save reflection
+        </button>
+        @if (reflectionOriginal && !confirmReflectionDelete) {
+          <button class="btn" type="button" (click)="confirmReflectionDelete = true">
+            Delete reflection
+          </button>
+        }
       </div>
-      <a class="btn" routerLink="/journal" [queryParams]="{ action: 'journal' }"
-        >Write in journal</a
-      >
-    </div>
+      @if (confirmReflectionDelete) {
+        <p>Delete the saved reflection for this day?</p>
+        <div class="quick-actions">
+          <button class="btn" type="button" (click)="confirmReflectionDelete = false">
+            Cancel
+          </button>
+          <button
+            class="btn danger"
+            type="button"
+            (click)="saveReflection(true)"
+            [disabled]="tracker.api.busy()"
+          >
+            Confirm delete
+          </button>
+        </div>
+      }
+      @if (reflectionError) {
+        <p role="alert">{{ reflectionError }}</p>
+        @if ((tracker.data().dailyNotes?.[reflectionDate] ?? '') !== reflectionOriginal) {
+          <button class="btn" type="button" (click)="loadSavedReflection()">
+            Discard draft and open saved reflection
+          </button>
+        }
+      }
+      @if (reflectionStatus) {
+        <p role="status">{{ reflectionStatus }}</p>
+      }
+    </form>
     @if (todayMood(); as mood) {
       <p>Journal mood {{ mood }} of 5</p>
     }
@@ -258,10 +305,6 @@
       emptyTitle="Your story starts here."
       emptyDescription="Check-ins, learning and transactions will appear as you record them."
     />
-    <details class="daily-intention" [open]="!mobileLayout()">
-      <summary>Personal intention</summary>
-      <app-daily-note [date]="tracker.today()" />
-    </details>
   </div>
   <aside class="overview-secondary">
     <section class="money-preview">

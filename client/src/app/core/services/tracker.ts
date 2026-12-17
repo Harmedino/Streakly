@@ -21,6 +21,7 @@ import { ApiService } from './api';
 import { StorageService, validateData } from './storage';
 @Injectable({ providedIn: 'root' })
 export class TrackerService {
+  readonly reflectionDrafts = new Map<string, { text: string; original: string }>();
   readonly api = inject(ApiService);
   readonly storage = inject(StorageService);
   readonly data = signal(this.storage.load());
