@@ -11,6 +11,10 @@ These captures use Chromium mobile emulation with isolated sample data and simul
 
 At both widths, the header ended above the welcome card. The dock and the space reserved for it were each 99 px, including the simulation’s 34 px bottom inset. The footer scrolled clear of the dock. All five tabs shared the same icon and label baselines and 52 px tap height. **Jot a thought** and **New activity** stayed in one row, each with a 44 px tap height. Both actions and the **Create** menu opened.
 
+## Local scheduler verification
+
+With isolated MongoDB data, a controlled clock, and a test transport, the scheduler generated one signed, encrypted request for the original reminder and one for the moved reminder at its new time. It generated no request at the old time, for either cancelled test task, or on repeat polls. The cancelled cases covered a missing reminder value and a stored null value. Chromium also displayed a captured reminder and its click handler routed to the correct Planner card.
+
 ## Production readiness
 
 The Vercel site forwards same-origin API calls to Express. Express needs an always-running process, MongoDB and outbound access to Apple Web Push endpoints. The Express host needs the matching `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` pair and a valid `VAPID_SUBJECT`. Store those values on the Express host. Keep the private key out of the client, screenshots, and logs.
