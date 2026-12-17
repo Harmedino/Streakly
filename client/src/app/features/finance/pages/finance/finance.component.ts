@@ -576,6 +576,12 @@ export class Finance {
       fields.push(
         field('description', 'Description / notes', 'textarea', false, { maxLength: 1000 }),
       );
+      if (base)
+        fields.push(
+          field('estimated', 'Estimated amount', 'checkbox', false, {
+            hint: 'For money already received or spent. Edit the amount when you know the exact figure.',
+          }),
+        );
       if (base && !record)
         fields.push(
           field('recurring', 'Repeat monthly after this record', 'checkbox', false, {
@@ -785,8 +791,8 @@ export class Finance {
       );
     if (['income', 'expense', 'account', 'savings', 'budget'].includes(mode)) {
       const basics: Record<string, string[]> = {
-        income: ['accountId', 'amount', 'source', 'sourceId', 'date', 'description'],
-        expense: ['accountId', 'amount', 'category', 'description', 'funding', 'date'],
+        income: ['accountId', 'amount', 'source', 'sourceId', 'date', 'description', 'estimated'],
+        expense: ['accountId', 'amount', 'category', 'description', 'funding', 'date', 'estimated'],
         account: ['type', 'name', 'openingBalance'],
         savings: ['name', 'target'],
         budget: ['amount', 'category'],
@@ -996,6 +1002,7 @@ export class Finance {
         const t: Transaction = {
           id: e.id,
           kind: mode,
+          ...(mode !== 'transfer' && v['estimated'] ? { estimated: true } : {}),
           amount: money(str('amount')),
           date: str('date'),
           source: selected?.name ?? str('source'),

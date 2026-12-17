@@ -106,7 +106,7 @@ const fields: Record<string, string> = {
   accounts: 'name type openingBalance openingDate',
   incomeSources: 'name color icon',
   transactions:
-    'kind date amount source category accountId toAccountId description sourceId currency',
+    'kind date amount source category accountId toAccountId description sourceId currency estimated',
   recurring: 'kind amount source category description startDate accountId active currency',
   budgets: 'month amount category currency',
   savingsGoals: 'title name target amount deadline dueDate currency',

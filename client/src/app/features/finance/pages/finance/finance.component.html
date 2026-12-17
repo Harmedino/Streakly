@@ -362,7 +362,12 @@
         />
         <div class="transaction-copy">
           <strong>{{ t.source || t.category }}</strong
-          ><small>{{ t.kind }} · {{ pretty(t.date) }} · {{ accountName(t.accountId) }}</small>
+          ><small>
+            {{ t.kind }} · {{ pretty(t.date) }} · {{ accountName(t.accountId) }}
+            @if (t.estimated) {
+              · Estimated
+            }
+          </small>
         </div>
         <strong class="movement-amount" [attr.data-kind]="t.kind">{{ movementAmount(t) }}</strong
         ><button
@@ -561,6 +566,9 @@
                   · {{ t.description }}
                 }
               </small>
+              @if (t.estimated) {
+                <small>Estimated amount</small>
+              }
               @if (unfunded(t)) {
                 <small>{{ cash(unfunded(t)) }} unassigned funding</small>
               }
