@@ -54,7 +54,7 @@ export async function startPlannerPush() {
         if (!data?.preferences.remindersEnabled || !data.preferences.timeZone) continue;
         const now = Date.now();
         for (const task of reminderTasks(data)) {
-          if (task.done || task.schedule?.remindBefore === undefined) continue;
+          if (task.done || typeof task.schedule?.remindBefore !== 'number') continue;
           const start = zonedTaskStart(task, data.preferences.timeZone);
           const due = start - task.schedule.remindBefore * 60000;
           if (!Number.isFinite(due) || due > now || now - due > 120000) continue;
@@ -73,7 +73,7 @@ export async function startPlannerPush() {
             !current?.preferences.remindersEnabled ||
             !currentTask ||
             currentTask.done ||
-            currentTask.schedule?.remindBefore === undefined ||
+            typeof currentTask.schedule?.remindBefore !== 'number' ||
             zonedTaskStart(currentTask, current.preferences.timeZone) !== start ||
             start - currentTask.schedule.remindBefore * 60000 !== due ||
             !(await PlannerSubscription.exists({ _id: device._id, owner: device.owner }))
