@@ -14,6 +14,9 @@ import {
   verifyPassword,
 } from '../services/auth';
 import { credentials } from '../validators/auth';
+
+// Use the same single scrypt verification for unknown and known accounts.
+const dummyPasswordHash = '0'.repeat(32) + ':' + '0'.repeat(128);
 export const session: RequestHandler = async (req, res) => {
   const found = await findSession(req.cookies?.streakly_session || '');
   res.json({
@@ -37,9 +40,13 @@ export const signup: RequestHandler = async (req, res) => {
 export const login: RequestHandler = async (req, res) => {
   const body = credentials.parse(req.body);
   const user = await User.findOne({ email: body.email });
-  const hash = user?.passwordHash || (await hashPassword('dummy-password-for-timing'));
+  const hash = user?.passwordHash ?? dummyPasswordHash;
   if (!(await verifyPassword(body.password, hash)) || !user)
     throw new ApiError(401, 'LOGIN_FAILED', 'Email or password is incorrect.');
+  const previousToken = req.cookies?.streakly_session;
+  if (previousToken) {
+    await Session.deleteOne({ userId: user._id, tokenHash: digest(previousToken) });
+  }
   res.json({ ok: true, data: await issueSession(user, res) });
 };
 export const logout: RequestHandler = async (req, res) => {

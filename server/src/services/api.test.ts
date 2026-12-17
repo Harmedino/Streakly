@@ -58,9 +58,15 @@ test('authentication, user isolation, secure cookies, CSRF and session invalidat
   assert.equal((await write(a, '/workspace', { expectedRevision: 0, data: d }, 'put')).status, 409);
   assert.equal((await write(a, '/auth/logout', {})).status, 200);
   assert.equal((await a.agent.get('/api/workspace')).status, 401);
+  const login = await a.agent.post('/api/auth/login').send({ email: 'a@example.com', password });
+  assert.equal(login.status, 200);
+  const previousCookie = String(login.headers['set-cookie'][0]).split(';')[0]!;
+  const renewed = await a.agent.post('/api/auth/login').send({ email: 'a@example.com', password });
+  assert.equal(renewed.status, 200);
+  assert.equal((await a.agent.get('/api/workspace')).status, 200);
   assert.equal(
-    (await a.agent.post('/api/auth/login').send({ email: 'a@example.com', password })).status,
-    200,
+    (await request(app).get('/api/workspace').set('Cookie', previousCookie)).status,
+    401,
   );
   assert.equal(
     (
