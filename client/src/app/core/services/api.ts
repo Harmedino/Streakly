@@ -64,6 +64,26 @@ export class ApiService {
       this.ready.set(true);
     }
   }
+  async checkOpenSession() {
+    const userId = this.user()?.id;
+    const csrf = this.csrf;
+    if (!userId || this.expired() || !navigator.onLine || this.busy()) return;
+    try {
+      const session = await this.request<{ user: { id: string }; csrf: string } | null>(
+        '/auth/session',
+      );
+      // A background check must not replace local edits or a newly signed-in session.
+      if (
+        this.user()?.id === userId &&
+        this.csrf === csrf &&
+        (session?.user.id !== userId || session.csrf !== csrf)
+      ) {
+        this.expired.set(true);
+      }
+    } catch {
+      // Keep the open workspace and drafts available during an interrupted connection.
+    }
+  }
   async session() {
     const session = await this.request<{
       user: { id: string; email: string };

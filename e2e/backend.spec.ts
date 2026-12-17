@@ -308,6 +308,22 @@ test('failed note saves and expired sessions preserve the editor for retry', asy
   await expect(page.locator('app-markdown')).toContainText('Keep this unsaved note');
 });
 
+test('returning to an expired session preserves the open Today reflection', async ({ page }) => {
+  const email = await signup(page);
+  await page.getByRole('button', { name: 'Reflect', exact: true }).click();
+  const note = page.getByRole('textbox', { name: 'Private reflection', exact: true });
+  await note.fill('Unsaved reflection through sign-in.');
+  await page.context().clearCookies();
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  const reauth = page.locator('.reauth-overlay');
+  await expect(reauth).toBeVisible();
+  await expect(reauth.getByLabel('Email', { exact: true })).toHaveValue(email);
+  await reauth.getByLabel('Password', { exact: true }).fill(password);
+  await reauth.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(reauth).not.toBeVisible();
+  await expect(note).toHaveValue('Unsaved reflection through sign-in.');
+});
+
 test.describe('server-hosted service worker', () => {
   test.use({ serviceWorkers: 'allow' });
   test('caches the account shell without caching account data or falling back to legacy records', async ({
@@ -327,7 +343,9 @@ test.describe('server-hosted service worker', () => {
     expect(apiCache).toBe(false);
     await context.setOffline(true);
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await expect(page.getByText('Streakly is temporarily unavailable. Try again.', { exact: true })).toBeVisible();
+    await expect(
+      page.getByText('Streakly is temporarily unavailable. Try again.', { exact: true }),
+    ).toBeVisible();
     await expect(page.getByRole('button', { name: "I'll explore first" })).not.toBeVisible();
     await context.setOffline(false);
     await page.getByRole('button', { name: 'Try again', exact: true }).click();

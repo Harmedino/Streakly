@@ -39,8 +39,21 @@ export class TrackerService {
   private dayTimer: ReturnType<typeof setInterval>;
   private rolloverTimer?: ReturnType<typeof setTimeout>;
   private onReturn = () => {
-    if (document.visibilityState !== 'hidden') this.refreshToday();
+    if (document.visibilityState === 'hidden') return;
+    this.refreshToday();
+    if (
+      this.api.user() &&
+      !this.api.busy() &&
+      !this.api.expired() &&
+      navigator.onLine &&
+      document.hasFocus() &&
+      Date.now() - this.lastSessionCheck >= 60_000
+    ) {
+      this.lastSessionCheck = Date.now();
+      void this.api.checkOpenSession();
+    }
   };
+  private lastSessionCheck = 0;
   refreshToday() {
     this.today.set(todayKey(this.data().preferences.timeZone));
     this.scheduleRollover();
