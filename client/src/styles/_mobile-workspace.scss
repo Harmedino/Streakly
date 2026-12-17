@@ -122,50 +122,73 @@
     font-weight: 700;
     padding: 0.35rem;
   }
+  app-dashboard .today-first,
+  app-dashboard .today-weekly-review,
+  app-dashboard .mobile-add-activity {
+    display: none;
+  }
   @media (max-width: 700px) {
+    app-dashboard .today-first {
+      display: block;
+      padding: 0.85rem;
+    }
+    app-dashboard .today-first h2 {
+      font-size: 1rem;
+      margin: 0 0 0.25rem;
+    }
+    app-dashboard .today-first p {
+      margin: 0.3rem 0;
+    }
+    app-dashboard .today-first a {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      min-height: 44px;
+      text-decoration: none;
+      color: var(--ink);
+    }
+    app-dashboard .today-next a span {
+      flex: 1;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    app-dashboard .today-next small {
+      display: block;
+      color: var(--muted);
+    }
+    app-dashboard .today-habits {
+      margin-top: 0.55rem;
+      padding-top: 0.55rem;
+      border-top: 1px solid var(--line);
+    }
+    app-dashboard .today-weekly-review,
+    app-dashboard .mobile-add-activity {
+      display: inline-flex;
+    }
+
     app-dashboard .page-heading.module-hero.overview-heading {
-      min-height: 8rem;
+      min-height: 0;
       margin-block-end: 0.7rem;
-      padding: 0.95rem;
+      padding: 0.7rem 0.9rem;
       background-position:
-        right -2.2rem top 0.15rem,
+        right -1rem center,
         right top,
         center;
-      background-size: 9.25rem, cover, cover;
+      background-size: 6rem, cover, cover;
     }
     app-dashboard .overview-heading h1 {
-      font-size: clamp(1.5rem, 7vw, 2.15rem);
+      font-size: clamp(1.18rem, 5vw, 1.45rem);
     }
-    app-dashboard .overview-heading p {
-      display: none;
-    }
-    app-dashboard .overview-heading .quick-actions {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      width: min(100%, 22rem);
-      gap: 0.5rem;
-    }
-    app-dashboard .overview-heading .btn {
-      min-height: 44px;
-      padding: 0.25rem 0.4rem;
-      text-align: center;
-      white-space: normal;
-    }
+    app-dashboard .overview-heading :is(p, .welcome-actions),
     app-dashboard .welcome-start,
-    app-dashboard .week-pulse {
+    app-dashboard .week-pulse,
+    app-dashboard .capture-bar,
+    app-dashboard .dashboard-task {
       display: none;
     }
     app-dashboard .overview-top {
       display: block;
       margin-block-end: 0.7rem;
-    }
-    app-dashboard .capture-bar {
-      overflow-x: auto;
-      flex-wrap: nowrap;
-      padding: 0.35rem 0.1rem;
-    }
-    app-dashboard .capture-bar > * {
-      flex: 0 0 auto;
     }
     app-dashboard .overview-body,
     app-dashboard .overview-primary {

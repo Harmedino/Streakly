@@ -3,17 +3,21 @@
     <span class="eyebrow">YOUR DAY, IN FOCUS</span
     ><span class="focus-date">{{ pretty(date(), { month: 'short', day: 'numeric' }) }}</span>
   </div>
-  <div class="focus-progress">
-    <h2>
-      {{ done() }}<span> / {{ total() }}</span>
-    </h2>
-    <div>
-      <strong>{{ done() }} of {{ total() }} completed</strong
-      ><span>{{ total() - done() }} streaks and tasks remaining</span>
+  @if (total()) {
+    <div class="focus-progress">
+      <h2>
+        {{ done() }}<span> / {{ total() }}</span>
+      </h2>
+      <div>
+        <strong>{{ done() }} of {{ total() }} completed</strong
+        ><span>{{ total() - done() }} streaks and tasks remaining</span>
+      </div>
+      <span class="focus-percent">{{ progress() }}%</span>
     </div>
-    <span class="focus-percent">{{ progress() }}%</span>
-  </div>
-  <app-progress [value]="progress()" />
+    <app-progress [value]="progress()" />
+  } @else {
+    <p>No tasks or habits scheduled. Open Planner to choose your next step.</p>
+  }
   <div class="focus-footer">
     <span><i class="tiny-dot"></i>{{ active() }} active streaks</span
     ><span
