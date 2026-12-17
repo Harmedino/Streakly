@@ -783,8 +783,8 @@ export class Finance {
       );
     if (['income', 'expense', 'account', 'savings', 'budget'].includes(mode)) {
       const basics: Record<string, string[]> = {
-        income: ['accountId', 'amount', 'source', 'sourceId', 'date', 'description'],
-        expense: ['accountId', 'amount', 'category', 'description', 'funding', 'date'],
+        income: ['accountId', 'amount', 'source', 'sourceId', 'date', 'description', 'estimated'],
+        expense: ['accountId', 'amount', 'category', 'description', 'funding', 'date', 'estimated'],
         account: ['type', 'name', 'openingBalance'],
         savings: ['name', 'target'],
         budget: ['amount', 'category'],
