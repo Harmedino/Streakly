@@ -74,7 +74,13 @@ export interface SavingsContribution {
   date: string;
   note: string;
 }
+export interface LearningVerification {
+  kind: 'quiz' | 'demo';
+  evidence: string;
+  completed: boolean;
+}
 export interface LearningEntry {
+  verification?: LearningVerification;
   format?: 'markdown' | 'html';
   goalId?: string;
   milestoneId?: string;

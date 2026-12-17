@@ -193,6 +193,16 @@ export function validateLife(
       'Invalid savings contribution.',
     );
   for (const e of d.learning) {
+    const verification = e.verification;
+    check(
+      verification === undefined ||
+        (verification &&
+          ['quiz', 'demo'].includes(verification.kind) &&
+          text(verification.evidence, 1000) &&
+          !!verification.evidence.trim() &&
+          typeof verification.completed === 'boolean'),
+      'Add a quiz result or practical demo before recording completion.',
+    );
     check(text(e.topic, 200), 'The note title must be 200 characters or fewer.');
     check(
       text(e.description, 50000) && text(e.notes, 50000) && noteHasContent(e),
