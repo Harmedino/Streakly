@@ -18,6 +18,7 @@ import { addDays, monthStart, prettyDate, weekStart } from '../../../../core/uti
 import { cashPosition, financeTotals, incomeSources, naira } from '../../../../core/utils/finance';
 import { dailyCounts, rangeScore } from '../../../../core/utils/insights';
 import { nextRevision } from '../../../../core/utils/knowledge';
+import { taskClock, zonedTaskStart } from '../../../../core/utils/task-time';
 import { goalTracking } from '../../../../core/utils/workflows';
 import { ActivityCard } from '../../../../shared/components/activity-card/activity-card.component';
 import { ActivityForm } from '../../../../shared/components/activity-form/activity-form.component';
@@ -151,6 +152,27 @@ export class Dashboard {
       addDays(this.tracker.today(), -7),
       addDays(this.tracker.today(), 42),
     ).filter((t) => (t.scheduledDate || t.dueDate) === this.tracker.today()),
+  );
+  nextAction = computed(() => {
+    const zone = this.tracker.data().preferences.timeZone;
+    const tasks = this.todayTasks()
+      .filter((task) => !task.done)
+      .sort(
+        (a, b) =>
+          (zonedTaskStart(a, zone) || Number.MAX_SAFE_INTEGER) -
+          (zonedTaskStart(b, zone) || Number.MAX_SAFE_INTEGER),
+      );
+    const task = tasks[0];
+    if (task)
+      return { title: task.title, id: task.id, detail: taskClock(task, zone) || 'Scheduled today' };
+    const overdue = this.attention().find((item) => item.taskId && item.status === 'Overdue');
+    return overdue ? { title: overdue.title, id: overdue.taskId, detail: 'Overdue' } : null;
+  });
+  nextHabits = computed(() =>
+    this.tracker
+      .scheduled()
+      .filter((habit) => !this.tracker.completed(habit))
+      .slice(0, 2),
   );
   upcoming = computed(() => {
     const today = this.tracker.today(),
