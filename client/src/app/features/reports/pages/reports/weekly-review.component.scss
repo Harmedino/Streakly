@@ -1,0 +1,37 @@
+.review {
+  fieldset {
+    display: grid;
+    gap: 1.25rem;
+    min-width: 0;
+    margin: 1rem 0 0;
+    padding: 0;
+    border: 0;
+  }
+
+  label {
+    display: grid;
+    gap: 0.4rem;
+    min-width: 0;
+    font-weight: 600;
+  }
+
+  textarea,
+  input {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  textarea {
+    resize: vertical;
+  }
+  button {
+    justify-self: start;
+  }
+  h3 {
+    margin-bottom: 0.45rem;
+  }
+  section p {
+    overflow-wrap: anywhere;
+  }
+}

@@ -6,10 +6,11 @@ import { ReportsService } from '../../../../core/services/reports';
 import { ReportBundle, ReportItem } from '../../../../core/utils/daily-report';
 import { addDays, monthShift, prettyDate, validDate } from '../../../../core/utils/dates';
 import { naira } from '../../../../core/utils/finance';
+import { WeeklyReviewForm } from './weekly-review.component';
 import { Progress } from '../../../../shared/components/ui/index';
 @Component({
   selector: 'app-reports',
-  imports: [FormsModule, RouterLink, Progress],
+  imports: [FormsModule, RouterLink, Progress, WeeklyReviewForm],
   templateUrl: './reports.component.html',
   styleUrl: './reports.component.scss',
 })
@@ -23,7 +24,9 @@ export class Reports {
   loading = signal(false);
   error = signal('');
   private request = 0;
-  period = signal<'day' | 'week' | 'month' | 'year'>('day');
+  period = signal<'day' | 'week' | 'month' | 'year'>(
+    this.route.snapshot.queryParamMap.get('review') === 'weekly' ? 'week' : 'day',
+  );
   pretty = prettyDate;
   Math = Math;
   cash = (amount: number) => naira(amount, this.tracker.data().preferences.currency);

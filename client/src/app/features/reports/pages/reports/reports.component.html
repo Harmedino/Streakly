@@ -30,6 +30,9 @@
     ><button class="icon-button" aria-label="Next report period" (click)="navigate(1)">→</button>
   </div>
 </div>
+@if (period() === 'week') {
+  <app-weekly-review [date]="date()" />
+}
 @if (loading()) {
   <p class="notice" role="status">Loading your saved report…</p>
 }
