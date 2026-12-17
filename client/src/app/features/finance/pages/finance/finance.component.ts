@@ -342,25 +342,46 @@ export class Finance {
     return history;
   });
   sources = computed(() => groupMoney(this.monthRecords(), 'income', 'source'));
-  records = computed(() =>
-    this.life
+  transactionScope = computed(() => {
+    const from = this.from() || this.start();
+    const to = this.to() || this.end();
+    return this.life
       .data()
       .transactions.filter(
-        (t) =>
-          (this.tab() === 'Income'
-            ? t.kind === 'income'
-            : this.tab() === 'Expenses'
-              ? t.kind === 'expense'
-              : true) &&
-          t.date >= (this.from() || this.start()) &&
-          t.date <= (this.to() || this.end()) &&
-          (!this.category() || t.category === this.category()) &&
-          (t.description + ' ' + t.source + ' ' + t.category)
-            .toLowerCase()
-            .includes(this.search().toLowerCase()),
-      )
-      .sort((a, b) => b.date.localeCompare(a.date)),
+        (record) =>
+          (this.tab() !== 'Expenses' || record.kind === 'expense') &&
+          record.date >= from &&
+          record.date <= to,
+      );
+  });
+  transactionCategories = computed(() =>
+    [...new Set(this.transactionScope().map((record) => record.category))].sort((a, b) =>
+      a.localeCompare(b),
+    ),
   );
+  records = computed(() => {
+    const search = this.search().trim().toLowerCase();
+    return this.transactionScope()
+      .filter(
+        (record) =>
+          (!this.category() || record.category === this.category()) &&
+          [record.description, record.source, record.category]
+            .join(' ')
+            .toLowerCase()
+            .includes(search),
+      )
+      .sort((a, b) => b.date.localeCompare(a.date));
+  });
+  visibleTotals = computed(() => {
+    const rows = this.records();
+    const income = sum(
+      rows.filter((record) => record.kind === 'income').map((record) => record.amount),
+    );
+    const expenses = sum(
+      rows.filter((record) => record.kind === 'expense').map((record) => record.amount),
+    );
+    return { income, expenses, net: income - expenses };
+  });
   overall = computed(() =>
     this.life.data().budgets.find((b) => b.month === this.month() && !b.category),
   );
@@ -560,15 +581,16 @@ export class Finance {
           }),
         );
       }
-      fields.push(
-        field(
-          'accountId',
-          mode === 'transfer' ? 'From account' : 'Payment account',
-          'select',
-          mode === 'transfer',
-          { options: mode === 'transfer' ? accounts.slice(1) : accounts },
-        ),
-      );
+      if (mode === 'transfer' || eligibleAccounts.length)
+        fields.push(
+          field(
+            'accountId',
+            mode === 'transfer' ? 'From account' : 'Payment account',
+            'select',
+            mode === 'transfer',
+            { options: mode === 'transfer' ? accounts.slice(1) : accounts },
+          ),
+        );
       if (mode === 'transfer')
         fields.push(
           field('toAccountId', 'To account', 'select', true, { options: accounts.slice(1) }),
