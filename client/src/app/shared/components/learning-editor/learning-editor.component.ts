@@ -2,7 +2,7 @@ import { VoiceRecorder } from '../voice-recorder/voice-recorder.component';
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, OnDestroy, OnInit, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { LearningEntry } from '../../../core/models/life';
+import { LearningEntry, LearningVerification } from '../../../core/models/life';
 import { LifeService } from '../../../core/services/life';
 import { Dialog } from '../dialog/index';
 import { markdown } from '../markdown/markdown.component';
@@ -44,6 +44,9 @@ export class LearningEditor implements OnInit, OnDestroy {
   milestoneId = '';
   title = '';
   content = '';
+  verificationKind: LearningVerification['kind'] | '' = '';
+  evidence = '';
+  verifiedComplete = false;
   category = 'Learning';
   folder = '';
   folders() {
@@ -80,6 +83,9 @@ export class LearningEditor implements OnInit, OnDestroy {
     const e = this.entry();
     if (e) {
       this.title = e.topic;
+      this.verificationKind = e.verification?.kind ?? '';
+      this.evidence = e.verification?.evidence ?? '';
+      this.verifiedComplete = e.verification?.completed ?? false;
       this.content =
         e.format === 'html'
           ? [e.description, e.notes].filter(Boolean).join('')
@@ -161,12 +167,30 @@ export class LearningEditor implements OnInit, OnDestroy {
       );
       return;
     }
+    const evidence = this.evidence.trim();
+    if (
+      (this.verificationKind || evidence || this.verifiedComplete) &&
+      (!this.verificationKind || !evidence)
+    ) {
+      this.error.set(
+        'Choose an evidence type and enter the result, or clear both fields to save the note by itself.',
+      );
+      return;
+    }
     const e = this.entry();
     const id = e?.id ?? crypto.randomUUID();
     const saved = this.life.saveLearning({
       ...e,
       id,
       topic: this.title.trim(),
+      verification:
+        this.verificationKind && evidence
+          ? {
+              kind: this.verificationKind,
+              evidence,
+              completed: this.verifiedComplete,
+            }
+          : undefined,
       format: 'html',
       goalId: this.goalId,
       milestoneId: this.milestoneId,

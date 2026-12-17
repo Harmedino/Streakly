@@ -322,6 +322,13 @@
           </div>
         </div>
         <h2>{{ n.topic || 'Untitled note' }}</h2>
+        @if (n.verification; as evidence) {
+          <p class="helper">
+            {{ evidence.completed ? 'Learning complete' : 'Evidence recorded' }} ·
+            {{ evidence.kind === 'quiz' ? 'Quiz result' : 'Practical demo' }}
+          </p>
+          <p>{{ evidence.evidence }}</p>
+        }
         <app-markdown [content]="n.description" [format]="n.format ?? 'markdown'" />
         @if (n.notes) {
           <app-markdown [content]="n.notes" [format]="n.format ?? 'markdown'" />

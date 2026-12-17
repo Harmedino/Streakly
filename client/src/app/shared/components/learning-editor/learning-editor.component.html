@@ -35,6 +35,41 @@
       placeholder="What did you learn? Start writing…"
     />
     <app-voice-recorder (transcript)="addTranscript($event)" />
+    <details [open]="!!entry()?.verification">
+      <summary>Quiz or practical demo</summary>
+      <label
+        >Evidence type
+        <select
+          name="verificationKind"
+          [(ngModel)]="verificationKind"
+          (ngModelChange)="verifiedComplete = false"
+        >
+          <option value="">Choose evidence</option>
+          <option value="quiz">Quiz result</option>
+          <option value="demo">Practical demo</option>
+        </select>
+      </label>
+      <label
+        >Result or demo
+        <textarea
+          name="evidence"
+          [(ngModel)]="evidence"
+          rows="2"
+          maxlength="1000"
+          (ngModelChange)="verifiedComplete = false"
+          placeholder="For example, 8/10 on the quiz or what you built and demonstrated"
+        ></textarea>
+      </label>
+      <label class="checkbox-label">
+        <input
+          type="checkbox"
+          name="verifiedComplete"
+          [(ngModel)]="verifiedComplete"
+          [disabled]="!verificationKind || !evidence.trim()"
+        />
+        Mark this learning complete
+      </label>
+    </details>
     <details>
       <summary>More Options</summary>
       <div class="form-grid">
