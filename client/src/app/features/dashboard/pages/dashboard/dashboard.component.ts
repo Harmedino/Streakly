@@ -1,5 +1,13 @@
 import { planned } from '../../../../core/utils/series';
-import { Component, HostListener, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  ElementRef,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Goal } from '../../../../core/models/life';
@@ -15,7 +23,6 @@ import { ActivityCard } from '../../../../shared/components/activity-card/activi
 import { ActivityForm } from '../../../../shared/components/activity-form/activity-form.component';
 import { Calendar } from '../../../../shared/components/calendar/calendar.component';
 import { DailyFocus } from '../../../../shared/components/daily-focus/daily-focus.component';
-import { DailyNote } from '../../../../shared/components/daily-note/daily-note.component';
 import { Dialog } from '../../../../shared/components/dialog/dialog.component';
 import { Icon } from '../../../../shared/components/icon/icon.component';
 import { LearningEditor } from '../../../../shared/components/learning-editor/learning-editor.component';
@@ -34,7 +41,6 @@ import { GoalsService } from '../../../goals/services/goals.service';
     LearningEditor,
     RecordFeed,
     QuickEntry,
-    DailyNote,
     RouterLink,
     Icon,
     ActivityCard,
@@ -63,11 +69,63 @@ export class Dashboard {
     () => this.life.data().journal.find((entry) => entry.date === this.tracker.today())?.mood,
   );
   actionError = signal('');
-  mobileLayout = signal(window.matchMedia('(max-width: 700px)').matches);
-  @HostListener('window:resize') updateLayout() {
-    this.mobileLayout.set(window.matchMedia('(max-width: 700px)').matches);
+  phase = signal<'morning' | 'evening'>('morning');
+  reflectionInput = viewChild<ElementRef<HTMLTextAreaElement>>('reflectionInput');
+  private readonly changeDetector = inject(ChangeDetectorRef);
+  reflectionDate = '';
+  reflectionKey = '';
+  reflection = '';
+  reflectionOriginal = '';
+  reflectionError = '';
+  reflectionStatus = '';
+  confirmReflectionDelete = false;
+  openReflection() {
+    this.reflectionDate = this.tracker.today();
+    this.reflectionKey = (this.tracker.api.user()?.id ?? 'browser') + ':' + this.reflectionDate;
+    const saved = this.tracker.data().dailyNotes?.[this.reflectionDate] ?? '';
+    const draft = this.tracker.reflectionDrafts.get(this.reflectionKey);
+    this.reflection = draft?.text ?? saved;
+    this.reflectionOriginal = draft?.original ?? saved;
+    this.reflectionError = '';
+    this.reflectionStatus = draft ? 'Draft restored.' : '';
+    this.confirmReflectionDelete = false;
+    this.phase.set('evening');
+    // Keep focus inside the tap handler so iOS can open the keyboard.
+    this.changeDetector.detectChanges();
+    this.reflectionInput()?.nativeElement.focus();
   }
-  phase = signal<'morning' | 'evening'>(this.greeting() === 'Good evening' ? 'evening' : 'morning');
+  updateReflection(text: string) {
+    this.reflection = text;
+    this.reflectionStatus = '';
+    this.tracker.reflectionDrafts.set(this.reflectionKey, {
+      text,
+      original: this.reflectionOriginal,
+    });
+  }
+  loadSavedReflection() {
+    this.tracker.reflectionDrafts.delete(this.reflectionKey);
+    this.openReflection();
+  }
+  async saveReflection(remove = false) {
+    if (this.tracker.api.busy()) return;
+    this.reflectionError = '';
+    const saved = this.tracker.data().dailyNotes?.[this.reflectionDate] ?? '';
+    if (saved !== this.reflectionOriginal) {
+      this.reflectionError =
+        'The saved reflection changed. Copy your draft before reopening the saved version.';
+      return;
+    }
+    const note = remove ? '' : this.reflection;
+    if (!this.tracker.dailyNote(this.reflectionDate, note) || !(await this.tracker.settled())) {
+      this.reflectionError = 'Couldn’t save. Your draft is still here. Try again.';
+      return;
+    }
+    this.reflection = note;
+    this.reflectionOriginal = note;
+    this.tracker.reflectionDrafts.delete(this.reflectionKey);
+    this.confirmReflectionDelete = false;
+    this.reflectionStatus = remove ? 'Reflection deleted.' : 'Reflection saved.';
+  }
   day = computed(() =>
     dailyReport(this.tracker.data(), this.tracker.today(), this.tracker.today()),
   );
