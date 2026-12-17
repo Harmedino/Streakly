@@ -540,12 +540,24 @@ test('source funding, filtered automatic streaks and revision survive a MongoDB 
   await page.getByText('More Options', { exact: true }).click();
   await page.getByRole('combobox', { name: /^Repeat/ }).selectOption('daily');
   await page.getByRole('button', { name: 'Add task', exact: true }).click();
-  await page.getByRole('button', { name: 'Complete task: Daily practice', exact: true }).click();
-  await page.getByRole('button', { name: 'My Day', exact: true }).click();
-  await expect(page.locator('.planner-brief')).toContainText('Daily practice');
-  await page.reload();
+  const scheduled = await page.getByLabel('Scheduled day', { exact: true }).inputValue();
+  const date = new Date(scheduled + 'T12:00Z');
+  date.setUTCDate(date.getUTCDate() + 1);
+  const next = date.toISOString().slice(0, 10);
+  await page
+    .getByRole('button', { name: 'Complete task: Daily practice · ' + scheduled, exact: true })
+    .click();
   await expect(
-    page.getByRole('button', { name: 'Complete task: Daily practice', exact: true }),
+    page.getByRole('button', { name: 'Complete task: Daily practice · ' + next, exact: true }),
+  ).toBeVisible();
+  await page.reload();
+  await page.getByRole('button', { name: /^Done/ }).click();
+  await expect(
+    page.getByRole('button', { name: 'Undo task: Daily practice · ' + scheduled, exact: true }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: /^To do/ }).click();
+  await expect(
+    page.getByRole('button', { name: 'Complete task: Daily practice · ' + next, exact: true }),
   ).toBeVisible();
   await page.goto('/reports');
   await page.getByRole('button', { name: 'Yearly report', exact: true }).click();
