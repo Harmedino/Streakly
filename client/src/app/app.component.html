@@ -124,7 +124,7 @@
         </div>
       }
     </header>
-    <main id="main" [attr.aria-busy]="tracker.api.busy()">
+    <main id="main" [attr.aria-busy]="tracker.api.busy() || routeLoading()">
       @if (tracker.api.enabled()) {
         <div class="server-state">
           <span class="account-email" [title]="tracker.api.user()?.email || ''">{{
@@ -162,13 +162,38 @@
       }
       @if (pwa.updateReady()) {
         <div class="update-notice" role="status">
-          A fresh version is ready. Save any open form, then reload.<button
-            class="btn"
-            (click)="pwa.reload()"
-          >
+          {{
+            pwa.reloadRequired()
+              ? 'The installed app needs a reload. Save any open form first.'
+              : 'A fresh version is ready. Save any open form, then reload.'
+          }}<button class="btn" [disabled]="tracker.api.busy()" (click)="pwa.reload()">
             Reload Streakly
           </button>
         </div>
+      }
+      @if (routeLoading()) {
+        <p class="route-status" role="status">Getting this page ready…</p>
+      } @else if (failedRoute()) {
+        <section class="panel spaced-panel route-status" role="alert">
+          <h1>This page couldn’t load</h1>
+          <p>
+            Check your connection and try again. If it still doesn’t open, save any edits before
+            reloading.
+          </p>
+          <div class="quick-actions">
+            <button class="btn primary" type="button" (click)="retryRoute()">Try again</button>
+            @if (!pwa.updateReady()) {
+              <button
+                class="btn"
+                type="button"
+                [disabled]="tracker.api.busy()"
+                (click)="pwa.reload()"
+              >
+                Reload Streakly
+              </button>
+            }
+          </div>
+        </section>
       }
       <router-outlet />
     </main>

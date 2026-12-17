@@ -63,6 +63,7 @@ export class App {
   router = inject(Router);
   currentPath = signal(this.router.url);
   routeLoading = signal(false);
+  failedRoute = signal<string | null>(null);
   pageTitle = computed(() => {
     const path = this.currentPath().split('?')[0];
     return (
@@ -81,7 +82,11 @@ export class App {
     );
   });
   private navigationSubscription = this.router.events.subscribe((event) => {
-    if (event instanceof NavigationStart) this.routeLoading.set(true);
+    if (event instanceof NavigationStart) {
+      this.failedRoute.set(null);
+      this.routeLoading.set(true);
+    }
+    if (event instanceof NavigationError) this.failedRoute.set(event.url);
     if (event instanceof NavigationEnd) this.currentPath.set(event.urlAfterRedirects);
     if (
       event instanceof NavigationEnd ||
@@ -90,6 +95,10 @@ export class App {
     )
       this.routeLoading.set(false);
   });
+  retryRoute() {
+    const url = this.failedRoute() ?? this.router.url;
+    void this.router.navigateByUrl(url, { onSameUrlNavigation: 'reload' }).catch(() => {});
+  }
   tracker = inject(TrackerService);
   todoCount = computed(() => this.tracker.data().todos?.filter((t) => !t.done).length ?? 0);
   pwa = inject(PwaService);

@@ -327,10 +327,10 @@ test.describe('server-hosted service worker', () => {
     expect(apiCache).toBe(false);
     await context.setOffline(true);
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await expect(page.getByText('Cannot connect to your server.', { exact: false })).toBeVisible();
+    await expect(page.getByText('Streakly is temporarily unavailable. Try again.', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: "I'll explore first" })).not.toBeVisible();
     await context.setOffline(false);
-    await page.getByRole('button', { name: 'Retry connection', exact: true }).click();
+    await page.getByRole('button', { name: 'Try again', exact: true }).click();
     await expect(page.locator('main h1')).toBeVisible();
   });
 });
