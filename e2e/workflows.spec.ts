@@ -450,7 +450,7 @@ test('source funding, filtered automatic streaks and revision survive a MongoDB 
   await page.reload();
   await expect(source.locator('.large-value')).toHaveText('₦135,000.00');
   await page.getByRole('button', { name: 'Expenses', exact: true }).click();
-  const expense = page.locator('table tbody tr').filter({ hasText: 'Food' });
+  const expense = page.locator('.transaction-row').filter({ hasText: 'Food' });
   await expense.getByRole('button', { name: 'Edit', exact: true }).click();
   await page
     .getByRole('dialog')
@@ -630,7 +630,7 @@ test('income envelopes reconcile split expenses, transfers and renamed sources a
   await expect(page.locator('.finance-stats')).toContainText('₦350,000.00');
   await expect(page.locator('.finance-stats')).toContainText('₦50,000.00');
   await page.getByRole('button', { name: 'Expenses', exact: true }).click();
-  const row = page.getByRole('row').filter({ hasText: 'Internet data' });
+  const row = page.locator('.transaction-row').filter({ hasText: 'Internet data' });
   await row.getByRole('button', { name: 'Edit', exact: true }).click();
   await dialog.getByRole('spinbutton', { name: /Amount/ }).fill('25000');
   await dialog

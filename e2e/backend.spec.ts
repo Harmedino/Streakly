@@ -197,10 +197,10 @@ test('Finance Transactions shows both sides, filters and exports the visible row
   expect(csv).not.toContain('Food');
   await category.selectOption('');
   await page.getByLabel('Search transactions').fill('Food');
-  const food = page.getByRole('row').filter({ hasText: 'Food' });
+  const food = page.locator('.transaction-row').filter({ hasText: 'Food' });
   await expect(food).toBeVisible();
   await expect(visible).toContainText('Expenses ₦500.00');
-  const actualDate = (await food.getByRole('cell').first().textContent())!.trim();
+  const actualDate = (await food.locator('time').getAttribute('datetime'))!;
   const nextDay = new Date(actualDate + 'T12:00Z');
   nextDay.setUTCDate(nextDay.getUTCDate() + 1);
   await page.getByLabel('Transactions from date').fill(nextDay.toISOString().slice(0, 10));
@@ -222,7 +222,7 @@ test('Finance Transactions shows both sides, filters and exports the visible row
   await page.reload();
   await transactions.click();
   await expect(food).not.toBeVisible();
-  await expect(page.getByRole('row').filter({ hasText: 'Employer' })).toBeVisible();
+  await expect(page.locator('.transaction-row').filter({ hasText: 'Employer' })).toBeVisible();
 });
 
 test('all server pages and compact forms fit six representative viewport widths', async ({
