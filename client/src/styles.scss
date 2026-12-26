@@ -186,8 +186,8 @@ select {
   gap: 7px;
 }
 .panel {
-  background: var(--surface);
-  border: 1px solid var(--line);
+  background: var(--card-surface);
+  border: 1px solid var(--card-border);
   overflow: hidden;
 }
 .section-heading {

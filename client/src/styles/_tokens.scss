@@ -2,6 +2,9 @@
 :root {
   --bg: #f7f8fa;
   --surface: #ffffff;
+  --card-surface: #f3eefb;
+  --card-border: #e5dbf4;
+  --card-shadow: 0 3px 10px #6a43ac14;
   --sidebar: #f0f1f5;
   --ink: #20232c;
   --muted: #6a7080;
@@ -40,6 +43,9 @@
 :root[data-theme='dark'] {
   --bg: #14151a;
   --surface: #1c1e25;
+  --card-surface: var(--surface);
+  --card-border: var(--line);
+  --card-shadow: 0 3px 10px #100a201f;
   --sidebar: #181a20;
   --ink: #ececf2;
   --muted: #a0a4b5;

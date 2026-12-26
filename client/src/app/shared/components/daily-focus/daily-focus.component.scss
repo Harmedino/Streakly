@@ -5,8 +5,9 @@
 
 .daily-focus {
   padding: 24px 28px;
-  border: 1px solid var(--line);
-  background: var(--surface);
+  border: 1px solid var(--card-border);
+  background: var(--card-surface);
+  box-shadow: var(--card-shadow);
   border-radius: 10px;
 }
 .focus-top {
