@@ -356,34 +356,7 @@
   <section class="panel spaced-panel">
     <h2>Recent transactions</h2>
     @for (t of recent(); track t.id) {
-      <div class="record-row transaction-row">
-        <ng-container
-          *ngTemplateOutlet="cue; context: { $implicit: t.kind, category: t.category }"
-        />
-        <div class="transaction-copy">
-          <strong>{{ t.source || t.category }}</strong
-          ><small>
-            {{ t.kind }} · {{ pretty(t.date) }} · {{ accountName(t.accountId) }}
-            @if (t.estimated) {
-              · Estimated
-            }
-          </small>
-        </div>
-        <strong class="movement-amount" [attr.data-kind]="t.kind">{{ movementAmount(t) }}</strong
-        ><button
-          class="text-button"
-          [attr.aria-label]="'Edit transaction ' + t.id"
-          (click)="editTransaction(t)"
-        >
-          Edit</button
-        ><button
-          class="text-button destructive"
-          [attr.aria-label]="'Delete transaction ' + t.id"
-          (click)="ask('transactions', t.id, t.source || t.category)"
-        >
-          Delete
-        </button>
-      </div>
+      <ng-container *ngTemplateOutlet="transactionCard; context: { $implicit: t }" />
     } @empty {
       <p class="helper">Record your first income, expense or transfer above.</p>
     }
@@ -555,63 +528,12 @@
       Expenses {{ cash(visibleTotals().expenses) }}
     }
   </p>
-  <section class="panel table-scroll">
-    <table>
-      <thead>
-        <tr>
-          <th>Date</th>
-          <th>Source / description</th>
-          <th>Category</th>
-          <th>Account</th>
-          <th>Amount</th>
-          <th>Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (t of records(); track t.id) {
-          <tr>
-            <td>{{ t.date }}</td>
-            <td>
-              {{ t.source || t.description || '—'
-              }}<small
-                >{{ t.kind }}
-                @if (t.description && t.description !== t.source) {
-                  · {{ t.description }}
-                }
-              </small>
-              @if (t.estimated) {
-                <small>Estimated amount</small>
-              }
-              @if (unfunded(t)) {
-                <small>{{ cash(unfunded(t)) }} unassigned funding</small>
-              }
-            </td>
-            <td>
-              <span class="category-label"
-                ><ng-container
-                  *ngTemplateOutlet="cue; context: { $implicit: t.kind, category: t.category }"
-                />{{ t.category || '—' }}</span
-              >
-            </td>
-            <td>{{ accountName(t.accountId) }}</td>
-            <td class="movement-amount" [attr.data-kind]="t.kind">{{ movementAmount(t) }}</td>
-            <td class="table-actions">
-              <button class="text-button" (click)="editTransaction(t)">Edit</button
-              ><button
-                class="text-button destructive"
-                (click)="ask('transactions', t.id, t.source || t.category)"
-              >
-                Delete
-              </button>
-            </td>
-          </tr>
-        } @empty {
-          <tr>
-            <td colspan="6">No matching records. Add your first transaction above.</td>
-          </tr>
-        }
-      </tbody>
-    </table>
+  <section class="transaction-list" aria-label="Filtered transactions">
+    @for (t of records(); track t.id) {
+      <ng-container *ngTemplateOutlet="transactionCard; context: { $implicit: t }" />
+    } @empty {
+      <p class="panel spaced-panel">No matching records. Add your first transaction above.</p>
+    }
   </section>
   <section class="panel spaced-panel">
     <div class="section-heading">
@@ -686,18 +608,7 @@
   <section class="panel spaced-panel">
     <h2>Transfer history</h2>
     @for (t of monthRecords().filter(isTransfer); track t.id) {
-      <div class="record-row transaction-row">
-        <ng-container *ngTemplateOutlet="cue; context: { $implicit: 'transfer' }" />
-        <div class="transaction-copy">
-          <strong>{{ accountName(t.accountId) }} → {{ accountName(t.toAccountId) }}</strong
-          ><small>{{ t.date }} · {{ t.description }}</small>
-        </div>
-        <strong class="movement-amount" data-kind="transfer">{{ cash(t.amount) }}</strong
-        ><button class="text-button" (click)="open('transfer', t)">Edit</button
-        ><button class="text-button destructive" (click)="ask('transactions', t.id, 'Transfer')">
-          Delete
-        </button>
-      </div>
+      <ng-container *ngTemplateOutlet="transactionCard; context: { $implicit: t }" />
     } @empty {
       <p class="helper">Own-account transfers appear here and never count as income or expenses.</p>
     }
@@ -981,3 +892,48 @@
     (cancel)="deletingSource.set(null)"
   />
 }
+
+<ng-template #transactionCard let-record>
+  <article class="record-row transaction-row">
+    <ng-container
+      *ngTemplateOutlet="cue; context: { $implicit: record.kind, category: record.category }"
+    />
+    <div class="transaction-copy">
+      <strong>
+        @if (record.kind === 'transfer' && record.accountId && record.toAccountId) {
+          {{ accountName(record.accountId) }} → {{ accountName(record.toAccountId) }}
+        } @else {
+          {{ record.source || record.description || record.category }}
+        }
+      </strong>
+      <small>
+        {{ record.kind }} · {{ record.category }} ·
+        <time [attr.datetime]="record.date">{{ pretty(record.date) }}</time>
+        @if (record.kind !== 'transfer' || !record.toAccountId) {
+          · {{ accountName(record.accountId) }}
+        }
+        @if (record.estimated) {
+          · Estimated
+        }
+      </small>
+      @if (record.description && (record.source || record.kind === 'transfer')) {
+        <small>{{ record.description }}</small>
+      }
+      @if (unfunded(record)) {
+        <small>{{ cash(unfunded(record)) }} unassigned funding</small>
+      }
+    </div>
+    <strong class="movement-amount" [attr.data-kind]="record.kind">{{
+      movementAmount(record)
+    }}</strong>
+    <div class="transaction-actions">
+      <button class="text-button" (click)="editTransaction(record)">Edit</button>
+      <button
+        class="text-button destructive"
+        (click)="ask('transactions', record.id, record.source || record.category)"
+      >
+        Delete
+      </button>
+    </div>
+  </article>
+</ng-template>

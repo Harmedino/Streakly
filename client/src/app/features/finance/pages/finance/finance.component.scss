@@ -359,34 +359,6 @@
   .quick-actions > .text-button {
     justify-content: center;
   }
-  .transaction-row {
-    display: grid;
-    grid-template-columns: 34px minmax(0, 1fr) auto;
-    gap: 6px 12px;
-  }
-  .transaction-row .transaction-icon {
-    grid-column: 1;
-    grid-row: 1;
-  }
-  .transaction-row .transaction-copy {
-    grid-column: 2 / -1;
-    grid-row: 1;
-  }
-  .transaction-row > strong {
-    grid-column: 2;
-    grid-row: 2;
-    font-size: 14px;
-  }
-  .transaction-row > .text-button {
-    grid-row: 3;
-  }
-  .transaction-row > .text-button:first-of-type {
-    grid-column: 2;
-    justify-self: start;
-  }
-  .transaction-row > .text-button:last-of-type {
-    grid-column: 3;
-  }
 }
 
 .finance-setup {
@@ -449,4 +421,43 @@
   border-radius: 0.65rem;
   color: var(--positive);
   background: var(--positive-soft);
+}
+
+:host .record-row {
+  background: var(--card-surface);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  box-shadow: var(--card-shadow);
+  margin-block: 0.65rem;
+  padding: 0.75rem;
+  min-width: 0;
+}
+
+.record-row > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.transaction-row {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+}
+
+.transaction-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
+}
+
+@media (max-width: 600px) {
+  .transaction-row {
+    grid-template-columns: 34px minmax(0, 1fr);
+  }
+  .transaction-row > .movement-amount,
+  .transaction-actions {
+    grid-column: 2;
+    justify-self: start;
+  }
 }

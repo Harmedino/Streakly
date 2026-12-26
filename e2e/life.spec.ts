@@ -77,7 +77,7 @@ test('finance tracks opening balances, income, expenses, transfers and savings w
   await expect(food.getByText('Food', { exact: true })).toBeVisible();
   await expect(food.locator('[data-icon="food"] svg')).toBeVisible();
   await food.scrollIntoViewIfNeeded();
-  await expect(food.getByRole('button', { name: /^Edit transaction/ })).toBeInViewport();
+  await expect(food.getByRole('button', { name: 'Edit', exact: true })).toBeInViewport();
   await page.setViewportSize(desktop);
   await expect(available).toContainText('120,000');
   await expect(
